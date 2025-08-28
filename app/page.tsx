@@ -1,176 +1,741 @@
+"use client"
+
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
-import { DashboardHeader } from "@/components/dashboard-header"
-import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockDashboardStats, mockLoans, mockMembers } from "@/lib/mock-data"
-import { Users, CreditCard, PiggyBank, TrendingUp, AlertTriangle, CheckCircle } from "lucide-react"
+import {
+  Users,
+  CreditCard,
+  PiggyBank,
+  Shield,
+  Clock,
+  BarChart3,
+  CheckCircle,
+  Star,
+  ArrowRight,
+  Menu,
+  X,
+} from "lucide-react"
+import Link from "next/link"
+import { useState } from "react"
 
-export default function DashboardPage() {
-  const stats = mockDashboardStats
-  const recentLoans = mockLoans.slice(0, 3)
-  const recentMembers = mockMembers.slice(0, 3)
+export default function LandingPage() {
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   return (
-    <div className="flex h-screen bg-background">
-      <DashboardSidebar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <DashboardHeader />
-
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="space-y-6">
-            {/* Welcome Section */}
-            <div>
-              <h2 className="text-3xl font-bold text-balance">Welcome to Sente Loan</h2>
-              <p className="text-muted-foreground text-pretty">
-                Manage your SACCO operations efficiently with real-time insights and streamlined processes.
-              </p>
+    <div className="min-h-screen bg-background">
+      {/* Navigation */}
+      <nav className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center">
+              <div className="flex-shrink-0">
+                <h1 className="text-2xl font-bold text-primary">Sente Loan</h1>
+              </div>
             </div>
 
-            {/* Key Metrics */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Members</CardTitle>
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stats.totalMembers}</div>
-                  <p className="text-xs text-muted-foreground">+{stats.newMembersThisMonth} new this month</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Loan Portfolio</CardTitle>
-                  <CreditCard className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">UGX {(stats.totalLoanPortfolio / 1000000).toFixed(1)}M</div>
-                  <p className="text-xs text-muted-foreground">
-                    {stats.loansApprovedThisMonth} loans approved this month
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Savings Portfolio</CardTitle>
-                  <PiggyBank className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">UGX {(stats.totalSavingsPortfolio / 1000000).toFixed(1)}M</div>
-                  <p className="text-xs text-muted-foreground">
-                    {stats.totalTransactionsThisMonth} transactions this month
-                  </p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Collection Efficiency</CardTitle>
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{stats.monthlyCollectionEfficiency}%</div>
-                  <Progress value={stats.monthlyCollectionEfficiency} className="mt-2" />
-                </CardContent>
-              </Card>
+            {/* Desktop Navigation */}
+            <div className="hidden md:block">
+              <div className="ml-10 flex items-baseline space-x-4">
+                <a
+                  href="#features"
+                  className="text-muted-foreground hover:text-foreground px-3 py-2 text-sm font-medium"
+                >
+                  Features
+                </a>
+                <a
+                  href="#pricing"
+                  className="text-muted-foreground hover:text-foreground px-3 py-2 text-sm font-medium"
+                >
+                  Pricing
+                </a>
+                <a
+                  href="#testimonials"
+                  className="text-muted-foreground hover:text-foreground px-3 py-2 text-sm font-medium"
+                >
+                  Testimonials
+                </a>
+                <a href="#faq" className="text-muted-foreground hover:text-foreground px-3 py-2 text-sm font-medium">
+                  FAQ
+                </a>
+              </div>
             </div>
 
-            {/* Portfolio Health */}
-            <div className="grid gap-4 md:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Portfolio Health</CardTitle>
-                  <CardDescription>Key performance indicators</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Active Members</span>
-                    <Badge variant="secondary">
-                      {stats.activeMembers}/{stats.totalMembers}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">NPL Ratio</span>
-                    <Badge variant={stats.nplRatio > 10 ? "destructive" : "secondary"}>{stats.nplRatio}%</Badge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Outstanding Loans</span>
-                    <span className="text-sm font-medium">UGX {(stats.outstandingLoans / 1000000).toFixed(1)}M</span>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Recent Loan Applications</CardTitle>
-                  <CardDescription>Latest loan requests</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {recentLoans.map((loan) => (
-                      <div key={loan.id} className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium">{loan.memberName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            UGX {(loan.principalAmount / 1000).toFixed(0)}K - {loan.loanProduct}
-                          </p>
-                        </div>
-                        <Badge
-                          variant={
-                            loan.status === "Approved"
-                              ? "default"
-                              : loan.status === "Disbursed"
-                                ? "secondary"
-                                : loan.status === "Defaulted"
-                                  ? "destructive"
-                                  : "outline"
-                          }
-                        >
-                          {loan.status === "Disbursed" && <CheckCircle className="w-3 h-3 mr-1" />}
-                          {loan.status === "Defaulted" && <AlertTriangle className="w-3 h-3 mr-1" />}
-                          {loan.status}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+            <div className="hidden md:flex items-center space-x-4">
+              <Link href="/login">
+                <Button variant="ghost">Login</Button>
+              </Link>
+              <Link href="/register">
+                <Button>Get Started</Button>
+              </Link>
             </div>
 
-            {/* Recent Members */}
+            {/* Mobile menu button */}
+            <div className="md:hidden">
+              <Button variant="ghost" size="sm" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Navigation */}
+        {isMenuOpen && (
+          <div className="md:hidden">
+            <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 border-t">
+              <a
+                href="#features"
+                className="block px-3 py-2 text-base font-medium text-muted-foreground hover:text-foreground"
+              >
+                Features
+              </a>
+              <a
+                href="#pricing"
+                className="block px-3 py-2 text-base font-medium text-muted-foreground hover:text-foreground"
+              >
+                Pricing
+              </a>
+              <a
+                href="#testimonials"
+                className="block px-3 py-2 text-base font-medium text-muted-foreground hover:text-foreground"
+              >
+                Testimonials
+              </a>
+              <a
+                href="#faq"
+                className="block px-3 py-2 text-base font-medium text-muted-foreground hover:text-foreground"
+              >
+                FAQ
+              </a>
+              <div className="px-3 py-2 space-y-2">
+                <Link href="/login" className="block">
+                  <Button variant="ghost" className="w-full">
+                    Login
+                  </Button>
+                </Link>
+                <Link href="/register" className="block">
+                  <Button className="w-full">Get Started</Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+      </nav>
+
+      {/* Hero Section */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto text-center">
+          <div className="max-w-4xl mx-auto">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-balance mb-6">
+              Streamline Your SACCO Operations with
+              <span className="text-primary"> Sente Loan</span>
+            </h1>
+            <p className="text-xl text-muted-foreground text-pretty mb-8 max-w-2xl mx-auto">
+              The complete digital platform for Ugandan Saccos and credit cooperatives to manage members, track loans,
+              and generate insightful reports - all in one place.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+              <Link href="/register">
+                <Button size="lg" className="text-lg px-8 py-3">
+                  Start Free Trial <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </Link>
+              <Button size="lg" variant="outline" className="text-lg px-8 py-3 bg-transparent">
+                Watch Demo
+              </Button>
+            </div>
+
+            {/* Hero Image Placeholder */}
+            <div className="relative max-w-4xl mx-auto">
+              <div className="bg-gradient-to-r from-primary/10 to-accent/10 rounded-lg p-8 border">
+                <div className="bg-card rounded-lg shadow-lg p-6">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-primary">2,500+</div>
+                      <div className="text-sm text-muted-foreground">Members</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-success">UGX 45M</div>
+                      <div className="text-sm text-muted-foreground">Loans</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-accent">UGX 32M</div>
+                      <div className="text-sm text-muted-foreground">Savings</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-info">98.5%</div>
+                      <div className="text-sm text-muted-foreground">Efficiency</div>
+                    </div>
+                  </div>
+                  <div className="text-center text-muted-foreground">Live Dashboard Preview</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Social Proof */}
+      <section className="py-12 px-4 sm:px-6 lg:px-8 bg-muted/30">
+        <div className="container mx-auto">
+          <div className="text-center mb-8">
+            <p className="text-muted-foreground">Trusted by leading Saccos across Uganda</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 items-center opacity-60">
+            <div className="text-center">
+              <div className="font-semibold">Kampala SACCO</div>
+            </div>
+            <div className="text-center">
+              <div className="font-semibold">Mbarara Credit Union</div>
+            </div>
+            <div className="text-center">
+              <div className="font-semibold">Gulu Cooperative</div>
+            </div>
+            <div className="text-center">
+              <div className="font-semibold">Jinja Financial</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section id="features" className="py-20 px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">
+              Everything you need to manage your SACCO
+            </h2>
+            <p className="text-xl text-muted-foreground text-pretty max-w-2xl mx-auto">
+              From member onboarding to loan disbursement, we've got you covered with powerful tools designed for
+              Ugandan financial cooperatives.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             <Card>
               <CardHeader>
-                <CardTitle>Recent Members</CardTitle>
-                <CardDescription>Newly registered members</CardDescription>
+                <Users className="h-12 w-12 text-primary mb-4" />
+                <CardTitle>Member Management</CardTitle>
+                <CardDescription>
+                  Complete member lifecycle management with KYC verification, profile tracking, and automated
+                  onboarding.
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
-                  {recentMembers.map((member) => (
-                    <div key={member.id} className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium">{member.fullName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {member.memberNumber} • {member.district} • {member.occupation}
-                        </p>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant={member.kycStatus === "Verified" ? "default" : "outline"}>
-                          {member.kycStatus}
-                        </Badge>
-                        <Badge variant="secondary">{member.status}</Badge>
-                      </div>
-                    </div>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Digital KYC verification
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Member profile management
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Automated notifications
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CreditCard className="h-12 w-12 text-primary mb-4" />
+                <CardTitle>Loan Management</CardTitle>
+                <CardDescription>
+                  Streamlined loan processing from application to repayment with automated calculations and tracking.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Automated loan calculations
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Repayment scheduling
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Default risk management
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <PiggyBank className="h-12 w-12 text-primary mb-4" />
+                <CardTitle>Savings & Shares</CardTitle>
+                <CardDescription>
+                  Comprehensive savings account management with multiple account types and transaction tracking.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Multiple account types
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Real-time balance tracking
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Interest calculations
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <BarChart3 className="h-12 w-12 text-primary mb-4" />
+                <CardTitle>Reports & Analytics</CardTitle>
+                <CardDescription>
+                  Powerful reporting tools with real-time analytics and customizable dashboards for data-driven
+                  decisions.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Real-time dashboards
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Custom report generation
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Export capabilities
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <Shield className="h-12 w-12 text-primary mb-4" />
+                <CardTitle>Security & Compliance</CardTitle>
+                <CardDescription>
+                  Bank-grade security with role-based access control and compliance with Ugandan financial regulations.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Role-based access
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Data encryption
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Audit trails
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <Clock className="h-12 w-12 text-primary mb-4" />
+                <CardTitle>Mobile-First Design</CardTitle>
+                <CardDescription>
+                  Optimized for mobile devices with offline capabilities, perfect for field operations across Uganda.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Mobile responsive
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Offline capabilities
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Fast loading
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section id="testimonials" className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30">
+        <div className="container mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">What our customers say</h2>
+            <p className="text-xl text-muted-foreground text-pretty">Join hundreds of satisfied Saccos across Uganda</p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex mb-4">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="h-5 w-5 fill-primary text-primary" />
                   ))}
+                </div>
+                <p className="text-muted-foreground mb-4">
+                  "Sente Loan has transformed how we manage our 3,000+ members. The automated loan processing alone
+                  saves us 20 hours per week."
+                </p>
+                <div className="flex items-center">
+                  <div>
+                    <div className="font-semibold">Sarah Nakato</div>
+                    <div className="text-sm text-muted-foreground">Manager, Kampala SACCO</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex mb-4">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="h-5 w-5 fill-primary text-primary" />
+                  ))}
+                </div>
+                <p className="text-muted-foreground mb-4">
+                  "The mobile-first design is perfect for our field operations. Our loan officers can now process
+                  applications on-site."
+                </p>
+                <div className="flex items-center">
+                  <div>
+                    <div className="font-semibold">James Okello</div>
+                    <div className="text-sm text-muted-foreground">CEO, Northern Uganda Credit Union</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex mb-4">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="h-5 w-5 fill-primary text-primary" />
+                  ))}
+                </div>
+                <p className="text-muted-foreground mb-4">
+                  "The reporting features give us insights we never had before. We've improved our collection efficiency
+                  by 15%."
+                </p>
+                <div className="flex items-center">
+                  <div>
+                    <div className="font-semibold">Grace Namuli</div>
+                    <div className="text-sm text-muted-foreground">Treasurer, Mbarara Cooperative</div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
           </div>
-        </main>
-      </div>
+        </div>
+      </section>
+
+      {/* Pricing */}
+      <section id="pricing" className="py-20 px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">Simple, transparent pricing</h2>
+            <p className="text-xl text-muted-foreground text-pretty">
+              Choose the plan that fits your SACCO's size and needs
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+            <Card>
+              <CardHeader>
+                <CardTitle>Starter</CardTitle>
+                <CardDescription>Perfect for small Saccos</CardDescription>
+                <div className="text-3xl font-bold">
+                  UGX 200K<span className="text-lg font-normal text-muted-foreground">/month</span>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-3 mb-6">
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Up to 500 members
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Basic reporting
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Email support
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Mobile access
+                  </li>
+                </ul>
+                <Button className="w-full">Start Free Trial</Button>
+              </CardContent>
+            </Card>
+
+            <Card className="border-primary">
+              <CardHeader>
+                <Badge className="w-fit mb-2">Most Popular</Badge>
+                <CardTitle>Professional</CardTitle>
+                <CardDescription>For growing Saccos</CardDescription>
+                <div className="text-3xl font-bold">
+                  UGX 500K<span className="text-lg font-normal text-muted-foreground">/month</span>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-3 mb-6">
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Up to 2,000 members
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Advanced analytics
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Priority support
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    API access
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Custom reports
+                  </li>
+                </ul>
+                <Button className="w-full">Start Free Trial</Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Enterprise</CardTitle>
+                <CardDescription>For large Saccos</CardDescription>
+                <div className="text-3xl font-bold">
+                  Custom<span className="text-lg font-normal text-muted-foreground"> pricing</span>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-3 mb-6">
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Unlimited members
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    White-label solution
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Dedicated support
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    Custom integrations
+                  </li>
+                  <li className="flex items-center">
+                    <CheckCircle className="h-4 w-4 text-success mr-2" />
+                    On-premise deployment
+                  </li>
+                </ul>
+                <Button variant="outline" className="w-full bg-transparent">
+                  Contact Sales
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="py-20 px-4 sm:px-6 lg:px-8 bg-muted/30">
+        <div className="container mx-auto max-w-3xl">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">Frequently asked questions</h2>
+            <p className="text-xl text-muted-foreground text-pretty">Everything you need to know about Sente Loan</p>
+          </div>
+
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">How quickly can we get started?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  You can start your free trial immediately. Our onboarding team will help you migrate your data and
+                  train your staff within 2-3 weeks.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Is my data secure?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Yes, we use bank-grade security with 256-bit encryption, regular backups, and comply with Ugandan data
+                  protection regulations.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Can I import my existing member data?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Our team will help you migrate all your existing member, loan, and savings data from spreadsheets or
+                  other systems.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Do you provide training?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Yes, we provide comprehensive training for your staff, including video tutorials, documentation, and
+                  live training sessions.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto text-center">
+          <div className="max-w-3xl mx-auto">
+            <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">Ready to transform your SACCO?</h2>
+            <p className="text-xl text-muted-foreground text-pretty mb-8">
+              Join hundreds of Saccos across Uganda who trust Sente Loan to manage their operations efficiently.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link href="/register">
+                <Button size="lg" className="text-lg px-8 py-3">
+                  Start Free Trial <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </Link>
+              <Button size="lg" variant="outline" className="text-lg px-8 py-3 bg-transparent">
+                Schedule Demo
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t bg-muted/30 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto">
+          <div className="grid md:grid-cols-4 gap-8">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Sente Loan</h3>
+              <p className="text-muted-foreground text-sm">
+                The complete digital platform for Ugandan Saccos and credit cooperatives.
+              </p>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-4">Product</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <a href="#features" className="hover:text-foreground">
+                    Features
+                  </a>
+                </li>
+                <li>
+                  <a href="#pricing" className="hover:text-foreground">
+                    Pricing
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    Security
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    Integrations
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-4">Support</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    Documentation
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    Help Center
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    Contact Us
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    Training
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-4">Company</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    About
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    Blog
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    Careers
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-foreground">
+                    Privacy
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
+            <p>&copy; 2024 Sente Loan. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }
