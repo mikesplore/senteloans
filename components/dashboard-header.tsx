@@ -1,6 +1,7 @@
 import { Bell, Search, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import Image from "next/image"
 
 export function DashboardHeader() {
   return (
@@ -8,10 +9,16 @@ export function DashboardHeader() {
       <div className="flex h-16 items-center px-6">
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-2">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-sm">SL</span>
+            <div className="h-8 w-auto">
+              <Image
+                src="https://res.cloudinary.com/hatari/image/upload/v1756391632/sente-loans/logos/sente-loans-symbol-logo_jyteeu.png"
+                alt="Sente Loan"
+                width={32}
+                height={32}
+                className="h-8 w-auto"
+              />
             </div>
-            <div>
+            <div className="hidden sm:block">
               <h1 className="text-xl font-bold text-primary">Sente Loan</h1>
               <p className="text-xs text-muted-foreground">SACCO Management System</p>
             </div>

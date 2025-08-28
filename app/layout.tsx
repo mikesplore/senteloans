@@ -1,12 +1,18 @@
-import type { Metadata } from 'next'
-import { GeistSans } from 'geist/font/sans'
-import { GeistMono } from 'geist/font/mono'
-import './globals.css'
+import type React from "react"
+import type { Metadata } from "next"
+import { GeistSans } from "geist/font/sans"
+import { GeistMono } from "geist/font/mono"
+import "./globals.css"
 
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
-  generator: 'v0.app',
+  title: "Sente Loan - SACCO Management System",
+  description:
+    "Complete digital platform for Ugandan Saccos and credit cooperatives to manage members, track loans, and generate reports.",
+  generator: "v0.app",
+  icons: {
+    icon: "https://res.cloudinary.com/hatari/image/upload/v1756391810/sente-loans/logos/favicon_f7tsiy.ico",
+    apple: "https://res.cloudinary.com/hatari/image/upload/v1756391810/sente-loans/logos/favicon_f7tsiy.ico",
+  },
 }
 
 export default function RootLayout({
@@ -16,9 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable}`}>
-        {children}
-      </body>
+      <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable}`}>{children}</body>
     </html>
   )
 }

@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
+import Image from "next/image"
 
 export default function LandingPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -29,8 +30,23 @@ export default function LandingPage() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <h1 className="text-2xl font-bold text-primary">Sente Loan</h1>
+              <div className="flex-shrink-0 flex items-center space-x-2">
+                <div className="h-8 w-auto">
+                  <Image
+                    src="https://res.cloudinary.com/hatari/image/upload/v1756392459/sente-loans/logos/sente-loans-full-logo-cropped_zbrxed.png"
+                    alt="Sente Loan"
+                    width={120}
+                    height={32}
+                    className="h-8 w-auto hidden sm:block"
+                  />
+                  <Image
+                    src="https://res.cloudinary.com/hatari/image/upload/v1756391632/sente-loans/logos/sente-loans-symbol-logo_jyteeu.png"
+                    alt="Sente Loan"
+                    width={32}
+                    height={32}
+                    className="h-8 w-auto sm:hidden"
+                  />
+                </div>
               </div>
             </div>
 
@@ -650,7 +666,16 @@ export default function LandingPage() {
         <div className="container mx-auto">
           <div className="grid md:grid-cols-4 gap-8">
             <div>
-              <h3 className="text-lg font-semibold mb-4">Sente Loan</h3>
+              <div className="flex items-center space-x-2 mb-4">
+                <Image
+                  src="https://res.cloudinary.com/hatari/image/upload/v1756391632/sente-loans/logos/sente-loans-symbol-logo_jyteeu.png"
+                  alt="Sente Loan"
+                  width={24}
+                  height={24}
+                  className="h-6 w-auto"
+                />
+                <h3 className="text-lg font-semibold">Sente Loan</h3>
+              </div>
               <p className="text-muted-foreground text-sm">
                 The complete digital platform for Ugandan Saccos and credit cooperatives.
               </p>

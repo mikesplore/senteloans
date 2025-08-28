@@ -6,118 +6,118 @@
 :root {
   /* Updated color tokens for Sente Loan financial dashboard */
   --background: oklch(1 0 0); /* #ffffff */
-  --foreground: oklch(0.25 0 0); /* #1f2937 dark gray */
-  --card: oklch(0.99 0 0); /* #fefefe light card */
-  --card-foreground: oklch(0.25 0 0); /* #1f2937 */
+  --foreground: oklch(0.35 0 0); /* #4A4A4A Charcoal Gray */
+  --card: oklch(1 0 0); /* #ffffff White card backgrounds */
+  --card-foreground: oklch(0.35 0 0); /* #4A4A4A */
   --popover: oklch(1 0 0); /* #ffffff */
-  --popover-foreground: oklch(0.25 0 0); /* #1f2937 */
+  --popover-foreground: oklch(0.35 0 0); /* #4A4A4A */
 
-  /* Primary Brand Color: Facebook Blue (Navy Blue) */
-  --primary: oklch(0.45 0.2 250); /* #1877f2 Facebook Blue */
-  --primary-foreground: oklch(1 0 0); /* #ffffff */
+  /* Fixed Primary Brand Color: Navy Blue #1A2F5B */
+  --primary: oklch(0.25 0.08 250); /* #1A2F5B Navy Blue */
+  --primary-foreground: oklch(0.985 0 0); /* #ffffff */
 
-  /* Secondary Color: Complementary Orange */
-  --secondary: oklch(0.92 0.05 60); /* #fef3c7 light orange */
-  --secondary-foreground: oklch(0.25 0 0); /* #1f2937 */
+  /* Fixed Secondary/Accent Color: Warm Orange #F08C2B */
+  --secondary: oklch(0.97 0 0); /* #F5F5F5 Light Gray for secondary backgrounds */
+  --secondary-foreground: oklch(0.35 0 0); /* #4A4A4A */
+  --accent: oklch(0.72 0.15 65); /* #F08C2B Warm Orange for accents */
+  --accent-foreground: oklch(0.985 0 0); /* #ffffff */
 
-  /* Neutral Palette */
-  --muted: oklch(0.96 0 0); /* #f9fafb light gray */
-  --muted-foreground: oklch(0.45 0 0); /* #6b7280 medium gray */
-  --accent: oklch(0.65 0.15 35); /* #f59e0b amber accent */
-  --accent-foreground: oklch(1 0 0); /* #ffffff */
+  /* Neutral Palette using Light Gray #F5F5F5 */
+  --muted: oklch(0.97 0 0); /* #F5F5F5 Light Gray */
+  --muted-foreground: oklch(0.556 0 0); /* #4A4A4A Charcoal Gray */
 
-  /* Semantic Colors */
-  --destructive: oklch(0.55 0.22 25); /* #ef4444 red for errors */
-  --destructive-foreground: oklch(1 0 0); /* #ffffff */
-  --success: oklch(0.55 0.15 142); /* #10b981 green for success */
-  --success-foreground: oklch(1 0 0); /* #ffffff */
-  --warning: oklch(0.65 0.15 85); /* #f59e0b amber for warnings */
-  --warning-foreground: oklch(0.1 0 0); /* #000000 */
-  --info: oklch(0.55 0.15 220); /* #3b82f6 blue for information */
+  /* System Feedback Colors as specified in design system */
+  --destructive: oklch(0.577 0.245 27.325); /* #DC3545 Error Red */
+  --destructive-foreground: oklch(0.985 0 0); /* #ffffff */
+  --success: oklch(0.55 0.15 145); /* #28A745 Success Green */
+  --success-foreground: oklch(0.985 0 0); /* #ffffff */
+  --warning: oklch(0.828 0.189 84.429); /* #FFC107 Warning Yellow */
+  --warning-foreground: oklch(0.15 0 0); /* #000000 */
+  --info: oklch(0.25 0.08 250); /* #1A2F5B Navy Blue for info */
   --info-foreground: oklch(1 0 0); /* #ffffff */
 
-  /* Neutral borders and inputs */
-  --border: oklch(0.9 0 0); /* #e5e7eb light gray border */
-  --input: oklch(1 0 0); /* #ffffff */
-  --ring: oklch(0.45 0.2 250 / 0.3); /* Facebook Blue with opacity */
+  /* Borders using subtle Light Gray */
+  --border: oklch(0.922 0 0); /* #F5F5F5 Light Gray borders */
+  --input: oklch(1 0 0); /* #ffffff White input backgrounds */
+  --ring: oklch(0.25 0.08 250); /* Navy Blue focus ring */
 
-  /* Chart colors using brand palette */
-  --chart-1: oklch(0.45 0.2 250); /* Facebook Blue */
-  --chart-2: oklch(0.65 0.15 35); /* Amber */
-  --chart-3: oklch(0.55 0.15 142); /* Success Green */
-  --chart-4: oklch(0.55 0.15 220); /* Info Blue */
-  --chart-5: oklch(0.55 0.22 25); /* Error Red */
+  /* Chart colors using SenteLoans brand palette */
+  --chart-1: oklch(0.25 0.08 250); /* Navy Blue */
+  --chart-2: oklch(0.72 0.15 65); /* Warm Orange */
+  --chart-3: oklch(0.55 0.15 145); /* Success Green */
+  --chart-4: oklch(0.828 0.189 84.429); /* Warning Yellow */
+  --chart-5: oklch(0.577 0.245 27.325); /* Error Red */
 
-  --radius: 0.5rem;
+  --radius: 0.625rem; /* 8px border-radius as specified */
 
   /* Sidebar using brand colors */
-  --sidebar: oklch(0.99 0 0); /* #fefefe */
-  --sidebar-foreground: oklch(0.25 0 0); /* #1f2937 */
-  --sidebar-primary: oklch(0.45 0.2 250); /* Facebook Blue */
-  --sidebar-primary-foreground: oklch(1 0 0); /* #ffffff */
-  --sidebar-accent: oklch(0.65 0.15 35); /* Amber */
-  --sidebar-accent-foreground: oklch(1 0 0); /* #ffffff */
-  --sidebar-border: oklch(0.9 0 0); /* #e5e7eb */
-  --sidebar-ring: oklch(0.45 0.2 250 / 0.3);
+  --sidebar: oklch(1 0 0); /* #ffffff White sidebar */
+  --sidebar-foreground: oklch(0.35 0 0); /* #4A4A4A Charcoal Gray */
+  --sidebar-primary: oklch(0.25 0.08 250); /* Navy Blue */
+  --sidebar-primary-foreground: oklch(0.985 0 0); /* #ffffff */
+  --sidebar-accent: oklch(0.72 0.15 65); /* Warm Orange */
+  --sidebar-accent-foreground: oklch(0.985 0 0); /* #ffffff */
+  --sidebar-border: oklch(0.922 0 0); /* Light Gray borders */
+  --sidebar-ring: oklch(0.25 0.08 250);
 }
 
 .dark {
-  --background: oklch(0.08 0 0); /* #111827 */
-  --foreground: oklch(0.95 0 0); /* #f9fafb */
-  --card: oklch(0.12 0 0); /* #1f2937 */
-  --card-foreground: oklch(0.95 0 0); /* #f9fafb */
-  --popover: oklch(0.08 0 0); /* #111827 */
-  --popover-foreground: oklch(0.95 0 0); /* #f9fafb */
+  --background: oklch(0.145 0 0); /* #111827 */
+  --foreground: oklch(0.985 0 0); /* #f9fafb */
+  --card: oklch(0.145 0 0); /* #1f2937 */
+  --card-foreground: oklch(0.985 0 0); /* #f9fafb */
+  --popover: oklch(0.145 0 0); /* #111827 */
+  --popover-foreground: oklch(0.985 0 0); /* #f9fafb */
 
-  /* Primary remains Facebook Blue but lighter for dark mode */
-  --primary: oklch(0.6 0.2 250); /* Lighter Facebook Blue */
-  --primary-foreground: oklch(0.08 0 0); /* #111827 */
+  /* Lighter Navy Blue for dark mode visibility */
+  --primary: oklch(0.45 0.12 250); /* Lighter Navy Blue */
+  --primary-foreground: oklch(0.985 0 0); /* #ffffff */
 
-  /* Secondary adjusted for dark mode */
-  --secondary: oklch(0.2 0.05 60); /* Dark orange */
-  --secondary-foreground: oklch(0.95 0 0); /* #f9fafb */
+  --secondary: oklch(0.269 0 0); /* Dark secondary */
+  --secondary-foreground: oklch(0.985 0 0); /* #f9fafb */
+  --accent: oklch(0.75 0.18 65); /* Brighter Warm Orange for dark mode */
+  --accent-foreground: oklch(0.985 0 0); /* #ffffff */
 
-  /* Dark neutral palette */
-  --muted: oklch(0.15 0 0); /* #374151 */
-  --muted-foreground: oklch(0.7 0 0); /* #9ca3af */
-  --accent: oklch(0.7 0.15 35); /* Brighter amber for dark mode */
-  --accent-foreground: oklch(0.08 0 0); /* #111827 */
+  --muted: oklch(0.269 0 0); /* #374151 */
+  --muted-foreground: oklch(0.708 0 0); /* #9ca3af */
 
-  /* Dark semantic colors */
-  --destructive: oklch(0.6 0.22 25); /* Lighter red */
-  --destructive-foreground: oklch(0.08 0 0); /* #111827 */
-  --success: oklch(0.6 0.15 142); /* Lighter green */
-  --success-foreground: oklch(0.08 0 0); /* #111827 */
-  --warning: oklch(0.7 0.15 85); /* Lighter amber */
-  --warning-foreground: oklch(0.08 0 0); /* #111827 */
-  --info: oklch(0.6 0.15 220); /* Lighter blue */
-  --info-foreground: oklch(0.08 0 0); /* #111827 */
+  /* Adjusted semantic colors for dark mode */
+  --destructive: oklch(0.65 0.2 27); /* Lighter red */
+  --destructive-foreground: oklch(0.985 0 0); /* #ffffff */
+  --success: oklch(0.65 0.18 145); /* Lighter green */
+  --success-foreground: oklch(0.985 0 0); /* #ffffff */
+  --warning: oklch(0.75 0.15 85); /* Lighter yellow */
+  --warning-foreground: oklch(0.15 0 0); /* #111827 */
+  --info: oklch(0.45 0.12 250); /* Lighter Navy Blue */
+  --info-foreground: oklch(0.985 0 0); /* #ffffff */
 
-  --border: oklch(0.2 0 0); /* #374151 */
-  --input: oklch(0.15 0 0); /* #374151 */
-  --ring: oklch(0.6 0.2 250 / 0.3);
+  --border: oklch(0.269 0 0); /* #374151 */
+  --input: oklch(0.269 0 0); /* #374151 */
+  --ring: oklch(0.45 0.12 250);
 
   /* Dark chart colors */
-  --chart-1: oklch(0.6 0.2 250);
-  --chart-2: oklch(0.7 0.15 35);
-  --chart-3: oklch(0.6 0.15 142);
-  --chart-4: oklch(0.6 0.15 220);
-  --chart-5: oklch(0.6 0.22 25);
+  --chart-1: oklch(0.45 0.12 250);
+  --chart-2: oklch(0.75 0.18 65);
+  --chart-3: oklch(0.65 0.18 145);
+  --chart-4: oklch(0.75 0.15 85);
+  --chart-5: oklch(0.65 0.2 27);
 
   /* Dark sidebar */
-  --sidebar: oklch(0.12 0 0);
-  --sidebar-foreground: oklch(0.95 0 0);
-  --sidebar-primary: oklch(0.6 0.2 250);
-  --sidebar-primary-foreground: oklch(0.08 0 0);
-  --sidebar-accent: oklch(0.7 0.15 35);
-  --sidebar-accent-foreground: oklch(0.08 0 0);
-  --sidebar-border: oklch(0.2 0 0);
-  --sidebar-ring: oklch(0.6 0.2 250 / 0.3);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.45 0.12 250);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.75 0.18 65);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.269 0 0);
+  --sidebar-ring: oklch(0.45 0.12 250);
 }
 
+/* Updated font configuration to use Inter as specified in design system */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -134,15 +134,6 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-
-  /* Added semantic color tokens for success, warning, and info states */
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-  --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-info: var(--info);
-  --color-info-foreground: var(--info-foreground);
-
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -170,6 +161,66 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+  }
+
+  /* Typography hierarchy as specified in design system */
+  h1 {
+    @apply text-4xl md:text-5xl font-bold text-primary leading-tight;
+  }
+
+  h2 {
+    @apply text-2xl md:text-3xl font-semibold text-primary leading-tight;
+  }
+
+  h3 {
+    @apply text-lg md:text-xl font-medium text-primary leading-tight;
+  }
+
+  p {
+    @apply text-base text-foreground leading-relaxed;
+  }
+
+  small {
+    @apply text-sm text-muted-foreground;
+  }
+
+  a {
+    @apply text-accent font-medium hover:underline;
+  }
+}
+
+/* Custom component styles following design system specifications */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80;
+  }
+
+  .btn-secondary {
+    @apply bg-accent text-accent-foreground hover:bg-accent/90 active:bg-accent/80;
+  }
+
+  .btn-outline {
+    @apply border border-primary bg-background text-primary hover:bg-primary hover:text-primary-foreground;
+  }
+
+  .btn-text-link {
+    @apply bg-transparent text-accent hover:underline p-0 h-auto;
+  }
+
+  .form-input {
+    @apply flex h-10 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .form-label {
+    @apply text-sm font-medium text-foreground mb-2 block;
+  }
+
+  .card-default {
+    @apply rounded-xl border border-border bg-card text-card-foreground shadow-sm;
   }
 }
