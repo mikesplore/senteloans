@@ -47,7 +47,7 @@ export default function MembersPage() {
                   Manage SACCO members, track KYC status, and handle registrations.
                 </p>
               </div>
-              <Link href="/members/add">
+              <Link href="/members/new">
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />
                   Add Member

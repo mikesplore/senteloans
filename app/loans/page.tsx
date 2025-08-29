@@ -94,7 +94,7 @@ export default function LoansPage() {
                   Manage loan applications, approvals, disbursements, and repayments.
                 </p>
               </div>
-              <Link href="/loans/add">
+              <Link href="/loans/new">
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />
                   New Loan Application

@@ -21,15 +21,10 @@ import {
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 
 export default function MemberProfilePage() {
   const params = useParams()
   const memberId = params.id as string
-
-  if (memberId === "new") {
-    notFound()
-  }
 
   // Find the member by ID
   const member = mockMembers.find((m) => m.id === memberId)

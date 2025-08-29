@@ -12,15 +12,10 @@ import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { mockLoans } from "@/lib/mock-data"
 import { ArrowLeft, CreditCard, User, Calendar, DollarSign, CheckCircle, XCircle, AlertTriangle } from "lucide-react"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 
 export default function LoanDetailsPage() {
   const params = useParams()
   const loanId = params.id as string
-
-  if (loanId === "new") {
-    notFound()
-  }
 
   // Find the loan by ID
   const loan = mockLoans.find((l) => l.id === loanId)
