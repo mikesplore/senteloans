@@ -3,23 +3,40 @@
 import { useState } from "react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
-import { BarChart3, Users, CreditCard, PiggyBank, FileText, Settings, ChevronLeft, ChevronRight } from "lucide-react"
+import {
+  BarChart3,
+  Users,
+  CreditCard,
+  PiggyBank,
+  FileText,
+  Settings,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 const navigation = [
-  { name: "Dashboard", href: "/", icon: BarChart3 },
+  { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
   { name: "Members", href: "/members", icon: Users },
   { name: "Loans", href: "/loans", icon: CreditCard },
   { name: "Savings", href: "/savings", icon: PiggyBank },
+  { name: "Transactions", href: "/transactions/new", icon: ArrowUpDown },
   { name: "Reports", href: "/reports", icon: FileText },
-  { name: "Member Portal", href: "/member-portal", icon: Users },
   { name: "Settings", href: "/settings", icon: Settings },
 ]
 
 export function DashboardSidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const pathname = usePathname()
+
+  const isActive = (href: string) => {
+    if (href === "/dashboard") {
+      return pathname === "/dashboard"
+    }
+    return pathname.startsWith(href)
+  }
 
   return (
     <div className={cn("flex flex-col border-r bg-sidebar transition-all duration-300", collapsed ? "w-16" : "w-64")}>
@@ -33,11 +50,11 @@ export function DashboardSidebar() {
       <nav className="flex-1 space-y-1 p-2">
         {navigation.map((item) => {
           const Icon = item.icon
-          const isActive = pathname === item.href
+          const active = isActive(item.href)
           return (
             <Link key={item.name} href={item.href}>
               <Button
-                variant={isActive ? "secondary" : "ghost"}
+                variant={active ? "secondary" : "ghost"}
                 className={cn("w-full justify-start", collapsed && "px-2")}
               >
                 <Icon className="h-5 w-5 shrink-0" />

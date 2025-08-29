@@ -17,7 +17,7 @@ import {
   ChartLegendContent,
 } from "@/components/ui/chart"
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid } from "recharts"
-import { Download, TrendingUp, Users, CreditCard, PiggyBank, AlertTriangle } from "lucide-react"
+import { Download, TrendingUp, Users, CreditCard, PiggyBank, AlertTriangle, Filter } from "lucide-react"
 
 // Mock data for charts
 const monthlyGrowthData = [
@@ -83,55 +83,56 @@ export default function ReportsPage() {
               </Button>
             </div>
 
-            {/* Filters */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Report Filters</CardTitle>
-                <CardDescription>Customize your report parameters</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-4 md:grid-cols-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="report-type">Report Type</Label>
-                    <Select value={reportType} onValueChange={setReportType}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select report type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="overview">Portfolio Overview</SelectItem>
-                        <SelectItem value="members">Member Analysis</SelectItem>
-                        <SelectItem value="loans">Loan Performance</SelectItem>
-                        <SelectItem value="savings">Savings Analysis</SelectItem>
-                        <SelectItem value="risk">Risk Assessment</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="date-range">Date Range</Label>
-                    <Select value={dateRange} onValueChange={setDateRange}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select date range" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1month">Last Month</SelectItem>
-                        <SelectItem value="3months">Last 3 Months</SelectItem>
-                        <SelectItem value="6months">Last 6 Months</SelectItem>
-                        <SelectItem value="1year">Last Year</SelectItem>
-                        <SelectItem value="custom">Custom Range</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="start-date">Start Date</Label>
-                    <Input type="date" id="start-date" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="end-date">End Date</Label>
-                    <Input type="date" id="end-date" />
-                  </div>
+            <div className="space-y-6">
+              <div className="border-b pb-4">
+                <div className="flex items-center space-x-2 mb-2">
+                  <Filter className="h-5 w-5 text-primary" />
+                  <h2 className="text-xl font-semibold">Report Filters</h2>
                 </div>
-              </CardContent>
-            </Card>
+                <p className="text-sm text-muted-foreground">Customize your report parameters</p>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-4">
+                <div className="space-y-2">
+                  <Label htmlFor="report-type">Report Type</Label>
+                  <Select value={reportType} onValueChange={setReportType}>
+                    <SelectTrigger className="border-border focus:border-primary">
+                      <SelectValue placeholder="Select report type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="overview">Portfolio Overview</SelectItem>
+                      <SelectItem value="members">Member Analysis</SelectItem>
+                      <SelectItem value="loans">Loan Performance</SelectItem>
+                      <SelectItem value="savings">Savings Analysis</SelectItem>
+                      <SelectItem value="risk">Risk Assessment</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="date-range">Date Range</Label>
+                  <Select value={dateRange} onValueChange={setDateRange}>
+                    <SelectTrigger className="border-border focus:border-primary">
+                      <SelectValue placeholder="Select date range" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1month">Last Month</SelectItem>
+                      <SelectItem value="3months">Last 3 Months</SelectItem>
+                      <SelectItem value="6months">Last 6 Months</SelectItem>
+                      <SelectItem value="1year">Last Year</SelectItem>
+                      <SelectItem value="custom">Custom Range</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="start-date">Start Date</Label>
+                  <Input type="date" id="start-date" className="border-border focus:border-primary" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="end-date">End Date</Label>
+                  <Input type="date" id="end-date" className="border-border focus:border-primary" />
+                </div>
+              </div>
+            </div>
 
             {/* Key Performance Indicators */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -290,51 +291,52 @@ export default function ReportsPage() {
               </Card>
             </div>
 
-            {/* Detailed Reports Table */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Available Reports</CardTitle>
-                <CardDescription>Generate and download detailed reports</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {[
-                    {
-                      name: "Member Registration Report",
-                      description: "Complete member data with KYC status",
-                      type: "PDF",
-                    },
-                    {
-                      name: "Loan Portfolio Analysis",
-                      description: "Detailed loan performance metrics",
-                      type: "Excel",
-                    },
-                    { name: "Savings Account Summary", description: "All savings accounts and balances", type: "PDF" },
-                    { name: "Transaction History", description: "Complete transaction records", type: "Excel" },
-                    {
-                      name: "Risk Assessment Report",
-                      description: "Portfolio risk analysis and recommendations",
-                      type: "PDF",
-                    },
-                    { name: "Financial Statements", description: "Balance sheet and income statement", type: "PDF" },
-                  ].map((report, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div>
-                        <p className="text-sm font-medium">{report.name}</p>
-                        <p className="text-xs text-muted-foreground">{report.description}</p>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline">{report.type}</Badge>
-                        <Button size="sm" variant="outline">
-                          <Download className="w-3 h-3 mr-1" />
-                          Download
-                        </Button>
-                      </div>
+            <div className="space-y-6">
+              <div className="border-b pb-4">
+                <h2 className="text-xl font-semibold">Available Reports</h2>
+                <p className="text-sm text-muted-foreground">Generate and download detailed reports</p>
+              </div>
+
+              <div className="space-y-4">
+                {[
+                  {
+                    name: "Member Registration Report",
+                    description: "Complete member data with KYC status",
+                    type: "PDF",
+                  },
+                  {
+                    name: "Loan Portfolio Analysis",
+                    description: "Detailed loan performance metrics",
+                    type: "Excel",
+                  },
+                  { name: "Savings Account Summary", description: "All savings accounts and balances", type: "PDF" },
+                  { name: "Transaction History", description: "Complete transaction records", type: "Excel" },
+                  {
+                    name: "Risk Assessment Report",
+                    description: "Portfolio risk analysis and recommendations",
+                    type: "PDF",
+                  },
+                  { name: "Financial Statements", description: "Balance sheet and income statement", type: "PDF" },
+                ].map((report, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/50 transition-colors"
+                  >
+                    <div>
+                      <p className="text-sm font-medium">{report.name}</p>
+                      <p className="text-xs text-muted-foreground">{report.description}</p>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+                    <div className="flex items-center space-x-3">
+                      <Badge variant="outline">{report.type}</Badge>
+                      <Button size="sm" variant="outline">
+                        <Download className="w-3 h-3 mr-1" />
+                        Download
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </main>
       </div>

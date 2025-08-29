@@ -7,29 +7,17 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { mockMembers, type Member } from "@/lib/mock-data"
 import { Search, Plus, Eye, Edit, Phone, Mail, MapPin } from "lucide-react"
-import { MemberRegistrationForm } from "@/components/member-registration-form"
-import { MemberProfileDialog } from "@/components/member-profile-dialog"
+import Link from "next/link"
 
 export default function MembersPage() {
   const [members] = useState<Member[]>(mockMembers)
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [kycFilter, setKycFilter] = useState<string>("all")
-  const [selectedMember, setSelectedMember] = useState<Member | null>(null)
-  const [showRegistration, setShowRegistration] = useState(false)
-  const [showProfile, setShowProfile] = useState(false)
 
   const filteredMembers = members.filter((member) => {
     const matchesSearch =
@@ -41,11 +29,6 @@ export default function MembersPage() {
 
     return matchesSearch && matchesStatus && matchesKyc
   })
-
-  const handleViewMember = (member: Member) => {
-    setSelectedMember(member)
-    setShowProfile(true)
-  }
 
   return (
     <div className="flex h-screen bg-background">
@@ -64,21 +47,12 @@ export default function MembersPage() {
                   Manage SACCO members, track KYC status, and handle registrations.
                 </p>
               </div>
-              <Dialog open={showRegistration} onOpenChange={setShowRegistration}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Member
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-2xl">
-                  <DialogHeader>
-                    <DialogTitle>Register New Member</DialogTitle>
-                    <DialogDescription>Add a new member to the SACCO with their basic information.</DialogDescription>
-                  </DialogHeader>
-                  <MemberRegistrationForm onClose={() => setShowRegistration(false)} />
-                </DialogContent>
-              </Dialog>
+              <Link href="/members/add">
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Member
+                </Button>
+              </Link>
             </div>
 
             {/* Stats Cards */}
@@ -117,47 +91,45 @@ export default function MembersPage() {
               </Card>
             </div>
 
-            {/* Filters */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Search & Filter Members</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-col sm:flex-row gap-4">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder="Search by name, member number, or phone..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-                  <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-full sm:w-40">
-                      <SelectValue placeholder="Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Status</SelectItem>
-                      <SelectItem value="Active">Active</SelectItem>
-                      <SelectItem value="Dormant">Dormant</SelectItem>
-                      <SelectItem value="Closed">Closed</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Select value={kycFilter} onValueChange={setKycFilter}>
-                    <SelectTrigger className="w-full sm:w-40">
-                      <SelectValue placeholder="KYC Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All KYC</SelectItem>
-                      <SelectItem value="Verified">Verified</SelectItem>
-                      <SelectItem value="Pending">Pending</SelectItem>
-                      <SelectItem value="Rejected">Rejected</SelectItem>
-                    </SelectContent>
-                  </Select>
+            <div className="space-y-6">
+              <div className="border-b pb-4">
+                <h2 className="text-xl font-semibold">Search & Filter Members</h2>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by name, member number, or phone..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 border-border focus:border-primary"
+                  />
                 </div>
-              </CardContent>
-            </Card>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-full sm:w-40 border-border focus:border-primary">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Dormant">Dormant</SelectItem>
+                    <SelectItem value="Closed">Closed</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={kycFilter} onValueChange={setKycFilter}>
+                  <SelectTrigger className="w-full sm:w-40 border-border focus:border-primary">
+                    <SelectValue placeholder="KYC Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All KYC</SelectItem>
+                    <SelectItem value="Verified">Verified</SelectItem>
+                    <SelectItem value="Pending">Pending</SelectItem>
+                    <SelectItem value="Rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
             {/* Members Table */}
             <Card>
@@ -226,12 +198,16 @@ export default function MembersPage() {
                         <TableCell className="text-sm">{member.loanOfficer}</TableCell>
                         <TableCell>
                           <div className="flex items-center space-x-2">
-                            <Button variant="ghost" size="icon" onClick={() => handleViewMember(member)}>
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon">
-                              <Edit className="h-4 w-4" />
-                            </Button>
+                            <Link href={`/members/${member.id}`}>
+                              <Button variant="ghost" size="icon">
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                            </Link>
+                            <Link href={`/members/${member.id}/edit`}>
+                              <Button variant="ghost" size="icon">
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </Link>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -243,11 +219,6 @@ export default function MembersPage() {
           </div>
         </main>
       </div>
-
-      {/* Member Profile Dialog */}
-      {selectedMember && (
-        <MemberProfileDialog member={selectedMember} open={showProfile} onOpenChange={setShowProfile} />
-      )}
     </div>
   )
 }

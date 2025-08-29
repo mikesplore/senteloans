@@ -7,30 +7,18 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Progress } from "@/components/ui/progress"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { mockLoans, type Loan } from "@/lib/mock-data"
 import { Search, Plus, Eye, CheckCircle, XCircle, Clock, AlertTriangle, DollarSign } from "lucide-react"
-import { LoanApplicationForm } from "@/components/loan-application-form"
-import { LoanDetailsDialog } from "@/components/loan-details-dialog"
+import Link from "next/link"
 
 export default function LoansPage() {
   const [loans] = useState<Loan[]>(mockLoans)
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [productFilter, setProductFilter] = useState<string>("all")
-  const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null)
-  const [showApplication, setShowApplication] = useState(false)
-  const [showDetails, setShowDetails] = useState(false)
 
   const filteredLoans = loans.filter((loan) => {
     const matchesSearch =
@@ -42,11 +30,6 @@ export default function LoansPage() {
 
     return matchesSearch && matchesStatus && matchesProduct
   })
-
-  const handleViewLoan = (loan: Loan) => {
-    setSelectedLoan(loan)
-    setShowDetails(true)
-  }
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-UG", {
@@ -111,21 +94,12 @@ export default function LoansPage() {
                   Manage loan applications, approvals, disbursements, and repayments.
                 </p>
               </div>
-              <Dialog open={showApplication} onOpenChange={setShowApplication}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    New Loan Application
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-3xl">
-                  <DialogHeader>
-                    <DialogTitle>New Loan Application</DialogTitle>
-                    <DialogDescription>Create a new loan application for a SACCO member.</DialogDescription>
-                  </DialogHeader>
-                  <LoanApplicationForm onClose={() => setShowApplication(false)} />
-                </DialogContent>
-              </Dialog>
+              <Link href="/loans/add">
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Loan Application
+                </Button>
+              </Link>
             </div>
 
             {/* Stats Cards */}
@@ -279,9 +253,11 @@ export default function LoansPage() {
                           )}
                         </TableCell>
                         <TableCell>
-                          <Button variant="ghost" size="icon" onClick={() => handleViewLoan(loan)}>
-                            <Eye className="h-4 w-4" />
-                          </Button>
+                          <Link href={`/loans/${loan.id}`}>
+                            <Button variant="ghost" size="icon">
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </Link>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -292,9 +268,6 @@ export default function LoansPage() {
           </div>
         </main>
       </div>
-
-      {/* Loan Details Dialog */}
-      {selectedLoan && <LoanDetailsDialog loan={selectedLoan} open={showDetails} onOpenChange={setShowDetails} />}
     </div>
   )
 }

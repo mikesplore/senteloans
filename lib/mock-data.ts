@@ -13,6 +13,12 @@ export interface Member {
   occupation: string
   monthlyIncome: number
   loanOfficer: string
+  nextOfKinName: string
+  nextOfKinRelationship: string
+  nextOfKinPhone: string
+  passportPhoto: string
+  nationalIdFront: string
+  nationalIdBack: string
 }
 
 export interface Loan {
@@ -75,6 +81,12 @@ export const mockMembers: Member[] = [
     occupation: "Teacher",
     monthlyIncome: 800000,
     loanOfficer: "Annet Mukasa",
+    nextOfKinName: "John Nakamya",
+    nextOfKinRelationship: "Spouse",
+    nextOfKinPhone: "+256701234568",
+    passportPhoto: "/passport-photo-of-sarah-nakamya.png",
+    nationalIdFront: "/uganda-national-id-front-cm1234567890123.png",
+    nationalIdBack: "/uganda-national-id-back.png",
   },
   {
     id: "2",
@@ -90,6 +102,12 @@ export const mockMembers: Member[] = [
     occupation: "Farmer",
     monthlyIncome: 500000,
     loanOfficer: "Annet Mukasa",
+    nextOfKinName: "Mary Ssemakula",
+    nextOfKinRelationship: "Mother",
+    nextOfKinPhone: "+256702345679",
+    passportPhoto: "/passport-photo-of-james-mukasa.png",
+    nationalIdFront: "/uganda-national-id-front-cm2345678901234.png",
+    nationalIdBack: "/uganda-national-id-back.png",
   },
   {
     id: "3",
@@ -106,6 +124,12 @@ export const mockMembers: Member[] = [
     occupation: "Small Business Owner",
     monthlyIncome: 1200000,
     loanOfficer: "Samuel Kato",
+    nextOfKinName: "Peter Namugga",
+    nextOfKinRelationship: "Brother",
+    nextOfKinPhone: "+256703456790",
+    passportPhoto: "/passport-photo-of-grace-namugga.png",
+    nationalIdFront: "/uganda-national-id-front-cm3456789012345.png",
+    nationalIdBack: "/uganda-national-id-back.png",
   },
 ]
 

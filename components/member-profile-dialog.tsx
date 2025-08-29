@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import type { Member } from "@/lib/mock-data"
-import { User, Phone, Briefcase, DollarSign, Edit, CreditCard, PiggyBank } from "lucide-react"
+import { User, Phone, Briefcase, DollarSign, Edit, CreditCard, PiggyBank, Users, FileText } from "lucide-react"
+import Image from "next/image"
 
 interface MemberProfileDialogProps {
   member: Member
@@ -162,37 +163,112 @@ export function MemberProfileDialog({ member, open, onOpenChange }: MemberProfil
               </CardContent>
             </Card>
 
-            {/* Account Summary */}
+            {/* Next of Kin Information */}
             <Card>
               <CardHeader>
-                <CardTitle>Account Summary</CardTitle>
-                <CardDescription>Quick overview of member's financial activity</CardDescription>
+                <CardTitle className="flex items-center">
+                  <Users className="h-4 w-4 mr-2" />
+                  Next of Kin Information
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <PiggyBank className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span className="text-sm">Savings Balance</span>
-                  </div>
-                  <span className="text-sm font-medium">UGX 850,000</span>
+                <div>
+                  <Label>Full Name</Label>
+                  <p className="text-sm font-medium">{member.nextOfKinName}</p>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <CreditCard className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span className="text-sm">Active Loans</span>
-                  </div>
-                  <span className="text-sm font-medium">1</span>
+                <div>
+                  <Label>Relationship</Label>
+                  <p className="text-sm font-medium">{member.nextOfKinRelationship}</p>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span className="text-sm">Outstanding Balance</span>
-                  </div>
-                  <span className="text-sm font-medium">UGX 1,500,000</span>
+                <div>
+                  <Label>Phone Number</Label>
+                  <p className="text-sm font-medium">{member.nextOfKinPhone}</p>
                 </div>
               </CardContent>
             </Card>
           </div>
+
+          {/* Documents */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <FileText className="h-4 w-4 mr-2" />
+                Documents
+              </CardTitle>
+              <CardDescription>Member identification documents</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="text-center">
+                  <Label>Passport Photo</Label>
+                  <div className="mt-2 border rounded-lg p-4">
+                    <Image
+                      src={member.passportPhoto || "/placeholder.svg"}
+                      alt="Passport Photo"
+                      width={120}
+                      height={150}
+                      className="mx-auto rounded-md object-cover"
+                    />
+                  </div>
+                </div>
+                <div className="text-center">
+                  <Label>National ID (Front)</Label>
+                  <div className="mt-2 border rounded-lg p-4">
+                    <Image
+                      src={member.nationalIdFront || "/placeholder.svg"}
+                      alt="National ID Front"
+                      width={200}
+                      height={120}
+                      className="mx-auto rounded-md object-cover"
+                    />
+                  </div>
+                </div>
+                <div className="text-center">
+                  <Label>National ID (Back)</Label>
+                  <div className="mt-2 border rounded-lg p-4">
+                    <Image
+                      src={member.nationalIdBack || "/placeholder.svg"}
+                      alt="National ID Back"
+                      width={200}
+                      height={120}
+                      className="mx-auto rounded-md object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Account Summary */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Account Summary</CardTitle>
+              <CardDescription>Quick overview of member's financial activity</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <PiggyBank className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <span className="text-sm">Savings Balance</span>
+                </div>
+                <span className="text-sm font-medium">UGX 850,000</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <CreditCard className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <span className="text-sm">Active Loans</span>
+                </div>
+                <span className="text-sm font-medium">1</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <span className="text-sm">Outstanding Balance</span>
+                </div>
+                <span className="text-sm font-medium">UGX 1,500,000</span>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Action Buttons */}
           <div className="flex justify-end space-x-4">

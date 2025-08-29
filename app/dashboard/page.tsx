@@ -1,10 +1,12 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
+import { Button } from "@/components/ui/button"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { mockDashboardStats, mockLoans, mockMembers } from "@/lib/mock-data"
-import { Users, CreditCard, PiggyBank, TrendingUp, AlertTriangle, CheckCircle } from "lucide-react"
+import { Users, CreditCard, PiggyBank, TrendingUp, AlertTriangle, CheckCircle, Plus, ArrowRight } from "lucide-react"
+import Link from "next/link"
 
 export default function DashboardPage() {
   const stats = mockDashboardStats
@@ -21,11 +23,27 @@ export default function DashboardPage() {
         <main className="flex-1 overflow-y-auto p-6">
           <div className="space-y-6">
             {/* Welcome Section */}
-            <div>
-              <h2 className="text-3xl font-bold text-balance">Welcome to Sente Loan</h2>
-              <p className="text-muted-foreground text-pretty">
-                Manage your SACCO operations efficiently with real-time insights and streamlined processes.
-              </p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-3xl font-bold text-balance">Welcome to Sente Loan</h2>
+                <p className="text-muted-foreground text-pretty">
+                  Manage your SACCO operations efficiently with real-time insights and streamlined processes.
+                </p>
+              </div>
+              <div className="flex items-center space-x-3">
+                <Link href="/members/new">
+                  <Button variant="outline">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Member
+                  </Button>
+                </Link>
+                <Link href="/loans/new">
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    New Loan
+                  </Button>
+                </Link>
+              </div>
             </div>
 
             {/* Key Metrics */}
@@ -101,6 +119,14 @@ export default function DashboardPage() {
                     <span className="text-sm font-medium">Outstanding Loans</span>
                     <span className="text-sm font-medium">UGX {(stats.outstandingLoans / 1000000).toFixed(1)}M</span>
                   </div>
+                  <div className="pt-2 border-t">
+                    <Link href="/reports">
+                      <Button variant="outline" size="sm" className="w-full bg-transparent">
+                        View Detailed Reports
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                      </Button>
+                    </Link>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -137,6 +163,14 @@ export default function DashboardPage() {
                       </div>
                     ))}
                   </div>
+                  <div className="pt-3 border-t mt-4">
+                    <Link href="/loans">
+                      <Button variant="outline" size="sm" className="w-full bg-transparent">
+                        View All Loans
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                      </Button>
+                    </Link>
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -165,6 +199,14 @@ export default function DashboardPage() {
                       </div>
                     </div>
                   ))}
+                </div>
+                <div className="pt-3 border-t mt-4">
+                  <Link href="/members">
+                    <Button variant="outline" size="sm" className="w-full bg-transparent">
+                      View All Members
+                      <ArrowRight className="h-4 w-4 ml-2" />
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>

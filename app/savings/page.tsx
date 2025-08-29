@@ -7,20 +7,11 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { mockSavingsAccounts, mockTransactions, type SavingsAccount, type Transaction } from "@/lib/mock-data"
 import { Search, Plus, Eye, ArrowUpDown, PiggyBank, TrendingUp, Users, DollarSign } from "lucide-react"
-import { TransactionForm } from "@/components/transaction-form"
-import { AccountDetailsDialog } from "@/components/account-details-dialog"
+import Link from "next/link"
 
 export default function SavingsPage() {
   const [accounts] = useState<SavingsAccount[]>(mockSavingsAccounts)
@@ -28,9 +19,6 @@ export default function SavingsPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [accountTypeFilter, setAccountTypeFilter] = useState<string>("all")
   const [statusFilter, setStatusFilter] = useState<string>("all")
-  const [selectedAccount, setSelectedAccount] = useState<SavingsAccount | null>(null)
-  const [showTransaction, setShowTransaction] = useState(false)
-  const [showAccountDetails, setShowAccountDetails] = useState(false)
 
   const filteredAccounts = accounts.filter((account) => {
     const matchesSearch =
@@ -41,11 +29,6 @@ export default function SavingsPage() {
 
     return matchesSearch && matchesType && matchesStatus
   })
-
-  const handleViewAccount = (account: SavingsAccount) => {
-    setSelectedAccount(account)
-    setShowAccountDetails(true)
-  }
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-UG", {
@@ -92,21 +75,12 @@ export default function SavingsPage() {
                   Manage member savings accounts, process transactions, and track balances.
                 </p>
               </div>
-              <Dialog open={showTransaction} onOpenChange={setShowTransaction}>
-                <DialogTrigger asChild>
-                  <Button>
-                    <Plus className="h-4 w-4 mr-2" />
-                    New Transaction
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-2xl">
-                  <DialogHeader>
-                    <DialogTitle>Process Transaction</DialogTitle>
-                    <DialogDescription>Record a new deposit or withdrawal transaction.</DialogDescription>
-                  </DialogHeader>
-                  <TransactionForm onClose={() => setShowTransaction(false)} />
-                </DialogContent>
-              </Dialog>
+              <Link href="/transactions/new">
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Transaction
+                </Button>
+              </Link>
             </div>
 
             {/* Stats Cards */}
@@ -247,12 +221,16 @@ export default function SavingsPage() {
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center space-x-2">
-                                <Button variant="ghost" size="icon" onClick={() => handleViewAccount(account)}>
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon">
-                                  <ArrowUpDown className="h-4 w-4" />
-                                </Button>
+                                <Link href={`/savings/${account.id}`}>
+                                  <Button variant="ghost" size="icon">
+                                    <Eye className="h-4 w-4" />
+                                  </Button>
+                                </Link>
+                                <Link href="/transactions/new">
+                                  <Button variant="ghost" size="icon">
+                                    <ArrowUpDown className="h-4 w-4" />
+                                  </Button>
+                                </Link>
                               </div>
                             </TableCell>
                           </TableRow>
@@ -311,15 +289,6 @@ export default function SavingsPage() {
           </div>
         </main>
       </div>
-
-      {/* Account Details Dialog */}
-      {selectedAccount && (
-        <AccountDetailsDialog
-          account={selectedAccount}
-          open={showAccountDetails}
-          onOpenChange={setShowAccountDetails}
-        />
-      )}
     </div>
   )
 }

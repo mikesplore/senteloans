@@ -7,14 +7,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { User, Phone, MapPin, Briefcase } from "lucide-react"
+import { User, Phone, MapPin, Briefcase, Users, FileText, Upload } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 interface MemberRegistrationFormProps {
-  onClose: () => void
+  onClose?: () => void // Made onClose prop optional for use in dedicated page
 }
 
 export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps) {
+  const router = useRouter()
   const [formData, setFormData] = useState({
     fullName: "",
     phoneNumber: "",
@@ -25,106 +26,144 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
     occupation: "",
     monthlyIncome: "",
     loanOfficer: "",
+    nextOfKinName: "",
+    nextOfKinRelationship: "",
+    nextOfKinPhone: "",
+    passportPhoto: null as File | null,
+    nationalIdFront: null as File | null,
+    nationalIdBack: null as File | null,
   })
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     // Here you would typically send the data to your backend
     console.log("New member registration:", formData)
-    onClose()
+
+    if (onClose) {
+      onClose()
+    } else {
+      router.push("/members")
+    }
   }
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
+  const handleFileChange = (field: string, file: File | null) => {
+    setFormData((prev) => ({ ...prev, [field]: file }))
+  }
+
+  const handleCancel = () => {
+    if (onClose) {
+      onClose()
+    } else {
+      router.push("/members")
+    }
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Personal Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <User className="h-5 w-5 mr-2" />
-            Personal Information
-          </CardTitle>
-          <CardDescription>Basic member details and identification</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="max-w-4xl mx-auto p-6 bg-white">
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold text-gray-900 mb-2">Add New Member</h1>
+        <p className="text-gray-600">Fill in the details for the new member registration.</p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-8">
+        {/* Personal Information */}
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 pb-4">
+            <h2 className="text-lg font-medium text-gray-900 flex items-center">
+              <User className="h-5 w-5 mr-2 text-primary" />
+              Personal Information
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">Basic member details and identification</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="fullName">Full Name *</Label>
+              <Label htmlFor="fullName" className="text-sm font-medium text-gray-700">
+                Full Name *
+              </Label>
               <Input
                 id="fullName"
                 value={formData.fullName}
                 onChange={(e) => handleInputChange("fullName", e.target.value)}
-                placeholder="Enter full name"
+                placeholder="e.g., John Doe Mukasa"
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="nationalId">National ID Number *</Label>
+              <Label htmlFor="nationalId" className="text-sm font-medium text-gray-700">
+                National ID Number *
+              </Label>
               <Input
                 id="nationalId"
                 value={formData.nationalId}
                 onChange={(e) => handleInputChange("nationalId", e.target.value)}
-                placeholder="CM1234567890123"
+                placeholder="e.g., CM1234567890123"
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                 required
               />
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Contact Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Phone className="h-5 w-5 mr-2" />
-            Contact Information
-          </CardTitle>
-          <CardDescription>Phone number and email address</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Contact Information */}
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 pb-4">
+            <h2 className="text-lg font-medium text-gray-900 flex items-center">
+              <Phone className="h-5 w-5 mr-2 text-primary" />
+              Contact Information
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">Phone number and email address</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="phoneNumber">Phone Number *</Label>
+              <Label htmlFor="phoneNumber" className="text-sm font-medium text-gray-700">
+                Phone Number *
+              </Label>
               <Input
                 id="phoneNumber"
                 value={formData.phoneNumber}
                 onChange={(e) => handleInputChange("phoneNumber", e.target.value)}
-                placeholder="+256701234567"
+                placeholder="e.g., +256701234567"
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                Email Address
+              </Label>
               <Input
                 id="email"
                 type="email"
                 value={formData.email}
                 onChange={(e) => handleInputChange("email", e.target.value)}
-                placeholder="member@email.com"
+                placeholder="e.g., member@email.com"
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
               />
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Location Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <MapPin className="h-5 w-5 mr-2" />
-            Location Information
-          </CardTitle>
-          <CardDescription>Residence and address details</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Location Information */}
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 pb-4">
+            <h2 className="text-lg font-medium text-gray-900 flex items-center">
+              <MapPin className="h-5 w-5 mr-2 text-primary" />
+              Location Information
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">Residence and address details</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="district">District *</Label>
+              <Label htmlFor="district" className="text-sm font-medium text-gray-700">
+                District *
+              </Label>
               <Select value={formData.district} onValueChange={(value) => handleInputChange("district", value)}>
-                <SelectTrigger>
+                <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary">
                   <SelectValue placeholder="Select district" />
                 </SelectTrigger>
                 <SelectContent>
@@ -138,34 +177,37 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="village">Village/Area *</Label>
+              <Label htmlFor="village" className="text-sm font-medium text-gray-700">
+                Village/Area *
+              </Label>
               <Input
                 id="village"
                 value={formData.village}
                 onChange={(e) => handleInputChange("village", e.target.value)}
-                placeholder="Enter village or area"
+                placeholder="e.g., Nsambya Village"
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                 required
               />
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Employment Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Briefcase className="h-5 w-5 mr-2" />
-            Employment Information
-          </CardTitle>
-          <CardDescription>Occupation and income details</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Employment Information */}
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 pb-4">
+            <h2 className="text-lg font-medium text-gray-900 flex items-center">
+              <Briefcase className="h-5 w-5 mr-2 text-primary" />
+              Employment Information
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">Occupation and income details</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="occupation">Occupation *</Label>
+              <Label htmlFor="occupation" className="text-sm font-medium text-gray-700">
+                Occupation *
+              </Label>
               <Select value={formData.occupation} onValueChange={(value) => handleInputChange("occupation", value)}>
-                <SelectTrigger>
+                <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary">
                   <SelectValue placeholder="Select occupation" />
                 </SelectTrigger>
                 <SelectContent>
@@ -180,30 +222,175 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="monthlyIncome">Monthly Income (UGX)</Label>
+              <Label htmlFor="monthlyIncome" className="text-sm font-medium text-gray-700">
+                Monthly Income (UGX)
+              </Label>
               <Input
                 id="monthlyIncome"
                 type="number"
                 value={formData.monthlyIncome}
                 onChange={(e) => handleInputChange("monthlyIncome", e.target.value)}
-                placeholder="500000"
+                placeholder="e.g., 500000"
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
               />
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Assignment */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Assignment</CardTitle>
-          <CardDescription>Assign loan officer to this member</CardDescription>
-        </CardHeader>
-        <CardContent>
+        {/* Next of Kin Information */}
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 pb-4">
+            <h2 className="text-lg font-medium text-gray-900 flex items-center">
+              <Users className="h-5 w-5 mr-2 text-primary" />
+              Next of Kin Information
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">Emergency contact and beneficiary details</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="nextOfKinName" className="text-sm font-medium text-gray-700">
+                Full Name *
+              </Label>
+              <Input
+                id="nextOfKinName"
+                value={formData.nextOfKinName}
+                onChange={(e) => handleInputChange("nextOfKinName", e.target.value)}
+                placeholder="e.g., Mary Nakamya"
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="nextOfKinRelationship" className="text-sm font-medium text-gray-700">
+                Relationship *
+              </Label>
+              <Select
+                value={formData.nextOfKinRelationship}
+                onValueChange={(value) => handleInputChange("nextOfKinRelationship", value)}
+              >
+                <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary">
+                  <SelectValue placeholder="Select relationship" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Spouse">Spouse</SelectItem>
+                  <SelectItem value="Father">Father</SelectItem>
+                  <SelectItem value="Mother">Mother</SelectItem>
+                  <SelectItem value="Son">Son</SelectItem>
+                  <SelectItem value="Daughter">Daughter</SelectItem>
+                  <SelectItem value="Brother">Brother</SelectItem>
+                  <SelectItem value="Sister">Sister</SelectItem>
+                  <SelectItem value="Uncle">Uncle</SelectItem>
+                  <SelectItem value="Aunt">Aunt</SelectItem>
+                  <SelectItem value="Friend">Friend</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="nextOfKinPhone" className="text-sm font-medium text-gray-700">
+                Phone Number *
+              </Label>
+              <Input
+                id="nextOfKinPhone"
+                value={formData.nextOfKinPhone}
+                onChange={(e) => handleInputChange("nextOfKinPhone", e.target.value)}
+                placeholder="e.g., +256701234567"
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Documents */}
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 pb-4">
+            <h2 className="text-lg font-medium text-gray-900 flex items-center">
+              <FileText className="h-5 w-5 mr-2 text-primary" />
+              Documents
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">Upload required identification documents</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="passportPhoto" className="text-sm font-medium text-gray-700">
+                Passport Size Photo *
+              </Label>
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                <Input
+                  id="passportPhoto"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleFileChange("passportPhoto", e.target.files?.[0] || null)}
+                  className="hidden"
+                  required
+                />
+                <Label htmlFor="passportPhoto" className="cursor-pointer text-sm text-gray-600 hover:text-gray-800">
+                  Click to upload photo
+                </Label>
+                {formData.passportPhoto && <p className="text-xs text-green-600 mt-1">{formData.passportPhoto.name}</p>}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="nationalIdFront" className="text-sm font-medium text-gray-700">
+                National ID (Front) *
+              </Label>
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                <Input
+                  id="nationalIdFront"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleFileChange("nationalIdFront", e.target.files?.[0] || null)}
+                  className="hidden"
+                  required
+                />
+                <Label htmlFor="nationalIdFront" className="cursor-pointer text-sm text-gray-600 hover:text-gray-800">
+                  Click to upload front
+                </Label>
+                {formData.nationalIdFront && (
+                  <p className="text-xs text-green-600 mt-1">{formData.nationalIdFront.name}</p>
+                )}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="nationalIdBack" className="text-sm font-medium text-gray-700">
+                National ID (Back) *
+              </Label>
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                <Input
+                  id="nationalIdBack"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleFileChange("nationalIdBack", e.target.files?.[0] || null)}
+                  className="hidden"
+                  required
+                />
+                <Label htmlFor="nationalIdBack" className="cursor-pointer text-sm text-gray-600 hover:text-gray-800">
+                  Click to upload back
+                </Label>
+                {formData.nationalIdBack && (
+                  <p className="text-xs text-green-600 mt-1">{formData.nationalIdBack.name}</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Assignment */}
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 pb-4">
+            <h2 className="text-lg font-medium text-gray-900">Assignment</h2>
+            <p className="text-sm text-gray-600 mt-1">Assign loan officer to this member</p>
+          </div>
           <div className="space-y-2">
-            <Label htmlFor="loanOfficer">Loan Officer *</Label>
+            <Label htmlFor="loanOfficer" className="text-sm font-medium text-gray-700">
+              Loan Officer *
+            </Label>
             <Select value={formData.loanOfficer} onValueChange={(value) => handleInputChange("loanOfficer", value)}>
-              <SelectTrigger>
+              <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary max-w-md">
                 <SelectValue placeholder="Select loan officer" />
               </SelectTrigger>
               <SelectContent>
@@ -214,16 +401,23 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
               </SelectContent>
             </Select>
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Form Actions */}
-      <div className="flex justify-end space-x-4">
-        <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit">Register Member</Button>
-      </div>
-    </form>
+        {/* Form Actions */}
+        <div className="flex justify-end space-x-4 pt-6 border-t border-gray-200">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleCancel}
+            className="px-6 py-2 border border-gray-300 text-gray-700 hover:bg-gray-50 bg-transparent"
+          >
+            Cancel
+          </Button>
+          <Button type="submit" className="px-6 py-2 bg-primary text-white hover:bg-primary/90">
+            Register Member
+          </Button>
+        </div>
+      </form>
+    </div>
   )
 }
