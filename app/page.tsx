@@ -81,9 +81,6 @@ export default function LandingPage() {
               <Link href="/login">
                 <Button variant="ghost">Login</Button>
               </Link>
-              <Link href="/register">
-                <Button>Get Started</Button>
-              </Link>
             </div>
 
             {/* Mobile menu button */}
@@ -129,9 +126,6 @@ export default function LandingPage() {
                     Login
                   </Button>
                 </Link>
-                <Link href="/register" className="block">
-                  <Button className="w-full">Get Started</Button>
-                </Link>
               </div>
             </div>
           </div>
@@ -151,14 +145,20 @@ export default function LandingPage() {
               and generate insightful reports - all in one place.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-              <Link href="/register">
+              <a
+                href="https://wa.me/256787624334?text=Hello%20David%2C%20I%20would%20like%20to%20know%20more%20about%20Senteloans"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <Button size="lg" className="text-lg px-8 py-3">
-                  Start Free Trial <ArrowRight className="ml-2 h-5 w-5" />
+                  Chat with us <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
-              </Link>
-              <Button size="lg" variant="outline" className="text-lg px-8 py-3 bg-transparent">
-                Watch Demo
-              </Button>
+              </a>
+              <a href="https://forms.gle/vpTQvomDsQPNSqPy6" target="_blank" rel="noopener noreferrer">
+                <Button size="lg" variant="outline" className="text-lg px-8 py-3 bg-transparent">
+                  Schedule Demo
+                </Button>
+              </a>
             </div>
 
             {/* Hero Image Placeholder */}
@@ -499,7 +499,7 @@ export default function LandingPage() {
                     Mobile access
                   </li>
                 </ul>
-                <Button className="w-full">Start Free Trial</Button>
+                <Button className="w-full">Chat with us</Button>
               </CardContent>
             </Card>
 
@@ -535,7 +535,7 @@ export default function LandingPage() {
                     Custom reports
                   </li>
                 </ul>
-                <Button className="w-full">Start Free Trial</Button>
+                <Button className="w-full">Chat with us</Button>
               </CardContent>
             </Card>
 
@@ -648,14 +648,20 @@ export default function LandingPage() {
               Join hundreds of Saccos across Uganda who trust Sente Loan to manage their operations efficiently.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/register">
+              <a
+                href="https://wa.me/256787624334?text=Hello%20David%2C%20I%20would%20like%20to%20know%20more%20about%20Senteloans"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <Button size="lg" className="text-lg px-8 py-3">
-                  Start Free Trial <ArrowRight className="ml-2 h-5 w-5" />
+                  Chat with us <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
-              </Link>
-              <Button size="lg" variant="outline" className="text-lg px-8 py-3 bg-transparent">
-                Schedule Demo
-              </Button>
+              </a>
+              <a href="https://forms.gle/vpTQvomDsQPNSqPy6" target="_blank" rel="noopener noreferrer">
+                <Button size="lg" variant="outline" className="text-lg px-8 py-3 bg-transparent">
+                  Schedule Demo
+                </Button>
+              </a>
             </div>
           </div>
         </div>
@@ -693,16 +699,6 @@ export default function LandingPage() {
                     Pricing
                   </a>
                 </li>
-                <li>
-                  <a href="#" className="hover:text-foreground">
-                    Security
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-foreground">
-                    Integrations
-                  </a>
-                </li>
               </ul>
             </div>
             <div>
@@ -710,22 +706,7 @@ export default function LandingPage() {
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li>
                   <a href="#" className="hover:text-foreground">
-                    Documentation
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-foreground">
-                    Help Center
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-foreground">
                     Contact Us
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-foreground">
-                    Training
                   </a>
                 </li>
               </ul>
@@ -734,24 +715,14 @@ export default function LandingPage() {
               <h4 className="font-semibold mb-4">Company</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li>
-                  <a href="#" className="hover:text-foreground">
+                  <Link href="/about" className="hover:text-foreground">
                     About
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-foreground">
-                    Blog
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-foreground">
-                    Careers
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-foreground">
+                  <Link href="/privacy" className="hover:text-foreground">
                     Privacy
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>
