@@ -1,52 +1,16 @@
+"use client"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-} from "@/components/ui/chart"
-import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid } from "recharts"
 import { Download, TrendingUp, Users, CreditCard, PiggyBank, AlertTriangle, FileText } from "lucide-react"
 
-const monthlyGrowthData = [
-  { month: "Jan", members: 120, loans: 45, savings: 38000000 },
-  { month: "Feb", members: 128, loans: 52, savings: 41000000 },
-  { month: "Mar", members: 135, loans: 48, savings: 43500000 },
-  { month: "Apr", members: 142, loans: 55, savings: 45200000 },
-  { month: "May", members: 148, loans: 61, savings: 44800000 },
-  { month: "Jun", members: 156, loans: 58, savings: 45600000 },
+const performanceMetrics = [
+  { label: "Portfolio Growth", value: "+12.5%", description: "vs previous period" },
+  { label: "Member Retention", value: "94.2%", description: "Active member rate" },
+  { label: "Loan Recovery", value: "91.5%", description: "Collection efficiency" },
+  { label: "Savings Growth", value: "+8.3%", description: "Monthly increase" },
 ]
-
-const loanPortfolioData = [
-  { product: "Personal Loan", amount: 35000000, count: 45, color: "#22c55e" },
-  { product: "Agricultural Loan", amount: 28000000, count: 32, color: "#3b82f6" },
-  { product: "Emergency Loan", amount: 15900000, count: 28, color: "#f59e0b" },
-]
-
-const riskAnalysisData = [
-  { category: "Low Risk", value: 65, color: "#22c55e" },
-  { category: "Medium Risk", value: 25, color: "#f59e0b" },
-  { category: "High Risk", value: 10, color: "#ef4444" },
-]
-
-const chartConfig = {
-  members: {
-    label: "Members",
-    color: "#22c55e",
-  },
-  loans: {
-    label: "Loans",
-    color: "#3b82f6",
-  },
-  savings: {
-    label: "Savings (UGX)",
-    color: "#8b5cf6",
-  },
-}
 
 export default function ReportsPage() {
   return (
@@ -107,76 +71,8 @@ export default function ReportsPage() {
           </Card>
         </div>
 
-        {/* Charts Section */}
+        {/* Performance Summary */}
         <div className="grid gap-6 md:grid-cols-2 mb-8">
-          {/* Monthly Growth Trend */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Monthly Growth Trends</CardTitle>
-              <CardDescription>Member growth and portfolio performance over time</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer config={chartConfig} className="h-[300px]">
-                <LineChart data={monthlyGrowthData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  <Line
-                    type="monotone"
-                    dataKey="members"
-                    stroke="var(--color-members)"
-                    strokeWidth={2}
-                    name="Members"
-                  />
-                  <Line type="monotone" dataKey="loans" stroke="var(--color-loans)" strokeWidth={2} name="Loans" />
-                </LineChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-
-          {/* Loan Portfolio Distribution */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Loan Portfolio Distribution</CardTitle>
-              <CardDescription>Breakdown by loan product type</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer config={chartConfig} className="h-[300px]">
-                <BarChart data={loanPortfolioData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="product" />
-                  <YAxis />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="amount" fill="#3b82f6" name="Amount (UGX)" />
-                </BarChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-
-          {/* Risk Analysis */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Risk Assessment</CardTitle>
-              <CardDescription>Portfolio risk distribution</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer config={chartConfig} className="h-[300px]">
-                <PieChart>
-                  <Pie data={riskAnalysisData} cx="50%" cy="50%" outerRadius={80} dataKey="value" nameKey="category">
-                    {riskAnalysisData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
-                </PieChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
-
-          {/* Performance Summary */}
           <Card>
             <CardHeader>
               <CardTitle>Performance Summary</CardTitle>
@@ -205,6 +101,42 @@ export default function ReportsPage() {
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">Operational Efficiency</span>
                 <Badge variant="secondary">87%</Badge>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Risk Assessment</CardTitle>
+              <CardDescription>Portfolio risk distribution</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Low Risk</span>
+                <div className="flex items-center gap-2">
+                  <div className="w-20 h-2 bg-green-200 rounded-full">
+                    <div className="w-[65%] h-full bg-green-500 rounded-full"></div>
+                  </div>
+                  <span className="text-sm font-medium">65%</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Medium Risk</span>
+                <div className="flex items-center gap-2">
+                  <div className="w-20 h-2 bg-yellow-200 rounded-full">
+                    <div className="w-[25%] h-full bg-yellow-500 rounded-full"></div>
+                  </div>
+                  <span className="text-sm font-medium">25%</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">High Risk</span>
+                <div className="flex items-center gap-2">
+                  <div className="w-20 h-2 bg-red-200 rounded-full">
+                    <div className="w-[10%] h-full bg-red-500 rounded-full"></div>
+                  </div>
+                  <span className="text-sm font-medium">10%</span>
+                </div>
               </div>
             </CardContent>
           </Card>
