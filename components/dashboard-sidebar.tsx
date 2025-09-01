@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
+import Image from "next/image"
 import {
   BarChart3,
   Users,
@@ -61,7 +62,28 @@ export function DashboardSidebar() {
   return (
     <div className={cn("flex flex-col border-r bg-sidebar transition-all duration-300", collapsed ? "w-16" : "w-64")}>
       <div className="flex h-16 items-center justify-between px-4 border-b">
-        {!collapsed && <span className="text-sm font-medium text-sidebar-foreground">Navigation</span>}
+        {!collapsed && (
+          <Link href="/dashboard" className="flex items-center">
+            <Image
+              src="https://res.cloudinary.com/hatari/image/upload/v1756392459/sente-loans/logos/sente-loans-full-logo-cropped_zbrxed.png"
+              alt="Sente Loan"
+              width={120}
+              height={32}
+              className="h-8 w-auto"
+            />
+          </Link>
+        )}
+        {collapsed && (
+          <Link href="/dashboard" className="flex items-center justify-center">
+            <Image
+              src="https://res.cloudinary.com/hatari/image/upload/v1756391632/sente-loans/logos/sente-loans-symbol-logo_jyteeu.png"
+              alt="Sente Loan"
+              width={24}
+              height={24}
+              className="h-6 w-6"
+            />
+          </Link>
+        )}
         <Button variant="ghost" size="icon" onClick={() => setCollapsed(!collapsed)} className="h-8 w-8">
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </Button>
