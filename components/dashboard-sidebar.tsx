@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
@@ -45,6 +45,12 @@ export function DashboardSidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const [expandedMenus, setExpandedMenus] = useState<string[]>([])
   const pathname = usePathname()
+
+  useEffect(() => {
+    if (pathname.startsWith("/reports")) {
+      setExpandedMenus((prev) => (prev.includes("Reports") ? prev : [...prev, "Reports"]))
+    }
+  }, [pathname])
 
   const isActive = (href: string) => {
     if (href === "/dashboard") {
@@ -100,8 +106,12 @@ export function DashboardSidebar() {
             <div key={item.name}>
               {hasSubmenu ? (
                 <Button
-                  variant={active ? "secondary" : "ghost"}
-                  className={cn("w-full justify-start", collapsed && "px-2")}
+                  variant="ghost"
+                  className={cn(
+                    "w-full justify-start text-primary hover:text-accent hover:bg-accent/10 transition-colors cursor-pointer",
+                    collapsed && "px-2",
+                    active && "bg-primary/10 text-primary font-medium",
+                  )}
                   onClick={() => !collapsed && toggleSubmenu(item.name)}
                 >
                   <Icon className="h-5 w-5 shrink-0" />
@@ -115,8 +125,12 @@ export function DashboardSidebar() {
               ) : (
                 <Link href={item.href}>
                   <Button
-                    variant={active ? "secondary" : "ghost"}
-                    className={cn("w-full justify-start", collapsed && "px-2")}
+                    variant="ghost"
+                    className={cn(
+                      "w-full justify-start text-primary hover:text-accent hover:bg-accent/10 transition-colors cursor-pointer",
+                      collapsed && "px-2",
+                      active && "bg-primary/10 text-primary font-medium",
+                    )}
                   >
                     <Icon className="h-5 w-5 shrink-0" />
                     {!collapsed && <span className="ml-3">{item.name}</span>}
@@ -129,9 +143,12 @@ export function DashboardSidebar() {
                   {item.submenu.map((subItem) => (
                     <Link key={subItem.name} href={subItem.href}>
                       <Button
-                        variant={pathname === subItem.href ? "secondary" : "ghost"}
+                        variant="ghost"
                         size="sm"
-                        className="w-full justify-start text-sm"
+                        className={cn(
+                          "w-full justify-start text-sm text-primary hover:text-accent hover:bg-accent/10 transition-colors cursor-pointer",
+                          pathname === subItem.href && "bg-primary/10 text-primary font-medium",
+                        )}
                       >
                         {subItem.name}
                       </Button>
