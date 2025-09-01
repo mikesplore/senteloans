@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { User, Phone, MapPin, Briefcase, Users, FileText, Upload } from "lucide-react"
+import { User, Phone, MapPin, Briefcase, Users, FileText, Upload, DollarSign } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 interface MemberRegistrationFormProps {
@@ -18,6 +18,10 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
   const router = useRouter()
   const [formData, setFormData] = useState({
     fullName: "",
+    dateOfBirth: "",
+    gender: "",
+    maritalStatus: "",
+    memberType: "",
     phoneNumber: "",
     email: "",
     nationalId: "",
@@ -32,6 +36,8 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
     passportPhoto: null as File | null,
     nationalIdFront: null as File | null,
     nationalIdBack: null as File | null,
+    numberOfShares: "",
+    shareValue: "50000", // Default share value from settings
   })
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -105,6 +111,73 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
                 className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                 required
               />
+            </div>
+          </div>
+          {/* Demographic Fields */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="dateOfBirth" className="text-sm font-medium text-gray-700">
+                Date of Birth *
+              </Label>
+              <Input
+                id="dateOfBirth"
+                type="date"
+                value={formData.dateOfBirth}
+                onChange={(e) => handleInputChange("dateOfBirth", e.target.value)}
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="gender" className="text-sm font-medium text-gray-700">
+                Gender *
+              </Label>
+              <Select value={formData.gender} onValueChange={(value) => handleInputChange("gender", value)}>
+                <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary">
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Male">Male</SelectItem>
+                  <SelectItem value="Female">Female</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="maritalStatus" className="text-sm font-medium text-gray-700">
+                Marital Status *
+              </Label>
+              <Select
+                value={formData.maritalStatus}
+                onValueChange={(value) => handleInputChange("maritalStatus", value)}
+              >
+                <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary">
+                  <SelectValue placeholder="Select marital status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Single">Single</SelectItem>
+                  <SelectItem value="Married">Married</SelectItem>
+                  <SelectItem value="Divorced">Divorced</SelectItem>
+                  <SelectItem value="Widowed">Widowed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="memberType" className="text-sm font-medium text-gray-700">
+                Member Type *
+              </Label>
+              <Select value={formData.memberType} onValueChange={(value) => handleInputChange("memberType", value)}>
+                <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary">
+                  <SelectValue placeholder="Select member type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Individual">Individual</SelectItem>
+                  <SelectItem value="Group">Group</SelectItem>
+                  <SelectItem value="Corporate">Corporate</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>
@@ -400,6 +473,55 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
                 <SelectItem value="David Ssemakula">David Ssemakula</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 pb-4">
+            <h2 className="text-lg font-medium text-gray-900 flex items-center">
+              <DollarSign className="h-5 w-5 mr-2 text-primary" />
+              Share Information
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">Initial share purchase for membership</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="numberOfShares" className="text-sm font-medium text-gray-700">
+                Number of Shares *
+              </Label>
+              <Input
+                id="numberOfShares"
+                type="number"
+                min="10"
+                value={formData.numberOfShares}
+                onChange={(e) => handleInputChange("numberOfShares", e.target.value)}
+                placeholder="Minimum 10 shares"
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
+                required
+              />
+              <p className="text-xs text-gray-500">Minimum 10 shares required</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="shareValue" className="text-sm font-medium text-gray-700">
+                Value per Share (UGX)
+              </Label>
+              <Input
+                id="shareValue"
+                type="number"
+                value={formData.shareValue}
+                onChange={(e) => handleInputChange("shareValue", e.target.value)}
+                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
+                readOnly
+              />
+              <p className="text-xs text-gray-500">Fixed by SACCO policy</p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium text-gray-700">Total Share Value</Label>
+              <div className="border border-gray-300 rounded-md px-3 py-2 bg-gray-50 text-gray-700">
+                UGX {(Number(formData.numberOfShares) * Number(formData.shareValue) || 0).toLocaleString()}
+              </div>
+              <p className="text-xs text-gray-500">Calculated automatically</p>
+            </div>
           </div>
         </div>
 

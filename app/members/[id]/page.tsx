@@ -18,6 +18,7 @@ import {
   PiggyBank,
   Users,
   FileText,
+  TrendingUp,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -152,6 +153,22 @@ export default function MemberProfilePage() {
                     <p className="text-sm font-medium">{member.nationalId}</p>
                   </div>
                   <div>
+                    <Label>Date of Birth</Label>
+                    <p className="text-sm font-medium">{formatDate(member.dateOfBirth)}</p>
+                  </div>
+                  <div>
+                    <Label>Gender</Label>
+                    <p className="text-sm font-medium">{member.gender}</p>
+                  </div>
+                  <div>
+                    <Label>Marital Status</Label>
+                    <p className="text-sm font-medium">{member.maritalStatus}</p>
+                  </div>
+                  <div>
+                    <Label>Member Type</Label>
+                    <p className="text-sm font-medium">{member.memberType}</p>
+                  </div>
+                  <div>
                     <Label>Member Number</Label>
                     <p className="text-sm font-medium">{member.memberNumber}</p>
                   </div>
@@ -208,6 +225,30 @@ export default function MemberProfilePage() {
                   <div>
                     <Label>Monthly Income</Label>
                     <p className="text-sm font-medium">{formatCurrency(member.monthlyIncome)}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="border-b pb-4">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <TrendingUp className="h-4 w-4 text-primary" />
+                    <h2 className="text-xl font-semibold">Share Information</h2>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <Label>Number of Shares</Label>
+                    <p className="text-sm font-medium">{member.numberOfShares} shares</p>
+                  </div>
+                  <div>
+                    <Label>Value per Share</Label>
+                    <p className="text-sm font-medium">{formatCurrency(member.shareValue)}</p>
+                  </div>
+                  <div>
+                    <Label>Total Share Value</Label>
+                    <p className="text-sm font-medium text-primary">{formatCurrency(member.totalShareValue)}</p>
                   </div>
                 </div>
               </div>
@@ -295,7 +336,14 @@ export default function MemberProfilePage() {
                 <p className="text-sm text-muted-foreground">Quick overview of member's financial activity</p>
               </div>
 
-              <div className="grid md:grid-cols-3 gap-4">
+              <div className="grid md:grid-cols-4 gap-4">
+                <div className="flex items-center justify-between p-4 border border-border rounded-lg">
+                  <div className="flex items-center">
+                    <TrendingUp className="h-4 w-4 mr-2 text-muted-foreground" />
+                    <span className="text-sm">Share Value</span>
+                  </div>
+                  <span className="text-sm font-medium">{formatCurrency(member.totalShareValue)}</span>
+                </div>
                 <div className="flex items-center justify-between p-4 border border-border rounded-lg">
                   <div className="flex items-center">
                     <PiggyBank className="h-4 w-4 mr-2 text-muted-foreground" />

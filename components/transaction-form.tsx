@@ -9,8 +9,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { mockSavingsAccounts } from "@/lib/mock-data"
-import { ArrowUpDown, DollarSign, CreditCard, Smartphone } from "lucide-react"
+import { mockSavingsAccounts, mockMembers, mockLoans } from "@/lib/mock-data"
+import { ArrowUpDown, DollarSign, CreditCard, Smartphone, Calendar, User } from "lucide-react"
 
 interface TransactionFormProps {
   onClose: () => void
@@ -18,9 +18,12 @@ interface TransactionFormProps {
 
 export function TransactionForm({ onClose }: TransactionFormProps) {
   const [formData, setFormData] = useState({
+    accountType: "",
     accountId: "",
     transactionType: "",
     amount: "",
+    transactionDate: new Date().toISOString().split("T")[0], // Prefilled with today's date
+    depositorName: "",
     mode: "",
     description: "",
     reference: "",
@@ -35,9 +38,58 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
+
+    if (field === "accountId") {
+      const selectedAccount = getAccountsByType().find((account) => account.id === value)
+      if (selectedAccount) {
+        setFormData((prev) => ({ ...prev, depositorName: selectedAccount.memberName }))
+      }
+    }
   }
 
-  const selectedAccount = mockSavingsAccounts.find((account) => account.id === formData.accountId)
+  const getAccountsByType = () => {
+    switch (formData.accountType) {
+      case "saving":
+        return mockSavingsAccounts.map((acc) => ({
+          id: acc.id,
+          memberName: acc.memberName,
+          accountNumber: acc.accountNumber,
+          accountType: acc.accountType,
+          balance: acc.availableBalance,
+        }))
+      case "shares":
+        return mockMembers.map((member) => ({
+          id: member.id,
+          memberName: member.fullName,
+          accountNumber: `SH${member.memberNumber}`,
+          accountType: "Shares",
+          balance: member.totalShareValue,
+        }))
+      case "loan":
+        return mockLoans.map((loan) => ({
+          id: loan.id,
+          memberName: loan.memberName,
+          accountNumber: loan.applicationId,
+          accountType: "Loan",
+          balance: loan.outstandingBalance,
+        }))
+      case "income":
+      case "expenses":
+        return [
+          {
+            id: "general",
+            memberName: "General Account",
+            accountNumber: formData.accountType.toUpperCase() + "001",
+            accountType: formData.accountType,
+            balance: 0,
+          },
+        ]
+      default:
+        return []
+    }
+  }
+
+  const selectedAccount = getAccountsByType().find((account) => account.id === formData.accountId)
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-UG", {
@@ -67,24 +119,44 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
             <ArrowUpDown className="h-5 w-5 mr-2" />
             Transaction Details
           </CardTitle>
-          <CardDescription>Select account and transaction type</CardDescription>
+          <CardDescription>Select account type and transaction details</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="accountId">Savings Account *</Label>
-            <Select value={formData.accountId} onValueChange={(value) => handleInputChange("accountId", value)}>
+            <Label htmlFor="accountType">Account Type *</Label>
+            <Select value={formData.accountType} onValueChange={(value) => handleInputChange("accountType", value)}>
               <SelectTrigger>
-                <SelectValue placeholder="Select savings account" />
+                <SelectValue placeholder="Select account type" />
               </SelectTrigger>
               <SelectContent>
-                {mockSavingsAccounts.map((account) => (
+                <SelectItem value="saving">Savings</SelectItem>
+                <SelectItem value="loan">Loan</SelectItem>
+                <SelectItem value="shares">Shares</SelectItem>
+                <SelectItem value="income">Income</SelectItem>
+                <SelectItem value="expenses">Expenses</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="accountId">Account *</Label>
+            <Select
+              value={formData.accountId}
+              onValueChange={(value) => handleInputChange("accountId", value)}
+              disabled={!formData.accountType}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={formData.accountType ? "Select account" : "Select account type first"} />
+              </SelectTrigger>
+              <SelectContent>
+                {getAccountsByType().map((account) => (
                   <SelectItem key={account.id} value={account.id}>
                     <div>
                       <div className="font-medium">
                         {account.memberName} - {account.accountNumber}
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        {account.accountType} • Balance: {formatCurrency(account.availableBalance)}
+                        {account.accountType} • Balance: {formatCurrency(account.balance)}
                       </div>
                     </div>
                   </SelectItem>
@@ -101,14 +173,13 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
                   <span className="font-medium">Account Type:</span> {selectedAccount.accountType}
                 </div>
                 <div>
-                  <span className="font-medium">Status:</span> {selectedAccount.status}
+                  <span className="font-medium">Account Number:</span> {selectedAccount.accountNumber}
                 </div>
                 <div>
-                  <span className="font-medium">Available Balance:</span>{" "}
-                  {formatCurrency(selectedAccount.availableBalance)}
+                  <span className="font-medium">Account Holder:</span> {selectedAccount.memberName}
                 </div>
                 <div>
-                  <span className="font-medium">Total Balance:</span> {formatCurrency(selectedAccount.totalBalance)}
+                  <span className="font-medium">Balance:</span> {formatCurrency(selectedAccount.balance)}
                 </div>
               </div>
             </div>
@@ -140,6 +211,37 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
                 placeholder="100000"
                 required
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="transactionDate">Transaction Date *</Label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="transactionDate"
+                  type="date"
+                  value={formData.transactionDate}
+                  onChange={(e) => handleInputChange("transactionDate", e.target.value)}
+                  className="pl-10"
+                  required
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="depositorName">Depositor's Name *</Label>
+              <div className="relative">
+                <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="depositorName"
+                  value={formData.depositorName}
+                  onChange={(e) => handleInputChange("depositorName", e.target.value)}
+                  className="pl-10"
+                  placeholder="Enter depositor's name"
+                  required
+                />
+              </div>
             </div>
           </div>
         </CardContent>
@@ -226,12 +328,24 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
           <CardContent>
             <div className="space-y-2">
               <div className="flex justify-between">
+                <span>Account Type:</span>
+                <span className="font-medium capitalize">{formData.accountType}</span>
+              </div>
+              <div className="flex justify-between">
                 <span>Account:</span>
                 <span className="font-medium">{selectedAccount?.accountNumber}</span>
               </div>
               <div className="flex justify-between">
-                <span>Member:</span>
+                <span>Account Holder:</span>
                 <span className="font-medium">{selectedAccount?.memberName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Transaction Date:</span>
+                <span className="font-medium">{new Date(formData.transactionDate).toLocaleDateString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Depositor:</span>
+                <span className="font-medium">{formData.depositorName}</span>
               </div>
               <div className="flex justify-between">
                 <span>Transaction Type:</span>
@@ -248,14 +362,14 @@ export function TransactionForm({ onClose }: TransactionFormProps) {
                   <span className="ml-2">{formData.mode}</span>
                 </span>
               </div>
-              {selectedAccount && (
+              {selectedAccount && formData.accountType === "saving" && (
                 <div className="flex justify-between pt-2 border-t">
                   <span>New Balance:</span>
                   <span className="font-medium">
                     {formatCurrency(
                       formData.transactionType === "Deposit"
-                        ? selectedAccount.availableBalance + (Number.parseFloat(formData.amount) || 0)
-                        : selectedAccount.availableBalance - (Number.parseFloat(formData.amount) || 0),
+                        ? selectedAccount.balance + (Number.parseFloat(formData.amount) || 0)
+                        : selectedAccount.balance - (Number.parseFloat(formData.amount) || 0),
                     )}
                   </span>
                 </div>

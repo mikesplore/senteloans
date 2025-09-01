@@ -114,4 +114,4 @@
 3. **Phased Rollout (MVP):** Build the "Must Haves" first. Your initial sketch is a great MVP blueprint. Launch with one or two pilot Saccos, iron out the kinks, and then scale.  
 4. **Monetization Strategy:** Consider a SaaS model: a monthly subscription fee based on the number of active members (e.g., UGX 500 per member per month) or a small fee per loan transaction processed.
 
-This PRD provides a strategic foundation. It's focused, user-centric, and built for the specific Ugandan market. Well done on identifying this crucial problem space. I'm excited to see Sente Loan come to life.  
+This PRD provides a strategic foundation. It's focused, user-centric, and built for the specific Ugandan market. Well done on identifying this crucial problem space. I'm excited to see Sente Loan come to life.

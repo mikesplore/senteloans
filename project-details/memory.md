@@ -14,4 +14,3 @@
 - **Product Requirements Document (PRD)**: `/project-details/senteloans prd.md`
 - **Database Schema**: `using static mock data for now`
 - **Design System**: `/project-details/design-system.md`
-

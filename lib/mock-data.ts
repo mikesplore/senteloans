@@ -2,6 +2,10 @@ export interface Member {
   id: string
   memberNumber: string
   fullName: string
+  dateOfBirth: string
+  gender: "Male" | "Female" | "Other"
+  maritalStatus: "Single" | "Married" | "Divorced" | "Widowed"
+  memberType: "Individual" | "Group" | "Corporate"
   phoneNumber: string
   email?: string
   nationalId: string
@@ -19,6 +23,9 @@ export interface Member {
   passportPhoto: string
   nationalIdFront: string
   nationalIdBack: string
+  numberOfShares: number
+  shareValue: number
+  totalShareValue: number
 }
 
 export interface Loan {
@@ -70,6 +77,10 @@ export const mockMembers: Member[] = [
     id: "1",
     memberNumber: "SL001",
     fullName: "Sarah Nakamya",
+    dateOfBirth: "1985-03-15",
+    gender: "Female",
+    maritalStatus: "Married",
+    memberType: "Individual",
     phoneNumber: "+256701234567",
     email: "sarah.nakamya@email.com",
     nationalId: "CM12345678901234",
@@ -87,11 +98,18 @@ export const mockMembers: Member[] = [
     passportPhoto: "/passport-photo-of-sarah-nakamya.png",
     nationalIdFront: "/uganda-national-id-front-cm1234567890123.png",
     nationalIdBack: "/uganda-national-id-back.png",
+    numberOfShares: 15,
+    shareValue: 50000,
+    totalShareValue: 750000,
   },
   {
     id: "2",
     memberNumber: "SL002",
     fullName: "David Ssemakula",
+    dateOfBirth: "1978-11-22",
+    gender: "Male",
+    maritalStatus: "Single",
+    memberType: "Individual",
     phoneNumber: "+256702345678",
     nationalId: "CM23456789012345",
     status: "Active",
@@ -108,11 +126,18 @@ export const mockMembers: Member[] = [
     passportPhoto: "/passport-photo-of-james-mukasa.png",
     nationalIdFront: "/uganda-national-id-front-cm2345678901234.png",
     nationalIdBack: "/uganda-national-id-back.png",
+    numberOfShares: 10,
+    shareValue: 50000,
+    totalShareValue: 500000,
   },
   {
     id: "3",
     memberNumber: "SL003",
     fullName: "Grace Namugga",
+    dateOfBirth: "1990-07-08",
+    gender: "Female",
+    maritalStatus: "Divorced",
+    memberType: "Individual",
     phoneNumber: "+256703456789",
     email: "grace.namugga@email.com",
     nationalId: "CM34567890123456",
@@ -130,6 +155,95 @@ export const mockMembers: Member[] = [
     passportPhoto: "/passport-photo-of-grace-namugga.png",
     nationalIdFront: "/uganda-national-id-front-cm3456789012345.png",
     nationalIdBack: "/uganda-national-id-back.png",
+    numberOfShares: 20,
+    shareValue: 50000,
+    totalShareValue: 1000000,
+  },
+  {
+    id: "4",
+    memberNumber: "SL004",
+    fullName: "Robert Kiwanuka",
+    dateOfBirth: "1965-12-03",
+    gender: "Male",
+    maritalStatus: "Widowed",
+    memberType: "Individual",
+    phoneNumber: "+256704567890",
+    nationalId: "CM45678901234567",
+    status: "Active",
+    kycStatus: "Verified",
+    joinDate: "2023-04-12",
+    district: "Kampala",
+    village: "Bugolobi",
+    occupation: "Civil Servant",
+    monthlyIncome: 1500000,
+    loanOfficer: "Samuel Kato",
+    nextOfKinName: "Alice Kiwanuka",
+    nextOfKinRelationship: "Daughter",
+    nextOfKinPhone: "+256704567891",
+    passportPhoto: "/passport-photo-of-robert-kiwanuka.png",
+    nationalIdFront: "/uganda-national-id-front-cm4567890123456.png",
+    nationalIdBack: "/uganda-national-id-back.png",
+    numberOfShares: 25,
+    shareValue: 50000,
+    totalShareValue: 1250000,
+  },
+  {
+    id: "5",
+    memberNumber: "SL005",
+    fullName: "Kampala Women's Group",
+    dateOfBirth: "2020-01-01", // Group formation date
+    gender: "Other",
+    maritalStatus: "Single", // Not applicable for groups
+    memberType: "Group",
+    phoneNumber: "+256705678901",
+    email: "info@kampalawomensgroup.org",
+    nationalId: "GR56789012345678",
+    status: "Active",
+    kycStatus: "Verified",
+    joinDate: "2023-05-20",
+    district: "Kampala",
+    village: "Wandegeya",
+    occupation: "Group Business",
+    monthlyIncome: 2500000,
+    loanOfficer: "Annet Mukasa",
+    nextOfKinName: "Margaret Namusoke",
+    nextOfKinRelationship: "Group Leader",
+    nextOfKinPhone: "+256705678902",
+    passportPhoto: "/passport-photo-of-kampala-womens-group.png",
+    nationalIdFront: "/uganda-national-id-front-gr5678901234567.png",
+    nationalIdBack: "/uganda-national-id-back.png",
+    numberOfShares: 50,
+    shareValue: 50000,
+    totalShareValue: 2500000,
+  },
+  {
+    id: "6",
+    memberNumber: "SL006",
+    fullName: "Patricia Nabirye",
+    dateOfBirth: "1992-09-14",
+    gender: "Female",
+    maritalStatus: "Single",
+    memberType: "Individual",
+    phoneNumber: "+256706789012",
+    email: "patricia.nabirye@email.com",
+    nationalId: "CM67890123456789",
+    status: "Dormant",
+    kycStatus: "Verified",
+    joinDate: "2023-06-08",
+    district: "Jinja",
+    village: "Bugembe",
+    occupation: "Healthcare Worker",
+    monthlyIncome: 900000,
+    loanOfficer: "Samuel Kato",
+    nextOfKinName: "Joseph Nabirye",
+    nextOfKinRelationship: "Father",
+    nextOfKinPhone: "+256706789013",
+    passportPhoto: "/passport-photo-of-patricia-nabirye.png",
+    nationalIdFront: "/uganda-national-id-front-cm6789012345678.png",
+    nationalIdBack: "/uganda-national-id-back.png",
+    numberOfShares: 12,
+    shareValue: 50000,
+    totalShareValue: 600000,
   },
 ]
 
@@ -262,14 +376,14 @@ export const mockTransactions: Transaction[] = [
 
 // Dashboard statistics
 export const mockDashboardStats = {
-  totalMembers: 156,
-  activeMembers: 142,
+  totalMembers: 159, // Updated from 156 to reflect additional members
+  activeMembers: 144, // Updated from 142
   totalSavingsPortfolio: 45600000,
   totalLoanPortfolio: 78900000,
   outstandingLoans: 23400000,
-  nplRatio: 8.5, // Non-performing loans ratio
+  nplRatio: 8.5,
   monthlyCollectionEfficiency: 92.3,
-  newMembersThisMonth: 12,
+  newMembersThisMonth: 15, // Updated from 12
   loansApprovedThisMonth: 8,
   totalTransactionsThisMonth: 234,
 }
