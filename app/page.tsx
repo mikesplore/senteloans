@@ -161,29 +161,30 @@ export default function LandingPage() {
               </a>
             </div>
 
-            {/* Hero Image Placeholder */}
-            <div className="relative max-w-4xl mx-auto">
-              <div className="bg-gradient-to-r from-primary/10 to-accent/10 rounded-lg p-8 border">
-                <div className="bg-card rounded-lg shadow-lg p-6">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-primary">2,500+</div>
-                      <div className="text-sm text-muted-foreground">Members</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-success">UGX 45M</div>
-                      <div className="text-sm text-muted-foreground">Loans</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-accent">UGX 32M</div>
-                      <div className="text-sm text-muted-foreground">Savings</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="text-2xl font-bold text-info">98.5%</div>
-                      <div className="text-sm text-muted-foreground">Efficiency</div>
+            {/* Hero Image - Dashboard Preview */}
+            <div className="relative max-w-6xl mx-auto">
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-primary/20 to-accent/20 rounded-2xl blur-3xl"></div>
+                <div className="relative bg-white rounded-2xl shadow-2xl border border-border/50 overflow-hidden">
+                  <div className="bg-gradient-to-r from-primary/5 to-accent/5 px-4 py-3 border-b border-border/30">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-red-400 rounded-full"></div>
+                      <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
+                      <div className="w-3 h-3 bg-green-400 rounded-full"></div>
+                      <div className="ml-4 text-sm text-muted-foreground font-medium">senteloans.com/dashboard</div>
                     </div>
                   </div>
-                  <div className="text-center text-muted-foreground">Live Dashboard Preview</div>
+                  <div className="relative">
+                    <Image
+                      src="https://res.cloudinary.com/hatari/image/upload/v1756727956/sente-loans/screenshots/senteloans-dashboard-preview_rwjy9y.png"
+                      alt="Sente Loan Dashboard Preview"
+                      width={1200}
+                      height={800}
+                      className="w-full h-auto"
+                      priority
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-background/10 to-transparent pointer-events-none"></div>
+                  </div>
                 </div>
               </div>
             </div>
