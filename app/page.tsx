@@ -15,6 +15,9 @@ import {
   ArrowRight,
   Menu,
   X,
+  MapPin,
+  Phone,
+  Mail,
 } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
@@ -683,9 +686,23 @@ export default function LandingPage() {
                 />
                 <h3 className="text-lg font-semibold">Sente Loan</h3>
               </div>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-sm mb-4">
                 The complete digital platform for Ugandan Saccos and credit cooperatives.
               </p>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <div className="flex items-center space-x-2">
+                  <MapPin className="h-4 w-4" />
+                  <span>Plot 19, Kavuma Drive, Nsasa estate, Kampala Uganda</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Phone className="h-4 w-4" />
+                  <span>+256787624334</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Mail className="h-4 w-4" />
+                  <span>david@senteguide.com</span>
+                </div>
+              </div>
             </div>
             <div>
               <h4 className="font-semibold mb-4">Product</h4>
