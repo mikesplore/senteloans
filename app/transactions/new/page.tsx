@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,20 +11,40 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockSavingsAccounts } from "@/lib/mock-data"
-import { ArrowLeft, ArrowUpDown, DollarSign, CreditCard, Smartphone, FileText } from "lucide-react"
+import { mockSavingsAccounts, mockMembers, mockLoans } from "@/lib/mock-data"
+import { ArrowLeft, ArrowUpDown, DollarSign, CreditCard, Smartphone, FileText, Calendar, User } from "lucide-react"
 import Link from "next/link"
 
 export default function NewTransactionPage() {
   const router = useRouter()
   const [formData, setFormData] = useState({
+    accountType: "",
     accountId: "",
     transactionType: "",
     amount: "",
-    mode: "",
+    transactionDate: "",
+    depositorName: "",
+    paymentMode: "",
     description: "",
     reference: "",
   })
+
+  useEffect(() => {
+    const today = new Date().toISOString().split("T")[0]
+    setFormData((prev) => ({ ...prev, transactionDate: today }))
+  }, [])
+
+  useEffect(() => {
+    if (formData.accountId) {
+      const selectedAccount = getSelectedAccount()
+      if (selectedAccount) {
+        setFormData((prev) => ({
+          ...prev,
+          depositorName: selectedAccount.memberName || selectedAccount.name || "",
+        }))
+      }
+    }
+  }, [formData.accountId, formData.accountType])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -36,7 +56,48 @@ export default function NewTransactionPage() {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
-  const selectedAccount = mockSavingsAccounts.find((account) => account.id === formData.accountId)
+  const getAccountOptions = () => {
+    switch (formData.accountType) {
+      case "Savings":
+        return mockSavingsAccounts.map((account) => ({
+          id: account.id,
+          name: `${account.memberName} - ${account.accountNumber}`,
+          memberName: account.memberName,
+          details: `${account.accountType} • Balance: ${formatCurrency(account.availableBalance)}`,
+        }))
+      case "Loan":
+        return mockLoans.map((loan) => ({
+          id: loan.id,
+          name: `${loan.memberName} - ${loan.loanId}`,
+          memberName: loan.memberName,
+          details: `${loan.loanType} • Outstanding: ${formatCurrency(loan.outstandingBalance)}`,
+        }))
+      case "Shares":
+        return mockMembers.map((member) => ({
+          id: member.id,
+          name: `${member.fullName} - Shares`,
+          memberName: member.fullName,
+          details: `${member.numberOfShares} shares • Value: ${formatCurrency(member.totalShareValue)}`,
+        }))
+      case "Income":
+      case "Expenses":
+        return mockMembers.map((member) => ({
+          id: member.id,
+          name: `${member.fullName} - ${formData.accountType}`,
+          memberName: member.fullName,
+          details: `Member ID: ${member.memberNumber}`,
+        }))
+      default:
+        return []
+    }
+  }
+
+  const getSelectedAccount = () => {
+    const accounts = getAccountOptions()
+    return accounts.find((account) => account.id === formData.accountId)
+  }
+
+  const selectedAccount = getSelectedAccount()
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-UG", {
@@ -50,7 +111,7 @@ export default function NewTransactionPage() {
     switch (mode) {
       case "Mobile Money":
         return <Smartphone className="h-4 w-4" />
-      case "Bank Transfer":
+      case "Bank":
         return <CreditCard className="h-4 w-4" />
       default:
         return <DollarSign className="h-4 w-4" />
@@ -87,26 +148,54 @@ export default function NewTransactionPage() {
                     <ArrowUpDown className="h-5 w-5 text-primary" />
                     <h2 className="text-xl font-semibold">Transaction Details</h2>
                   </div>
-                  <p className="text-sm text-muted-foreground">Select account and transaction type</p>
+                  <p className="text-sm text-muted-foreground">Select account type and transaction details</p>
                 </div>
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="accountId">Savings Account *</Label>
-                    <Select value={formData.accountId} onValueChange={(value) => handleInputChange("accountId", value)}>
+                    <Label htmlFor="accountType">Account Type *</Label>
+                    <Select
+                      value={formData.accountType}
+                      onValueChange={(value) => {
+                        handleInputChange("accountType", value)
+                        handleInputChange("accountId", "") // Reset account selection when type changes
+                      }}
+                    >
                       <SelectTrigger className="border-border focus:border-primary">
-                        <SelectValue placeholder="Select savings account" />
+                        <SelectValue placeholder="Select account type" />
                       </SelectTrigger>
                       <SelectContent>
-                        {mockSavingsAccounts.map((account) => (
+                        <SelectItem value="Savings">Savings</SelectItem>
+                        <SelectItem value="Loan">Loan</SelectItem>
+                        <SelectItem value="Shares">Shares</SelectItem>
+                        <SelectItem value="Income">Income</SelectItem>
+                        <SelectItem value="Expenses">Expenses</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="accountId">Account *</Label>
+                    <Select
+                      value={formData.accountId}
+                      onValueChange={(value) => handleInputChange("accountId", value)}
+                      disabled={!formData.accountType}
+                    >
+                      <SelectTrigger className="border-border focus:border-primary">
+                        <SelectValue
+                          placeholder={
+                            formData.accountType
+                              ? `Select ${formData.accountType.toLowerCase()} account`
+                              : "Select account type first"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getAccountOptions().map((account) => (
                           <SelectItem key={account.id} value={account.id}>
                             <div>
-                              <div className="font-medium">
-                                {account.memberName} - {account.accountNumber}
-                              </div>
-                              <div className="text-sm text-muted-foreground">
-                                {account.accountType} • Balance: {formatCurrency(account.availableBalance)}
-                              </div>
+                              <div className="font-medium">{account.name}</div>
+                              <div className="text-sm text-muted-foreground">{account.details}</div>
                             </div>
                           </SelectItem>
                         ))}
@@ -119,18 +208,13 @@ export default function NewTransactionPage() {
                       <h4 className="font-medium mb-2">Account Information</h4>
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="font-medium">Account Type:</span> {selectedAccount.accountType}
+                          <span className="font-medium">Account Type:</span> {formData.accountType}
                         </div>
                         <div>
-                          <span className="font-medium">Status:</span> {selectedAccount.status}
+                          <span className="font-medium">Account Holder:</span> {selectedAccount.memberName}
                         </div>
-                        <div>
-                          <span className="font-medium">Available Balance:</span>{" "}
-                          {formatCurrency(selectedAccount.availableBalance)}
-                        </div>
-                        <div>
-                          <span className="font-medium">Total Balance:</span>{" "}
-                          {formatCurrency(selectedAccount.totalBalance)}
+                        <div className="col-span-2">
+                          <span className="font-medium">Details:</span> {selectedAccount.details}
                         </div>
                       </div>
                     </div>
@@ -165,6 +249,37 @@ export default function NewTransactionPage() {
                       />
                     </div>
                   </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="transactionDate">Transaction Date *</Label>
+                      <div className="relative">
+                        <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="transactionDate"
+                          type="date"
+                          value={formData.transactionDate}
+                          onChange={(e) => handleInputChange("transactionDate", e.target.value)}
+                          className="border-border focus:border-primary pl-10"
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="depositorName">Depositor's Name *</Label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="depositorName"
+                          value={formData.depositorName}
+                          onChange={(e) => handleInputChange("depositorName", e.target.value)}
+                          placeholder="Enter depositor's name"
+                          className="border-border focus:border-primary pl-10"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -180,8 +295,11 @@ export default function NewTransactionPage() {
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="mode">Payment Mode *</Label>
-                    <Select value={formData.mode} onValueChange={(value) => handleInputChange("mode", value)}>
+                    <Label htmlFor="paymentMode">Payment Mode *</Label>
+                    <Select
+                      value={formData.paymentMode}
+                      onValueChange={(value) => handleInputChange("paymentMode", value)}
+                    >
                       <SelectTrigger className="border-border focus:border-primary">
                         <SelectValue placeholder="Select payment mode" />
                       </SelectTrigger>
@@ -192,23 +310,23 @@ export default function NewTransactionPage() {
                             Cash
                           </div>
                         </SelectItem>
+                        <SelectItem value="Bank">
+                          <div className="flex items-center">
+                            <CreditCard className="h-4 w-4 mr-2" />
+                            Bank
+                          </div>
+                        </SelectItem>
                         <SelectItem value="Mobile Money">
                           <div className="flex items-center">
                             <Smartphone className="h-4 w-4 mr-2" />
                             Mobile Money
                           </div>
                         </SelectItem>
-                        <SelectItem value="Bank Transfer">
-                          <div className="flex items-center">
-                            <CreditCard className="h-4 w-4 mr-2" />
-                            Bank Transfer
-                          </div>
-                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
-                  {formData.mode && formData.mode !== "Cash" && (
+                  {formData.paymentMode && formData.paymentMode !== "Cash" && (
                     <div className="space-y-2">
                       <Label htmlFor="reference">Reference Number</Label>
                       <Input
@@ -216,7 +334,9 @@ export default function NewTransactionPage() {
                         value={formData.reference}
                         onChange={(e) => handleInputChange("reference", e.target.value)}
                         placeholder={
-                          formData.mode === "Mobile Money" ? "Mobile Money transaction ID" : "Bank transfer reference"
+                          formData.paymentMode === "Mobile Money"
+                            ? "Mobile Money transaction ID"
+                            : "Bank transfer reference"
                         }
                         className="border-border focus:border-primary"
                       />
@@ -257,12 +377,12 @@ export default function NewTransactionPage() {
                   <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg">
                     <div className="space-y-3">
                       <div className="flex justify-between">
-                        <span>Account:</span>
-                        <span className="font-medium">{selectedAccount?.accountNumber}</span>
+                        <span>Account Type:</span>
+                        <span className="font-medium">{formData.accountType}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Member:</span>
-                        <span className="font-medium">{selectedAccount?.memberName}</span>
+                        <span>Account:</span>
+                        <span className="font-medium">{selectedAccount?.name}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Transaction Type:</span>
@@ -273,24 +393,20 @@ export default function NewTransactionPage() {
                         <span className="font-medium">{formatCurrency(Number.parseFloat(formData.amount) || 0)}</span>
                       </div>
                       <div className="flex justify-between">
+                        <span>Transaction Date:</span>
+                        <span className="font-medium">{formData.transactionDate}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Depositor:</span>
+                        <span className="font-medium">{formData.depositorName}</span>
+                      </div>
+                      <div className="flex justify-between">
                         <span>Payment Mode:</span>
                         <span className="font-medium flex items-center">
-                          {getModeIcon(formData.mode)}
-                          <span className="ml-2">{formData.mode}</span>
+                          {getModeIcon(formData.paymentMode)}
+                          <span className="ml-2">{formData.paymentMode}</span>
                         </span>
                       </div>
-                      {selectedAccount && (
-                        <div className="flex justify-between pt-2 border-t border-primary/20">
-                          <span>New Balance:</span>
-                          <span className="font-medium">
-                            {formatCurrency(
-                              formData.transactionType === "Deposit"
-                                ? selectedAccount.availableBalance + (Number.parseFloat(formData.amount) || 0)
-                                : selectedAccount.availableBalance - (Number.parseFloat(formData.amount) || 0),
-                            )}
-                          </span>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
