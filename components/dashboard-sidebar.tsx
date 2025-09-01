@@ -22,7 +22,7 @@ const navigation = [
   { name: "Members", href: "/members", icon: Users },
   { name: "Loans", href: "/loans", icon: CreditCard },
   { name: "Savings", href: "/savings", icon: PiggyBank },
-  { name: "Transactions", href: "/transactions/new", icon: ArrowUpDown },
+  { name: "Transactions", href: "/transactions", icon: ArrowUpDown },
   { name: "Reports", href: "/reports", icon: FileText },
   { name: "Settings", href: "/settings", icon: Settings },
 ]
