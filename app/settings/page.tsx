@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,14 +10,16 @@ import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Save, User, SettingsIcon, DollarSign } from "lucide-react"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
+import { getSession } from "@/lib/session"
+import { getCurrentInstitution } from "@/lib/mock-data"
 
-interface SaccoSettings {
+interface InstitutionSettings {
   currency: string
   minShares: number
   shareAmount: number
   interestRate: number
   penaltyRate: number
-  saccoName: string
+  institutionName: string
   registrationNumber: string
 }
 
@@ -29,27 +31,56 @@ interface AdminProfile {
 }
 
 export default function SettingsPage() {
-  const [saccoSettings, setSaccoSettings] = useState<SaccoSettings>({
+  const [session, setSession] = useState<any>(null)
+  const [institution, setInstitution] = useState<any>(null)
+  const [institutionSettings, setInstitutionSettings] = useState<InstitutionSettings>({
     currency: "UGX",
     minShares: 10,
     shareAmount: 50000,
     interestRate: 2.5,
     penaltyRate: 5.0,
-    saccoName: "Kampala Unity SACCO",
-    registrationNumber: "SACCO-2024-001",
+    institutionName: "",
+    registrationNumber: "",
   })
 
   const [adminProfile, setAdminProfile] = useState<AdminProfile>({
-    fullName: "Sarah Nakamya",
-    email: "sarah.nakamya@kampalaunitysacco.ug",
-    phoneNumber: "+256 700 123 456",
-    role: "SACCO Manager",
+    fullName: "",
+    email: "",
+    phoneNumber: "",
+    role: "",
   })
 
   const [isSaving, setIsSaving] = useState(false)
 
-  const handleSaccoSettingsChange = (field: keyof SaccoSettings, value: string | number) => {
-    setSaccoSettings((prev) => ({
+  useEffect(() => {
+    const sessionData = getSession()
+    if (sessionData) {
+      setSession(sessionData)
+      const currentInstitution = getCurrentInstitution()
+      if (currentInstitution) {
+        setInstitution(currentInstitution)
+        setInstitutionSettings({
+          currency: "UGX",
+          minShares: currentInstitution.type === "money-lender" ? 0 : 10,
+          shareAmount: currentInstitution.type === "money-lender" ? 0 : 50000,
+          interestRate: currentInstitution.type === "money-lender" ? 15.0 : 2.5,
+          penaltyRate: currentInstitution.type === "money-lender" ? 10.0 : 5.0,
+          institutionName: currentInstitution.name || "",
+          registrationNumber: currentInstitution.registrationNumber || "",
+        })
+
+        setAdminProfile({
+          fullName: sessionData.user?.name || "",
+          email: sessionData.user?.email || "",
+          phoneNumber: sessionData.user?.phone || "+256 700 000 000",
+          role: sessionData.user?.role || "",
+        })
+      }
+    }
+  }, [])
+
+  const handleInstitutionSettingsChange = (field: keyof InstitutionSettings, value: string | number) => {
+    setInstitutionSettings((prev) => ({
       ...prev,
       [field]: value,
     }))
@@ -64,11 +95,40 @@ export default function SettingsPage() {
 
   const handleSaveSettings = async () => {
     setIsSaving(true)
-    // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 1000))
     setIsSaving(false)
-    // Show success message (in real app, use toast)
     alert("Settings saved successfully!")
+  }
+
+  const getInstitutionTerminology = () => {
+    if (!institution) return { name: "Institution", type: "Institution" }
+
+    switch (institution.type) {
+      case "sacco":
+        return { name: "SACCO", type: "SACCO" }
+      case "mfi":
+        return { name: "MFI", type: "Microfinance Institution" }
+      case "money-lender":
+        return { name: "Money Lender", type: "Money Lending Business" }
+      default:
+        return { name: "Institution", type: "Institution" }
+    }
+  }
+
+  const terminology = getInstitutionTerminology()
+
+  if (!session || !institution) {
+    return (
+      <div className="flex h-screen bg-background">
+        <DashboardSidebar />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Loading settings...</p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -81,7 +141,9 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-                  <p className="text-muted-foreground">Manage your SACCO configuration and admin profile</p>
+                  <p className="text-muted-foreground">
+                    Manage your {terminology.type.toLowerCase()} configuration and admin profile
+                  </p>
                 </div>
                 <Button onClick={handleSaveSettings} disabled={isSaving}>
                   <Save className="mr-2 h-4 w-4" />
@@ -90,31 +152,33 @@ export default function SettingsPage() {
               </div>
 
               <div className="grid gap-6 md:grid-cols-2">
-                {/* SACCO Configuration */}
+                {/* Institution Configuration */}
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <SettingsIcon className="h-5 w-5" />
-                      SACCO Configuration
+                      {terminology.name} Configuration
                     </CardTitle>
-                    <CardDescription>Configure your SACCO's operational settings</CardDescription>
+                    <CardDescription>
+                      Configure your {terminology.type.toLowerCase()}'s operational settings
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="saccoName">SACCO Name</Label>
+                        <Label htmlFor="institutionName">{terminology.name} Name</Label>
                         <Input
-                          id="saccoName"
-                          value={saccoSettings.saccoName}
-                          onChange={(e) => handleSaccoSettingsChange("saccoName", e.target.value)}
+                          id="institutionName"
+                          value={institutionSettings.institutionName}
+                          onChange={(e) => handleInstitutionSettingsChange("institutionName", e.target.value)}
                         />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="registrationNumber">Registration Number</Label>
                         <Input
                           id="registrationNumber"
-                          value={saccoSettings.registrationNumber}
-                          onChange={(e) => handleSaccoSettingsChange("registrationNumber", e.target.value)}
+                          value={institutionSettings.registrationNumber}
+                          onChange={(e) => handleInstitutionSettingsChange("registrationNumber", e.target.value)}
                         />
                       </div>
                     </div>
@@ -124,8 +188,8 @@ export default function SettingsPage() {
                     <div className="space-y-2">
                       <Label htmlFor="currency">Preferred Currency</Label>
                       <Select
-                        value={saccoSettings.currency}
-                        onValueChange={(value) => handleSaccoSettingsChange("currency", value)}
+                        value={institutionSettings.currency}
+                        onValueChange={(value) => handleInstitutionSettingsChange("currency", value)}
                       >
                         <SelectTrigger>
                           <SelectValue />
@@ -139,26 +203,44 @@ export default function SettingsPage() {
                       </Select>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="minShares">Minimum Number of Shares</Label>
-                        <Input
-                          id="minShares"
-                          type="number"
-                          value={saccoSettings.minShares}
-                          onChange={(e) => handleSaccoSettingsChange("minShares", Number.parseInt(e.target.value))}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="shareAmount">Amount per Share ({saccoSettings.currency})</Label>
-                        <Input
-                          id="shareAmount"
-                          type="number"
-                          value={saccoSettings.shareAmount}
-                          onChange={(e) => handleSaccoSettingsChange("shareAmount", Number.parseInt(e.target.value))}
-                        />
-                      </div>
-                    </div>
+                    {institution?.config?.modules?.shares && (
+                      <>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="minShares">Minimum Number of Shares</Label>
+                            <Input
+                              id="minShares"
+                              type="number"
+                              value={institutionSettings.minShares}
+                              onChange={(e) =>
+                                handleInstitutionSettingsChange("minShares", Number.parseInt(e.target.value))
+                              }
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="shareAmount">Amount per Share ({institutionSettings.currency})</Label>
+                            <Input
+                              id="shareAmount"
+                              type="number"
+                              value={institutionSettings.shareAmount}
+                              onChange={(e) =>
+                                handleInstitutionSettingsChange("shareAmount", Number.parseInt(e.target.value))
+                              }
+                            />
+                          </div>
+                        </div>
+
+                        <div className="pt-4">
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <DollarSign className="h-4 w-4" />
+                            <span>
+                              Minimum capital requirement: {institutionSettings.currency}{" "}
+                              {(institutionSettings.minShares * institutionSettings.shareAmount).toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      </>
+                    )}
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
@@ -167,8 +249,10 @@ export default function SettingsPage() {
                           id="interestRate"
                           type="number"
                           step="0.1"
-                          value={saccoSettings.interestRate}
-                          onChange={(e) => handleSaccoSettingsChange("interestRate", Number.parseFloat(e.target.value))}
+                          value={institutionSettings.interestRate}
+                          onChange={(e) =>
+                            handleInstitutionSettingsChange("interestRate", Number.parseFloat(e.target.value))
+                          }
                         />
                       </div>
                       <div className="space-y-2">
@@ -177,19 +261,11 @@ export default function SettingsPage() {
                           id="penaltyRate"
                           type="number"
                           step="0.1"
-                          value={saccoSettings.penaltyRate}
-                          onChange={(e) => handleSaccoSettingsChange("penaltyRate", Number.parseFloat(e.target.value))}
+                          value={institutionSettings.penaltyRate}
+                          onChange={(e) =>
+                            handleInstitutionSettingsChange("penaltyRate", Number.parseFloat(e.target.value))
+                          }
                         />
-                      </div>
-                    </div>
-
-                    <div className="pt-4">
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <DollarSign className="h-4 w-4" />
-                        <span>
-                          Minimum capital requirement: {saccoSettings.currency}{" "}
-                          {(saccoSettings.minShares * saccoSettings.shareAmount).toLocaleString()}
-                        </span>
                       </div>
                     </div>
                   </CardContent>

@@ -41,7 +41,7 @@ export function DashboardSidebar() {
       // Default navigation if no session
       return [
         { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
-        { name: "Members", href: "/members", icon: Users },
+        { name: "Users", href: "/users", icon: Users },
         { name: "Loans", href: "/loans", icon: CreditCard },
         { name: "Savings", href: "/savings", icon: PiggyBank },
         { name: "Transactions", href: "/transactions", icon: ArrowUpDown },
@@ -69,7 +69,7 @@ export function DashboardSidebar() {
       { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
       {
         name: clientTerm === "Member" ? "Members" : clientTerm === "Client" ? "Clients" : "Borrowers",
-        href: "/members",
+        href: "/users",
         icon: Users,
       },
       { name: "Loans", href: "/loans", icon: CreditCard },
@@ -116,6 +116,9 @@ export function DashboardSidebar() {
   const isActive = (href: string) => {
     if (href === "/dashboard") {
       return pathname === "/dashboard"
+    }
+    if (href === "/users") {
+      return pathname.startsWith("/users") || pathname.startsWith("/members")
     }
     return pathname.startsWith(href)
   }

@@ -140,12 +140,13 @@ export default function LandingPage() {
         <div className="container mx-auto text-center">
           <div className="max-w-4xl mx-auto">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-balance mb-6">
-              Streamline Your SACCO Operations with
-              <span className="text-primary"> Sente Loan</span>
+              Simplify Loan Management for Your
+              <span className="text-primary"> Sacco and Money Lending Business</span>
             </h1>
             <p className="text-xl text-muted-foreground text-pretty mb-8 max-w-2xl mx-auto">
-              The complete digital platform for Ugandan Saccos and credit cooperatives to manage members, track loans,
-              and generate insightful reports - all in one place.
+              The complete loan management platform designed specifically for SACCOs and Money Lenders in Uganda.
+              Streamline loan processing, track repayments, and manage borrowers with powerful tools built for your
+              business needs.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
               <a
@@ -199,17 +200,17 @@ export default function LandingPage() {
       <section className="py-12 px-4 sm:px-6 lg:px-8 bg-muted/30">
         <div className="container mx-auto">
           <div className="text-center mb-8">
-            <p className="text-muted-foreground">Trusted by leading Saccos across Uganda</p>
+            <p className="text-muted-foreground">Trusted by SACCOs, MFIs, and Money Lenders across Uganda</p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 items-center opacity-60">
             <div className="text-center">
               <div className="font-semibold">Kampala SACCO</div>
             </div>
             <div className="text-center">
-              <div className="font-semibold">Mbarara Credit Union</div>
+              <div className="font-semibold">Opportunity MFI</div>
             </div>
             <div className="text-center">
-              <div className="font-semibold">Gulu Cooperative</div>
+              <div className="font-semibold">Quick Cash Uganda</div>
             </div>
             <div className="text-center">
               <div className="font-semibold">Jinja Financial</div>
@@ -223,11 +224,11 @@ export default function LandingPage() {
         <div className="container mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">
-              Everything you need to manage your SACCO
+              Everything you need to manage your financial institution
             </h2>
             <p className="text-xl text-muted-foreground text-pretty max-w-2xl mx-auto">
-              From member onboarding to loan disbursement, we've got you covered with powerful tools designed for
-              Ugandan financial cooperatives.
+              From client onboarding to loan disbursement, we've got you covered with powerful tools designed for
+              Ugandan SACCOs, MFIs, and Money Lenders.
             </p>
           </div>
 
@@ -235,10 +236,10 @@ export default function LandingPage() {
             <Card>
               <CardHeader>
                 <Users className="h-12 w-12 text-primary mb-4" />
-                <CardTitle>Member Management</CardTitle>
+                <CardTitle>Client Management</CardTitle>
                 <CardDescription>
-                  Complete member lifecycle management with KYC verification, profile tracking, and automated
-                  onboarding.
+                  Complete client lifecycle management with KYC verification, profile tracking, and automated onboarding
+                  for members, clients, and borrowers.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -249,7 +250,7 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-center">
                     <CheckCircle className="h-4 w-4 text-success mr-2" />
-                    Member profile management
+                    Client profile management
                   </li>
                   <li className="flex items-center">
                     <CheckCircle className="h-4 w-4 text-success mr-2" />
@@ -264,7 +265,8 @@ export default function LandingPage() {
                 <CreditCard className="h-12 w-12 text-primary mb-4" />
                 <CardTitle>Loan Management</CardTitle>
                 <CardDescription>
-                  Streamlined loan processing from application to repayment with automated calculations and tracking.
+                  Streamlined loan processing from application to repayment with automated calculations and tracking for
+                  all institution types.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -290,7 +292,8 @@ export default function LandingPage() {
                 <PiggyBank className="h-12 w-12 text-primary mb-4" />
                 <CardTitle>Savings & Shares</CardTitle>
                 <CardDescription>
-                  Comprehensive savings account management with multiple account types and transaction tracking.
+                  Configurable savings account management with multiple account types and transaction tracking. Optional
+                  for Money Lenders, essential for SACCOs and MFIs.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -369,7 +372,8 @@ export default function LandingPage() {
                 <Clock className="h-12 w-12 text-primary mb-4" />
                 <CardTitle>Mobile-First Design</CardTitle>
                 <CardDescription>
-                  Optimized for mobile devices with offline capabilities, perfect for field operations across Uganda.
+                  Optimized for mobile devices with offline capabilities, perfect for field operations across Uganda's
+                  diverse financial institutions.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -398,7 +402,9 @@ export default function LandingPage() {
         <div className="container mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">What our customers say</h2>
-            <p className="text-xl text-muted-foreground text-pretty">Join hundreds of satisfied Saccos across Uganda</p>
+            <p className="text-xl text-muted-foreground text-pretty">
+              Join hundreds of satisfied financial institutions across Uganda
+            </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -410,7 +416,7 @@ export default function LandingPage() {
                   ))}
                 </div>
                 <p className="text-muted-foreground mb-4">
-                  "Sente Loan has transformed how we manage our 3,000+ members. The automated loan processing alone
+                  "Sente Loan has transformed how we manage our 3,000+ clients. The automated loan processing alone
                   saves us 20 hours per week."
                 </p>
                 <div className="flex items-center">
@@ -436,7 +442,7 @@ export default function LandingPage() {
                 <div className="flex items-center">
                   <div>
                     <div className="font-semibold">James Okello</div>
-                    <div className="text-sm text-muted-foreground">CEO, Northern Uganda Credit Union</div>
+                    <div className="text-sm text-muted-foreground">CEO, Northern Uganda MFI</div>
                   </div>
                 </div>
               </CardContent>
@@ -450,13 +456,13 @@ export default function LandingPage() {
                   ))}
                 </div>
                 <p className="text-muted-foreground mb-4">
-                  "The reporting features give us insights we never had before. We've improved our collection efficiency
-                  by 15%."
+                  "The configurable interface adapts perfectly to our money lending operations. We've improved our
+                  collection efficiency by 15%."
                 </p>
                 <div className="flex items-center">
                   <div>
                     <div className="font-semibold">Grace Namuli</div>
-                    <div className="text-sm text-muted-foreground">Treasurer, Mbarara Cooperative</div>
+                    <div className="text-sm text-muted-foreground">Manager, Quick Cash Uganda</div>
                   </div>
                 </div>
               </CardContent>
@@ -471,7 +477,7 @@ export default function LandingPage() {
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">Simple, transparent pricing</h2>
             <p className="text-xl text-muted-foreground text-pretty">
-              Choose the plan that fits your SACCO's size and needs
+              Choose the plan that fits your institution's size and needs
             </p>
           </div>
 
@@ -479,7 +485,7 @@ export default function LandingPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Starter</CardTitle>
-                <CardDescription>Perfect for small Saccos</CardDescription>
+                <CardDescription>Perfect for small institutions</CardDescription>
                 <div className="text-3xl font-bold">
                   UGX 200K<span className="text-lg font-normal text-muted-foreground">/month</span>
                 </div>
@@ -488,7 +494,7 @@ export default function LandingPage() {
                 <ul className="space-y-3 mb-6">
                   <li className="flex items-center">
                     <CheckCircle className="h-4 w-4 text-success mr-2" />
-                    Up to 500 members
+                    Up to 500 clients
                   </li>
                   <li className="flex items-center">
                     <CheckCircle className="h-4 w-4 text-success mr-2" />
@@ -511,7 +517,7 @@ export default function LandingPage() {
               <CardHeader>
                 <Badge className="w-fit mb-2">Most Popular</Badge>
                 <CardTitle>Professional</CardTitle>
-                <CardDescription>For growing Saccos</CardDescription>
+                <CardDescription>For growing institutions</CardDescription>
                 <div className="text-3xl font-bold">
                   UGX 500K<span className="text-lg font-normal text-muted-foreground">/month</span>
                 </div>
@@ -520,7 +526,7 @@ export default function LandingPage() {
                 <ul className="space-y-3 mb-6">
                   <li className="flex items-center">
                     <CheckCircle className="h-4 w-4 text-success mr-2" />
-                    Up to 2,000 members
+                    Up to 2,000 clients
                   </li>
                   <li className="flex items-center">
                     <CheckCircle className="h-4 w-4 text-success mr-2" />
@@ -546,7 +552,7 @@ export default function LandingPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Enterprise</CardTitle>
-                <CardDescription>For large Saccos</CardDescription>
+                <CardDescription>For large institutions</CardDescription>
                 <div className="text-3xl font-bold">
                   Custom<span className="text-lg font-normal text-muted-foreground"> pricing</span>
                 </div>
@@ -555,7 +561,7 @@ export default function LandingPage() {
                 <ul className="space-y-3 mb-6">
                   <li className="flex items-center">
                     <CheckCircle className="h-4 w-4 text-success mr-2" />
-                    Unlimited members
+                    Unlimited clients
                   </li>
                   <li className="flex items-center">
                     <CheckCircle className="h-4 w-4 text-success mr-2" />
@@ -647,9 +653,12 @@ export default function LandingPage() {
       <section className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="container mx-auto text-center">
           <div className="max-w-3xl mx-auto">
-            <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">Ready to transform your SACCO?</h2>
+            <h2 className="text-3xl sm:text-4xl font-bold text-balance mb-4">
+              Ready to transform your financial institution?
+            </h2>
             <p className="text-xl text-muted-foreground text-pretty mb-8">
-              Join hundreds of Saccos across Uganda who trust Sente Loan to manage their operations efficiently.
+              Join hundreds of SACCOs, MFIs, and Money Lenders across Uganda who trust Sente Loan to manage their
+              operations efficiently.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <a
@@ -687,7 +696,7 @@ export default function LandingPage() {
                 <h3 className="text-lg font-semibold">Sente Loan</h3>
               </div>
               <p className="text-muted-foreground text-sm mb-4">
-                The complete digital platform for Ugandan Saccos and credit cooperatives.
+                The complete digital platform for Ugandan SACCOs, MFIs, and Money Lenders.
               </p>
               <div className="space-y-2 text-sm text-muted-foreground">
                 <div className="flex items-center space-x-2">

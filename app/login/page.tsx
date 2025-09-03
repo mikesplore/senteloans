@@ -123,19 +123,7 @@ export default function LoginPage() {
               <div>
                 <strong>Money Lender:</strong> admin@quickcash.ug
               </div>
-              <div>
-                <strong>System Admin:</strong> admin@senteloans.com
-              </div>
             </div>
-          </div>
-
-          <div className="mt-6 text-center text-sm">
-            <p className="text-muted-foreground">
-              Don't have an account?{" "}
-              <Link href="/register" className="text-primary hover:underline">
-                Get started
-              </Link>
-            </p>
           </div>
 
           <div className="mt-4 text-center">

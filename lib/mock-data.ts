@@ -794,6 +794,14 @@ export const getCurrentInstitutionDashboardStats = () => {
   return getInstitutionDashboardStats(session.institution.id)
 }
 
+export const getCurrentInstitution = () => {
+  const session = getSession()
+  if (!session?.institution) {
+    return null
+  }
+  return session.institution
+}
+
 // Legacy compatibility - use session-aware functions
 export const getCurrentMembers = getCurrentInstitutionClients
 export const getCurrentMockMembers = getCurrentInstitutionClients
