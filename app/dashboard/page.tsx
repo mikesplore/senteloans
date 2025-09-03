@@ -4,14 +4,18 @@ import { Progress } from "@/components/ui/progress"
 import { Button } from "@/components/ui/button"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockDashboardStats, mockLoans, mockMembers } from "@/lib/mock-data"
+import {
+  getCurrentInstitutionDashboardStats,
+  getCurrentInstitutionLoans,
+  getCurrentInstitutionClients,
+} from "@/lib/mock-data"
 import { Users, CreditCard, PiggyBank, TrendingUp, AlertTriangle, CheckCircle, Plus, ArrowRight } from "lucide-react"
 import Link from "next/link"
 
 export default function DashboardPage() {
-  const stats = mockDashboardStats
-  const recentLoans = mockLoans.slice(0, 3)
-  const recentMembers = mockMembers.slice(0, 3)
+  const stats = getCurrentInstitutionDashboardStats()
+  const recentLoans = getCurrentInstitutionLoans().slice(0, 3)
+  const recentMembers = getCurrentInstitutionClients().slice(0, 3)
 
   return (
     <div className="flex h-screen bg-background">
@@ -54,8 +58,10 @@ export default function DashboardPage() {
                   <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{stats.totalMembers}</div>
-                  <p className="text-xs text-muted-foreground">+{stats.newMembersThisMonth} new this month</p>
+                  <div className="text-2xl font-bold">{stats.totalClients || stats.totalMembers}</div>
+                  <p className="text-xs text-muted-foreground">
+                    +{stats.newClientsThisMonth || stats.newMembersThisMonth} new this month
+                  </p>
                 </CardContent>
               </Card>
 
@@ -72,18 +78,20 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Savings Portfolio</CardTitle>
-                  <PiggyBank className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">UGX {(stats.totalSavingsPortfolio / 1000000).toFixed(1)}M</div>
-                  <p className="text-xs text-muted-foreground">
-                    {stats.totalTransactionsThisMonth} transactions this month
-                  </p>
-                </CardContent>
-              </Card>
+              {stats.totalSavingsPortfolio && (
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Savings Portfolio</CardTitle>
+                    <PiggyBank className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">UGX {(stats.totalSavingsPortfolio / 1000000).toFixed(1)}M</div>
+                    <p className="text-xs text-muted-foreground">
+                      {stats.totalTransactionsThisMonth} transactions this month
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
 
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -108,7 +116,7 @@ export default function DashboardPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium">Active Members</span>
                     <Badge variant="secondary">
-                      {stats.activeMembers}/{stats.totalMembers}
+                      {stats.activeClients || stats.activeMembers}/{stats.totalClients || stats.totalMembers}
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between">
@@ -140,7 +148,7 @@ export default function DashboardPage() {
                     {recentLoans.map((loan) => (
                       <div key={loan.id} className="flex items-center justify-between">
                         <div>
-                          <p className="text-sm font-medium">{loan.memberName}</p>
+                          <p className="text-sm font-medium">{loan.clientName}</p>
                           <p className="text-xs text-muted-foreground">
                             UGX {(loan.principalAmount / 1000).toFixed(0)}K - {loan.loanProduct}
                           </p>
@@ -188,7 +196,7 @@ export default function DashboardPage() {
                       <div>
                         <p className="text-sm font-medium">{member.fullName}</p>
                         <p className="text-xs text-muted-foreground">
-                          {member.memberNumber} • {member.district} • {member.occupation}
+                          {member.clientNumber} • {member.district} • {member.occupation}
                         </p>
                       </div>
                       <div className="flex items-center space-x-2">

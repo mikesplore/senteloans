@@ -1,4 +1,5 @@
 import { isModuleEnabled } from "./config"
+import { getSession } from "./session"
 
 export interface Client {
   id: string
@@ -742,3 +743,57 @@ export const getInstitutionDashboardStats = (institutionId: string) => {
       return mockDashboardStats
   }
 }
+
+// Session-aware data functions
+export const getCurrentInstitutionClients = (): Client[] => {
+  const session = getSession()
+  if (!session?.institution?.id) {
+    return mockClients
+  }
+  return getInstitutionClients(session.institution.id)
+}
+
+export const getCurrentInstitutionLoans = (): Loan[] => {
+  const session = getSession()
+  if (!session?.institution?.id) {
+    return mockLoans
+  }
+  return getInstitutionLoans(session.institution.id)
+}
+
+export const getCurrentInstitutionTransactions = (): Transaction[] => {
+  const session = getSession()
+  if (!session?.institution?.id) {
+    return mockTransactions
+  }
+  return getInstitutionTransactions(session.institution.id)
+}
+
+export const getCurrentInstitutionSavingsAccounts = (): SavingsAccount[] => {
+  const session = getSession()
+  if (!session?.institution?.id) {
+    return mockSavingsAccounts
+  }
+
+  // For money lenders, return empty array as they don't have savings
+  if (session.institution.type === "Money Lender") {
+    return []
+  }
+
+  // For other institutions, filter by their clients
+  const institutionClients = getCurrentInstitutionClients()
+  const clientIds = institutionClients.map((client) => client.id)
+  return mockSavingsAccounts.filter((account) => clientIds.includes(account.clientId))
+}
+
+export const getCurrentInstitutionDashboardStats = () => {
+  const session = getSession()
+  if (!session?.institution?.id) {
+    return mockDashboardStats
+  }
+  return getInstitutionDashboardStats(session.institution.id)
+}
+
+// Legacy compatibility - use session-aware functions
+export const getCurrentMembers = getCurrentInstitutionClients
+export const getCurrentMockMembers = getCurrentInstitutionClients

@@ -9,21 +9,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockMembers, type Member } from "@/lib/mock-data"
+import { getCurrentInstitutionClients, type Client } from "@/lib/mock-data"
 import { Search, Plus, Eye, Edit, Phone, Mail, MapPin } from "lucide-react"
 import Link from "next/link"
 
 export default function MembersPage() {
-  const [members] = useState<Member[]>(mockMembers)
+  const [members] = useState<Client[]>(getCurrentInstitutionClients())
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [kycFilter, setKycFilter] = useState<string>("all")
 
   const filteredMembers = members.filter((member) => {
     const matchesSearch =
-      member.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      member.memberNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      member.phoneNumber.includes(searchTerm)
+      (member.fullName?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
+      (member.clientNumber?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
+      (member.phoneNumber || "").includes(searchTerm)
     const matchesStatus = statusFilter === "all" || member.status === statusFilter
     const matchesKyc = kycFilter === "all" || member.kycStatus === kycFilter
 
@@ -156,7 +156,7 @@ export default function MembersPage() {
                         <TableCell>
                           <div>
                             <div className="font-medium">{member.fullName}</div>
-                            <div className="text-sm text-muted-foreground">{member.memberNumber}</div>
+                            <div className="text-sm text-muted-foreground">{member.clientNumber}</div>
                           </div>
                         </TableCell>
                         <TableCell>
