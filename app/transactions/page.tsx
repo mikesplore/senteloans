@@ -22,9 +22,9 @@ export default function TransactionsPage() {
 
   const filteredTransactions = transactions.filter((transaction) => {
     const matchesSearch =
-      transaction.memberName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      transaction.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      transaction.id.toLowerCase().includes(searchTerm.toLowerCase())
+      (transaction.memberName?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
+      (transaction.description?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
+      (transaction.id?.toLowerCase() || "").includes(searchTerm.toLowerCase())
     const matchesType = typeFilter === "all" || transaction.type === typeFilter
     const matchesMode = modeFilter === "all" || transaction.mode === modeFilter
 
