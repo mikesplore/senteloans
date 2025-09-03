@@ -22,9 +22,9 @@ export default function LoansPage() {
 
   const filteredLoans = loans.filter((loan) => {
     const matchesSearch =
-      loan.memberName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      loan.applicationId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      loan.loanProduct.toLowerCase().includes(searchTerm.toLowerCase())
+      (loan.memberName?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
+      (loan.applicationId?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
+      (loan.loanProduct?.toLowerCase() || "").includes(searchTerm.toLowerCase())
     const matchesStatus = statusFilter === "all" || loan.status === statusFilter
     const matchesProduct = productFilter === "all" || loan.loanProduct === productFilter
 
