@@ -1,0 +1,247 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Separator } from "@/components/ui/separator"
+import { ArrowLeft, Building2, Mail, Phone, MapPin, Calendar, Users, DollarSign, Settings, Edit } from "lucide-react"
+import { mockInstitutions } from "@/lib/config"
+
+interface InstitutionDetailPageProps {
+  params: {
+    id: string
+  }
+}
+
+export default function InstitutionDetailPage({ params }: InstitutionDetailPageProps) {
+  const institution = mockInstitutions.find((inst) => inst.id === params.id)
+
+  if (!institution) {
+    notFound()
+  }
+
+  return (
+    <div className="p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <Link href="/admin/institutions">
+            <Button variant="ghost" size="sm">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Institutions
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-3xl font-bold text-primary">{institution.name}</h1>
+            <p className="text-muted-foreground">Institution Details</p>
+          </div>
+        </div>
+        <div className="flex space-x-2">
+          <Link href={`/admin/institutions/${institution.id}/edit`}>
+            <Button>
+              <Edit className="mr-2 h-4 w-4" />
+              Edit Institution
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Main Information */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Basic Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Building2 className="mr-2 h-5 w-5" />
+                Basic Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Institution Name</label>
+                  <p className="text-lg font-semibold">{institution.name}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Institution Type</label>
+                  <div className="mt-1">
+                    <Badge variant="outline" className="text-sm">
+                      {institution.config.type.toUpperCase()}
+                    </Badge>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Status</label>
+                  <div className="mt-1">
+                    <Badge variant={institution.status === "Active" ? "default" : "secondary"}>
+                      {institution.status}
+                    </Badge>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Registration Number</label>
+                  <p className="font-medium">{institution.registrationNumber}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Contact Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Mail className="mr-2 h-5 w-5" />
+                Contact Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Contact Person</label>
+                  <p className="font-medium">{institution.contactPerson}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Email Address</label>
+                  <div className="flex items-center">
+                    <Mail className="mr-2 h-4 w-4 text-muted-foreground" />
+                    <p className="font-medium">{institution.email}</p>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Phone Number</label>
+                  <div className="flex items-center">
+                    <Phone className="mr-2 h-4 w-4 text-muted-foreground" />
+                    <p className="font-medium">{institution.phone}</p>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Physical Address</label>
+                  <div className="flex items-center">
+                    <MapPin className="mr-2 h-4 w-4 text-muted-foreground" />
+                    <p className="font-medium">{institution.address}</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Configuration */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Settings className="mr-2 h-5 w-5" />
+                System Configuration
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Enabled Modules</label>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {Object.entries(institution.config.modules)
+                    .filter(([_, enabled]) => enabled)
+                    .map(([module, _]) => (
+                      <Badge key={module} variant="secondary">
+                        {module.charAt(0).toUpperCase() + module.slice(1)}
+                      </Badge>
+                    ))}
+                </div>
+              </div>
+              <Separator />
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Client Terminology</label>
+                  <p className="font-medium">{institution.config.clientTerminology}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Institution Type</label>
+                  <p className="font-medium">{institution.config.type.toUpperCase()}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Quick Stats */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <DollarSign className="mr-2 h-5 w-5" />
+                Quick Stats
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-primary">0</div>
+                <p className="text-sm text-muted-foreground">Total {institution.config.clientTerminology}s</p>
+              </div>
+              <Separator />
+              <div className="text-center">
+                <div className="text-2xl font-bold text-primary">UGX 0</div>
+                <p className="text-sm text-muted-foreground">Total Loans</p>
+              </div>
+              {institution.config.modules.savings && (
+                <>
+                  <Separator />
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-primary">UGX 0</div>
+                    <p className="text-sm text-muted-foreground">Total Savings</p>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* System Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Calendar className="mr-2 h-5 w-5" />
+                System Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Created Date</label>
+                <p className="font-medium">{new Date(institution.createdAt).toLocaleDateString()}</p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Last Updated</label>
+                <p className="font-medium">{new Date(institution.updatedAt).toLocaleDateString()}</p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Institution ID</label>
+                <p className="font-mono text-sm bg-muted px-2 py-1 rounded">{institution.id}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Actions */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button variant="outline" className="w-full justify-start bg-transparent">
+                <Users className="mr-2 h-4 w-4" />
+                View {institution.config.clientTerminology}s
+              </Button>
+              <Button variant="outline" className="w-full justify-start bg-transparent">
+                <DollarSign className="mr-2 h-4 w-4" />
+                View Loans
+              </Button>
+              {institution.config.modules.savings && (
+                <Button variant="outline" className="w-full justify-start bg-transparent">
+                  <Building2 className="mr-2 h-4 w-4" />
+                  View Savings
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
