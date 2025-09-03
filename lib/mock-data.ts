@@ -1,11 +1,13 @@
-export interface Member {
+import { isModuleEnabled } from "./config"
+
+export interface Client {
   id: string
-  memberNumber: string
+  clientNumber: string // Previously memberNumber
   fullName: string
   dateOfBirth: string
   gender: "Male" | "Female" | "Other"
   maritalStatus: "Single" | "Married" | "Divorced" | "Widowed"
-  memberType: "Individual" | "Group" | "Corporate"
+  clientType: "Individual" | "Group" | "Corporate" // Previously memberType
   phoneNumber: string
   email?: string
   nationalId: string
@@ -23,16 +25,16 @@ export interface Member {
   passportPhoto: string
   nationalIdFront: string
   nationalIdBack: string
-  numberOfShares: number
-  shareValue: number
-  totalShareValue: number
+  numberOfShares?: number
+  shareValue?: number
+  totalShareValue?: number
 }
 
 export interface Loan {
   id: string
   applicationId: string
-  memberId: string
-  memberName: string
+  clientId: string // Previously memberId
+  clientName: string // Previously memberName
   loanProduct: string
   principalAmount: number
   interestRate: number
@@ -44,12 +46,13 @@ export interface Loan {
   nextPaymentDate?: string
   overdueDays: number
   purpose: string
+  collateral?: string
 }
 
 export interface SavingsAccount {
   id: string
-  memberId: string
-  memberName: string
+  clientId: string // Previously memberId
+  clientName: string // Previously memberName
   accountNumber: string
   accountType: "Voluntary" | "Fixed" | "Shares"
   availableBalance: number
@@ -61,8 +64,8 @@ export interface SavingsAccount {
 export interface Transaction {
   id: string
   accountId: string
-  memberId: string
-  memberName: string
+  clientId: string // Previously memberId
+  clientName: string // Previously memberName
   type: "Deposit" | "Withdrawal" | "Loan Disbursement" | "Loan Repayment"
   amount: number
   mode: "Cash" | "Mobile Money" | "Bank Transfer"
@@ -71,16 +74,15 @@ export interface Transaction {
   balance: number
 }
 
-// Mock data
-export const mockMembers: Member[] = [
+export const mockClients: Client[] = [
   {
     id: "1",
-    memberNumber: "SL001",
+    clientNumber: "SL001",
     fullName: "Sarah Nakamya",
     dateOfBirth: "1985-03-15",
     gender: "Female",
     maritalStatus: "Married",
-    memberType: "Individual",
+    clientType: "Individual",
     phoneNumber: "+256701234567",
     email: "sarah.nakamya@email.com",
     nationalId: "CM12345678901234",
@@ -98,18 +100,20 @@ export const mockMembers: Member[] = [
     passportPhoto: "/passport-photo-of-sarah-nakamya.png",
     nationalIdFront: "/uganda-national-id-front-cm1234567890123.png",
     nationalIdBack: "/uganda-national-id-back.png",
-    numberOfShares: 15,
-    shareValue: 50000,
-    totalShareValue: 750000,
+    ...(isModuleEnabled("shares") && {
+      numberOfShares: 15,
+      shareValue: 50000,
+      totalShareValue: 750000,
+    }),
   },
   {
     id: "2",
-    memberNumber: "SL002",
+    clientNumber: "SL002",
     fullName: "David Ssemakula",
     dateOfBirth: "1978-11-22",
     gender: "Male",
     maritalStatus: "Single",
-    memberType: "Individual",
+    clientType: "Individual",
     phoneNumber: "+256702345678",
     nationalId: "CM23456789012345",
     status: "Active",
@@ -126,18 +130,20 @@ export const mockMembers: Member[] = [
     passportPhoto: "/passport-photo-of-james-mukasa.png",
     nationalIdFront: "/uganda-national-id-front-cm2345678901234.png",
     nationalIdBack: "/uganda-national-id-back.png",
-    numberOfShares: 10,
-    shareValue: 50000,
-    totalShareValue: 500000,
+    ...(isModuleEnabled("shares") && {
+      numberOfShares: 10,
+      shareValue: 50000,
+      totalShareValue: 500000,
+    }),
   },
   {
     id: "3",
-    memberNumber: "SL003",
+    clientNumber: "SL003",
     fullName: "Grace Namugga",
     dateOfBirth: "1990-07-08",
     gender: "Female",
     maritalStatus: "Divorced",
-    memberType: "Individual",
+    clientType: "Individual",
     phoneNumber: "+256703456789",
     email: "grace.namugga@email.com",
     nationalId: "CM34567890123456",
@@ -155,18 +161,20 @@ export const mockMembers: Member[] = [
     passportPhoto: "/passport-photo-of-grace-namugga.png",
     nationalIdFront: "/uganda-national-id-front-cm3456789012345.png",
     nationalIdBack: "/uganda-national-id-back.png",
-    numberOfShares: 20,
-    shareValue: 50000,
-    totalShareValue: 1000000,
+    ...(isModuleEnabled("shares") && {
+      numberOfShares: 20,
+      shareValue: 50000,
+      totalShareValue: 1000000,
+    }),
   },
   {
     id: "4",
-    memberNumber: "SL004",
+    clientNumber: "SL004",
     fullName: "Robert Kiwanuka",
     dateOfBirth: "1965-12-03",
     gender: "Male",
     maritalStatus: "Widowed",
-    memberType: "Individual",
+    clientType: "Individual",
     phoneNumber: "+256704567890",
     nationalId: "CM45678901234567",
     status: "Active",
@@ -183,18 +191,20 @@ export const mockMembers: Member[] = [
     passportPhoto: "/passport-photo-of-robert-kiwanuka.png",
     nationalIdFront: "/uganda-national-id-front-cm4567890123456.png",
     nationalIdBack: "/uganda-national-id-back.png",
-    numberOfShares: 25,
-    shareValue: 50000,
-    totalShareValue: 1250000,
+    ...(isModuleEnabled("shares") && {
+      numberOfShares: 25,
+      shareValue: 50000,
+      totalShareValue: 1250000,
+    }),
   },
   {
     id: "5",
-    memberNumber: "SL005",
+    clientNumber: "SL005",
     fullName: "Kampala Women's Group",
-    dateOfBirth: "2020-01-01", // Group formation date
+    dateOfBirth: "2020-01-01",
     gender: "Other",
-    maritalStatus: "Single", // Not applicable for groups
-    memberType: "Group",
+    maritalStatus: "Single",
+    clientType: "Group",
     phoneNumber: "+256705678901",
     email: "info@kampalawomensgroup.org",
     nationalId: "GR56789012345678",
@@ -212,18 +222,20 @@ export const mockMembers: Member[] = [
     passportPhoto: "/passport-photo-of-kampala-womens-group.png",
     nationalIdFront: "/uganda-national-id-front-gr5678901234567.png",
     nationalIdBack: "/uganda-national-id-back.png",
-    numberOfShares: 50,
-    shareValue: 50000,
-    totalShareValue: 2500000,
+    ...(isModuleEnabled("shares") && {
+      numberOfShares: 50,
+      shareValue: 50000,
+      totalShareValue: 2500000,
+    }),
   },
   {
     id: "6",
-    memberNumber: "SL006",
+    clientNumber: "SL006",
     fullName: "Patricia Nabirye",
     dateOfBirth: "1992-09-14",
     gender: "Female",
     maritalStatus: "Single",
-    memberType: "Individual",
+    clientType: "Individual",
     phoneNumber: "+256706789012",
     email: "patricia.nabirye@email.com",
     nationalId: "CM67890123456789",
@@ -241,18 +253,23 @@ export const mockMembers: Member[] = [
     passportPhoto: "/passport-photo-of-patricia-nabirye.png",
     nationalIdFront: "/uganda-national-id-front-cm6789012345678.png",
     nationalIdBack: "/uganda-national-id-back.png",
-    numberOfShares: 12,
-    shareValue: 50000,
-    totalShareValue: 600000,
+    ...(isModuleEnabled("shares") && {
+      numberOfShares: 12,
+      shareValue: 50000,
+      totalShareValue: 600000,
+    }),
   },
 ]
+
+export type Member = Client
+export const mockMembers = mockClients
 
 export const mockLoans: Loan[] = [
   {
     id: "1",
     applicationId: "LA001",
-    memberId: "1",
-    memberName: "Sarah Nakamya",
+    clientId: "1",
+    clientName: "Sarah Nakamya",
     loanProduct: "Personal Loan",
     principalAmount: 2000000,
     interestRate: 15,
@@ -268,8 +285,8 @@ export const mockLoans: Loan[] = [
   {
     id: "2",
     applicationId: "LA002",
-    memberId: "2",
-    memberName: "David Ssemakula",
+    clientId: "2",
+    clientName: "David Ssemakula",
     loanProduct: "Agricultural Loan",
     principalAmount: 1500000,
     interestRate: 12,
@@ -283,8 +300,8 @@ export const mockLoans: Loan[] = [
   {
     id: "3",
     applicationId: "LA003",
-    memberId: "3",
-    memberName: "Grace Namugga",
+    clientId: "3",
+    clientName: "Grace Namugga",
     loanProduct: "Emergency Loan",
     principalAmount: 500000,
     interestRate: 18,
@@ -296,14 +313,15 @@ export const mockLoans: Loan[] = [
     nextPaymentDate: "2023-12-03",
     overdueDays: 45,
     purpose: "Medical emergency",
+    collateral: "Motorcycle - UBD 123A",
   },
 ]
 
 export const mockSavingsAccounts: SavingsAccount[] = [
   {
     id: "1",
-    memberId: "1",
-    memberName: "Sarah Nakamya",
+    clientId: "1",
+    clientName: "Sarah Nakamya",
     accountNumber: "SA001",
     accountType: "Voluntary",
     availableBalance: 850000,
@@ -313,8 +331,8 @@ export const mockSavingsAccounts: SavingsAccount[] = [
   },
   {
     id: "2",
-    memberId: "2",
-    memberName: "David Ssemakula",
+    clientId: "2",
+    clientName: "David Ssemakula",
     accountNumber: "SA002",
     accountType: "Fixed",
     availableBalance: 1200000,
@@ -324,8 +342,8 @@ export const mockSavingsAccounts: SavingsAccount[] = [
   },
   {
     id: "3",
-    memberId: "3",
-    memberName: "Grace Namugga",
+    clientId: "3",
+    clientName: "Grace Namugga",
     accountNumber: "SA003",
     accountType: "Shares",
     availableBalance: 300000,
@@ -339,8 +357,8 @@ export const mockTransactions: Transaction[] = [
   {
     id: "1",
     accountId: "1",
-    memberId: "1",
-    memberName: "Sarah Nakamya",
+    clientId: "1",
+    clientName: "Sarah Nakamya",
     type: "Deposit",
     amount: 100000,
     mode: "Mobile Money",
@@ -351,8 +369,8 @@ export const mockTransactions: Transaction[] = [
   {
     id: "2",
     accountId: "1",
-    memberId: "1",
-    memberName: "Sarah Nakamya",
+    clientId: "1",
+    clientName: "Sarah Nakamya",
     type: "Loan Repayment",
     amount: 200000,
     mode: "Cash",
@@ -363,8 +381,8 @@ export const mockTransactions: Transaction[] = [
   {
     id: "3",
     accountId: "2",
-    memberId: "2",
-    memberName: "David Ssemakula",
+    clientId: "2",
+    clientName: "David Ssemakula",
     type: "Deposit",
     amount: 150000,
     mode: "Bank Transfer",
@@ -374,16 +392,24 @@ export const mockTransactions: Transaction[] = [
   },
 ]
 
-// Dashboard statistics
 export const mockDashboardStats = {
-  totalMembers: 159, // Updated from 156 to reflect additional members
-  activeMembers: 144, // Updated from 142
-  totalSavingsPortfolio: 45600000,
+  totalClients: 159, // Previously totalMembers
+  activeClients: 144, // Previously activeMembers
+  ...(isModuleEnabled("savings") && {
+    totalSavingsPortfolio: 45600000,
+  }),
   totalLoanPortfolio: 78900000,
   outstandingLoans: 23400000,
   nplRatio: 8.5,
   monthlyCollectionEfficiency: 92.3,
-  newMembersThisMonth: 15, // Updated from 12
+  newClientsThisMonth: 15, // Previously newMembersThisMonth
   loansApprovedThisMonth: 8,
   totalTransactionsThisMonth: 234,
+}
+
+export const mockDashboardStatsLegacy = {
+  totalMembers: mockDashboardStats.totalClients,
+  activeMembers: mockDashboardStats.activeClients,
+  newMembersThisMonth: mockDashboardStats.newClientsThisMonth,
+  ...mockDashboardStats,
 }

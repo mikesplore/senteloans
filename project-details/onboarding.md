@@ -52,4 +52,3 @@ These changes have a profound impact on the design, development, and user experi
 ## Conclusion
 
 The PRD changes represent a crucial evolution for SenteLoans, transforming it from a niche SACCO solution into a versatile platform for a broader range of financial institutions. The impact on the user onboarding module is significant, requiring a shift towards highly configurable and modular design. This will enable SenteLoans to cater to the distinct operational models of Money Lenders and MFIs, ultimately expanding its market reach and strengthening its value proposition as a flexible digital backbone for Uganda's financial sector.
-
