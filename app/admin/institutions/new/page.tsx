@@ -28,6 +28,7 @@ export default function NewInstitutionPage() {
     adminName: "",
     adminEmail: "",
     adminPhone: "",
+    adminPassword: "",
     modules: {
       savings: true,
       shares: true,
@@ -48,11 +49,24 @@ export default function NewInstitutionPage() {
     { id: "confirm", title: "Confirm", icon: CheckCircle },
   ]
 
+  const generatePassword = () => {
+    const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*"
+    let password = ""
+    for (let i = 0; i < 12; i++) {
+      password += chars.charAt(Math.floor(Math.random() * chars.length))
+    }
+    return password
+  }
+
   const handleNext = () => {
     const stepOrder: Step[] = ["basic", "type", "config", "admin", "confirm"]
     const currentIndex = stepOrder.indexOf(currentStep)
     if (currentIndex < stepOrder.length - 1) {
-      setCurrentStep(stepOrder[currentIndex + 1])
+      const nextStep = stepOrder[currentIndex + 1]
+      if (nextStep === "admin" && !formData.adminPassword) {
+        setFormData((prev) => ({ ...prev, adminPassword: generatePassword() }))
+      }
+      setCurrentStep(nextStep)
     }
   }
 
@@ -75,7 +89,6 @@ export default function NewInstitutionPage() {
   }
 
   const handleSubmit = () => {
-    // Here you would typically save to database
     console.log("Creating institution:", formData)
     router.push("/admin/institutions")
   }
@@ -110,7 +123,6 @@ export default function NewInstitutionPage() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      {/* Header */}
       <div className="flex items-center space-x-4 mb-6">
         <Link href="/admin/institutions">
           <Button variant="ghost" size="sm">
@@ -453,6 +465,32 @@ export default function NewInstitutionPage() {
                   placeholder="admin@institution.ug"
                 />
                 <p className="text-sm text-muted-foreground">This will be used for login credentials</p>
+
+                {formData.adminPassword && (
+                  <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label className="text-sm font-medium text-yellow-800">Auto-generated Password</Label>
+                        <div className="flex items-center space-x-2 mt-1">
+                          <code className="px-2 py-1 bg-yellow-100 text-yellow-900 rounded text-sm font-mono">
+                            {formData.adminPassword}
+                          </code>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setFormData({ ...formData, adminPassword: generatePassword() })}
+                          >
+                            Regenerate
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-xs text-yellow-700 mt-2">
+                      Please save this password securely. The admin user will need this to log in to their dashboard.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -499,6 +537,12 @@ export default function NewInstitutionPage() {
                     </div>
                     <div>
                       <strong>Phone:</strong> {formData.adminPhone}
+                    </div>
+                    <div>
+                      <strong>Password:</strong>
+                      <code className="ml-2 px-2 py-1 bg-gray-100 rounded text-xs font-mono">
+                        {formData.adminPassword}
+                      </code>
                     </div>
                   </div>
                 </div>

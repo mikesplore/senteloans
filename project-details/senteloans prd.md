@@ -25,6 +25,7 @@ The system will be configurable to serve different institutional models:
 
 **Personas:**
 
+0.  **Alex, the SenteLoans System Administrator (Platform User):** Responsible for onboarding new institutions, configuring system settings, and managing the overall platform. Ensures each institution gets the right configuration based on their operational model.
 1.  **Samuel, the Manager (Primary User):** Tech-comfortable, concerned with portfolio health, operational efficiency, and regulatory compliance. His goal is to grow the institution securely.
 2.  **Annet, the Loan Officer (Power User):** Manages client relationships. Needs quick access to client data, a smooth application process, and tools for collections. Often on the move.
 3.  **David, the SACCO Member / MFI Client (End-User):** A farmer/teacher/small business owner. Uses a smartphone. Wants a transparent, fast way to manage their finances (save, check balances, apply for loans) without unnecessary trips to the office.
@@ -43,6 +44,17 @@ The system will be configurable to serve different institutional models:
   * **KR2:** Achieve 100% compliance with Ugandan data protection and financial regulations.
 
 ### 3\. User Stories & Feature Requirements (Prioritized - MoSCoW Method)
+
+#### **Epic 0: System Administration & Institution Management (Must Have)**
+
+*   **US0.1:** As a SenteLoans System Administrator, I want to onboard new institutions (SACCOs, MFIs, Money Lenders) through a step-by-step wizard, so that each institution gets properly configured based on their operational model.
+    *   **Flow:** Institution Details -> Institution Type Selection -> Module Configuration -> Admin User Creation -> Confirmation
+    *   **Fields:** Institution Name, Type, Contact Information, Address, Registration Details, Module Enablement (Loans, Savings, Shares), Client Terminology Configuration
+*   **US0.2:** As a System Administrator, I want to view and manage all registered institutions from a centralized dashboard, so I can monitor platform usage and provide support.
+    *   **Features:** Institution list, status monitoring, edit capabilities, user management, configuration updates
+*   **US0.3:** As a System Administrator, I want to create initial admin accounts for new institutions with auto-generated secure passwords, so institution managers can immediately access their tailored dashboard.
+*   **US0.4:** As a System Administrator, I want to configure which modules (Savings, Shares, Loans) are enabled for each institution type, so the UI adapts to show only relevant features.
+*   **US0.5:** As a System Administrator, I want to edit institution details and configurations after onboarding, so I can update settings as institutions evolve their operations.
 
 #### **Epic 1: Client Management & Onboarding (Must Have)**
 
@@ -87,7 +99,8 @@ The system will be configurable to serve different institutional models:
 ### 4\. UX & Design Considerations (Ugandan Context)
 
 *   **Mobile-First Design:** The **client portal** must be optimized for low-cost Android smartphones and variable network speeds (2G/3G). The admin portal can be desktop-focused.
-*   **Configurable UI:** The user interface must adapt based on the institution's configuration. For example, if the Savings Module is disabled, all savings-related navigation and fields should be hidden.
+*   **Configurable UI:** The user interface must dynamically adapt based on the institution's configuration set during onboarding by the System Administrator. For example, if the Savings Module is disabled for a Money Lender, all savings-related navigation and fields are automatically hidden from their interface.
+*   **Multi-Tenant Architecture:** Each institution operates in an isolated environment with their own branding, terminology (Member vs Client), and feature set, while sharing the same underlying platform infrastructure.
 *   **USSD Integration (Could Have):** For **clients** without smartphones, consider a USSD code (e.g., *245*50#) to check balances and mini-statements. This is a key strategic differentiator.
 *   **Language:** Support English and Luganda (or other local languages) in the **client-facing** interface.
 *   **Data Sensitivity:** Clearly communicate how **client** data is used and stored. Design permission levels for officers (e.g., a loan officer can't approve their own loan).
@@ -98,20 +111,31 @@ The system will be configurable to serve different institutional models:
 *   **Performance:** Critical pages (login, dashboard) should load in <3 seconds on a typical Ugandan mobile connection.
 *   **Scalability:** The architecture should support an institution with 10 **clients** scaling to 10,000+ **clients** without a complete redesign.
 *   **Compliance:** The system must be able to generate reports required by the Ugandan Cooperatives Society and other financial regulators.
+*   **Multi-Tenancy:** The system must support multiple institutions on a single platform with complete data isolation and configurable feature sets per institution.
+*   **Admin Portal Security:** System administrator access must be secured with enhanced authentication and audit logging for all configuration changes.
 
-### 6\. Out-of-Scope (For V1)
+### 6\. Technical Architecture Considerations
+
+*   **Multi-Tenant Database Design:** Institution data must be completely isolated while allowing efficient system administration and reporting across the platform.
+*   **Configuration Management:** Dynamic feature toggling based on institution type and admin-configured modules.
+*   **Role-Based Access Control:** Hierarchical permissions supporting System Administrators, Institution Managers, and Institution Staff with appropriate access levels.
+*   **Audit Trail:** Complete logging of all system administrator actions for compliance and troubleshooting.
+
+### 7. Out-of-Scope (For V1)
 
 *   **Full-Featured Mobile App:** Start with a responsive web app. A native mobile app can be a V2 goal.
 *   **Integrated Payment Gateway:** Initial versions will record transactions manually. Integration with MTN Mobile Money API or Airtel Money API is a critical "Should Have" for V1.1.
 *   **Complex Accounting:** This is a management system, not a full replacement for accounting software like QuickBooks, though it should export data to them.
 *   **Automated Credit Scoring:** Initially, loan decisions will be manual. An algorithm-based scoring system is a great future enhancement.
 
-### 7\. Success Metrics
+### 8. Success Metrics
 
 *   **Activation:** % of registered **clients** who complete their full KYC profile.
 *   **Adoption:** Daily Active Users (DAU) among staff. Number of loan applications processed through the system per week.
 *   **Retention:** **Client** churn rate.
 *   **Task Success:** Time for a loan officer to process a repayment.
+*   **Platform Growth:** Number of institutions onboarded per month, institution type distribution (SACCO vs MFI vs Money Lender).
+*   **Configuration Effectiveness:** Time to complete institution onboarding, admin user activation rates.
 
 ---
 
