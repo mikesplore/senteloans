@@ -260,6 +260,155 @@ export default function NewInstitutionPage() {
             </div>
           )}
 
+          {currentStep === "config" && (
+            <div className="space-y-6">
+              <CardHeader className="px-0">
+                <CardTitle className="flex items-center">
+                  <Settings className="mr-2 h-5 w-5" />
+                  System Configuration
+                </CardTitle>
+                <p className="text-muted-foreground">
+                  Customize modules and features for this {formData.type} institution
+                </p>
+              </CardHeader>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-4">
+                  <h3 className="font-semibold">Available Modules</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="loans-module">Loans Management</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Loan applications, disbursements, and repayments
+                        </p>
+                      </div>
+                      <input
+                        id="loans-module"
+                        type="checkbox"
+                        checked={formData.modules.loans}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            modules: { ...formData.modules, loans: e.target.checked },
+                          })
+                        }
+                        className="h-4 w-4"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="savings-module">Savings Management</Label>
+                        <p className="text-sm text-muted-foreground">Savings accounts, deposits, and withdrawals</p>
+                      </div>
+                      <input
+                        id="savings-module"
+                        type="checkbox"
+                        checked={formData.modules.savings}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            modules: { ...formData.modules, savings: e.target.checked },
+                          })
+                        }
+                        className="h-4 w-4"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="shares-module">Shares Management</Label>
+                        <p className="text-sm text-muted-foreground">Share purchases, transfers, and dividends</p>
+                      </div>
+                      <input
+                        id="shares-module"
+                        type="checkbox"
+                        checked={formData.modules.shares}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            modules: { ...formData.modules, shares: e.target.checked },
+                          })
+                        }
+                        className="h-4 w-4"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="font-semibold">Additional Features</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="membership-numbers">Membership Numbers</Label>
+                        <p className="text-sm text-muted-foreground">Auto-generate unique member IDs</p>
+                      </div>
+                      <input
+                        id="membership-numbers"
+                        type="checkbox"
+                        checked={formData.features.membershipNumbers}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            features: { ...formData.features, membershipNumbers: e.target.checked },
+                          })
+                        }
+                        className="h-4 w-4"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="dividends">Dividend Management</Label>
+                        <p className="text-sm text-muted-foreground">Calculate and distribute dividends</p>
+                      </div>
+                      <input
+                        id="dividends"
+                        type="checkbox"
+                        checked={formData.features.dividends}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            features: { ...formData.features, dividends: e.target.checked },
+                          })
+                        }
+                        className="h-4 w-4"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label htmlFor="collateral-tracking">Collateral Tracking</Label>
+                        <p className="text-sm text-muted-foreground">Track loan collateral and security</p>
+                      </div>
+                      <input
+                        id="collateral-tracking"
+                        type="checkbox"
+                        checked={formData.features.collateralTracking}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            features: { ...formData.features, collateralTracking: e.target.checked },
+                          })
+                        }
+                        className="h-4 w-4"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 bg-blue-50 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  <strong>Note:</strong> These settings are pre-configured based on your selected institution type (
+                  {formData.type}). You can customize them to match your specific operational needs.
+                </p>
+              </div>
+            </div>
+          )}
+
           {currentStep === "admin" && (
             <div className="space-y-6">
               <CardHeader className="px-0">
