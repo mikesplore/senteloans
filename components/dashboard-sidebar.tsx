@@ -19,38 +19,99 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-
-const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
-  { name: "Members", href: "/members", icon: Users },
-  { name: "Loans", href: "/loans", icon: CreditCard },
-  { name: "Savings", href: "/savings", icon: PiggyBank },
-  { name: "Transactions", href: "/transactions", icon: ArrowUpDown },
-  {
-    name: "Reports",
-    href: "/reports",
-    icon: FileText,
-    submenu: [
-      { name: "Loan Reports", href: "/reports/loans" },
-      { name: "Savings Reports", href: "/reports/savings" },
-      { name: "Share Reports", href: "/reports/shares" },
-      { name: "Statements", href: "/reports/statements" },
-      { name: "Transactions", href: "/reports/transactions" },
-    ],
-  },
-  { name: "Settings", href: "/settings", icon: Settings },
-]
+import { getSession } from "@/lib/session"
 
 export function DashboardSidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const [expandedMenus, setExpandedMenus] = useState<string[]>([])
+  const [session, setSession] = useState<any>(null)
   const pathname = usePathname()
 
   useEffect(() => {
+    const sessionData = getSession()
+    setSession(sessionData)
+
     if (pathname.startsWith("/reports")) {
       setExpandedMenus((prev) => (prev.includes("Reports") ? prev : [...prev, "Reports"]))
     }
   }, [pathname])
+
+  const getNavigation = () => {
+    if (!session?.institution) {
+      // Default navigation if no session
+      return [
+        { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
+        { name: "Members", href: "/members", icon: Users },
+        { name: "Loans", href: "/loans", icon: CreditCard },
+        { name: "Savings", href: "/savings", icon: PiggyBank },
+        { name: "Transactions", href: "/transactions", icon: ArrowUpDown },
+        {
+          name: "Reports",
+          href: "/reports",
+          icon: FileText,
+          submenu: [
+            { name: "Loan Reports", href: "/reports/loans" },
+            { name: "Savings Reports", href: "/reports/savings" },
+            { name: "Share Reports", href: "/reports/shares" },
+            { name: "Statements", href: "/reports/statements" },
+            { name: "Transactions", href: "/reports/transactions" },
+          ],
+        },
+        { name: "Settings", href: "/settings", icon: Settings },
+      ]
+    }
+
+    const { config } = session.institution
+    const clientTerm = config.clientTerminology || "Member"
+
+    // Base navigation items
+    const nav = [
+      { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
+      {
+        name: clientTerm === "Member" ? "Members" : clientTerm === "Client" ? "Clients" : "Borrowers",
+        href: "/members",
+        icon: Users,
+      },
+      { name: "Loans", href: "/loans", icon: CreditCard },
+    ]
+
+    // Add Savings if enabled
+    if (config.modules.savings) {
+      nav.push({ name: "Savings", href: "/savings", icon: PiggyBank })
+    }
+
+    // Add Transactions
+    nav.push({ name: "Transactions", href: "/transactions", icon: ArrowUpDown })
+
+    // Build Reports submenu based on enabled modules
+    const reportsSubmenu = [{ name: "Loan Reports", href: "/reports/loans" }]
+
+    if (config.modules.savings) {
+      reportsSubmenu.push({ name: "Savings Reports", href: "/reports/savings" })
+    }
+
+    if (config.modules.shares) {
+      reportsSubmenu.push({ name: "Share Reports", href: "/reports/shares" })
+    }
+
+    reportsSubmenu.push(
+      { name: "Statements", href: "/reports/statements" },
+      { name: "Transactions", href: "/reports/transactions" },
+    )
+
+    nav.push({
+      name: "Reports",
+      href: "/reports",
+      icon: FileText,
+      submenu: reportsSubmenu,
+    })
+
+    nav.push({ name: "Settings", href: "/settings", icon: Settings })
+
+    return nav
+  }
+
+  const navigation = getNavigation()
 
   const isActive = (href: string) => {
     if (href === "/dashboard") {
@@ -70,13 +131,20 @@ export function DashboardSidebar() {
       <div className="flex h-16 items-center justify-between px-4 border-b">
         {!collapsed && (
           <Link href="/dashboard" className="flex items-center">
-            <Image
-              src="https://res.cloudinary.com/hatari/image/upload/v1756392459/sente-loans/logos/sente-loans-full-logo-cropped_zbrxed.png"
-              alt="Sente Loan"
-              width={120}
-              height={32}
-              className="h-8 w-auto"
-            />
+            {session?.institution ? (
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-primary">{session.institution.name}</span>
+                <span className="text-xs text-muted-foreground capitalize">{session.institution.type}</span>
+              </div>
+            ) : (
+              <Image
+                src="https://res.cloudinary.com/hatari/image/upload/v1756392459/sente-loans/logos/sente-loans-full-logo-cropped_zbrxed.png"
+                alt="Sente Loan"
+                width={120}
+                height={32}
+                className="h-8 w-auto"
+              />
+            )}
           </Link>
         )}
         {collapsed && (
