@@ -22,8 +22,8 @@ export default function SavingsPage() {
 
   const filteredAccounts = accounts.filter((account) => {
     const matchesSearch =
-      account.memberName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      account.accountNumber.toLowerCase().includes(searchTerm.toLowerCase())
+      (account.memberName?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
+      (account.accountNumber?.toLowerCase() || "").includes(searchTerm.toLowerCase())
     const matchesType = accountTypeFilter === "all" || account.accountType === accountTypeFilter
     const matchesStatus = statusFilter === "all" || account.status === statusFilter
 
