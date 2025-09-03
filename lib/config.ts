@@ -147,6 +147,27 @@ export const mockInstitutions: Institution[] = [
     },
     adminUserId: "3",
   },
+  {
+    id: "3",
+    name: "Opportunity Microfinance Uganda",
+    type: "mfi",
+    contactPerson: "Grace Nakato",
+    email: "admin@opportunityug.com",
+    phone: "+256703456789",
+    address: "Plot 22, Buganda Road, Kampala",
+    licenseNumber: "MFI/2021/012",
+    status: "Active",
+    createdAt: "2023-02-10",
+    updatedAt: "2023-12-15",
+    config: {
+      type: "mfi",
+      name: "Opportunity Microfinance Uganda",
+      clientTerminology: "Client",
+      modules: { savings: true, shares: false, loans: true },
+      features: { membershipNumbers: false, dividends: false, collateralTracking: false },
+    },
+    adminUserId: "4",
+  },
 ]
 
 export const mockUsers: User[] = [
@@ -178,5 +199,15 @@ export const mockUsers: User[] = [
     status: "Active",
     createdAt: "2023-03-20",
     lastLogin: "2023-12-28",
+  },
+  {
+    id: "4",
+    name: "Grace Nakato",
+    email: "admin@opportunityug.com",
+    role: "institution-admin",
+    institutionId: "3",
+    status: "Active",
+    createdAt: "2023-02-10",
+    lastLogin: "2023-12-20",
   },
 ]
