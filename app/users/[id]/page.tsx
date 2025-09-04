@@ -412,15 +412,19 @@ export default function UserProfilePage() {
 
             {/* Action Buttons */}
             <div className="flex justify-end space-x-4 pt-6 border-t">
-              <Button variant="outline">
-                <CreditCard className="h-4 w-4 mr-2" />
-                View Loans
-              </Button>
-              {hasSavings && (
+              <Link href={`/users/${user.id}/loans`}>
                 <Button variant="outline">
-                  <PiggyBank className="h-4 w-4 mr-2" />
-                  View Savings
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  View Loans
                 </Button>
+              </Link>
+              {hasSavings && (
+                <Link href={`/users/${user.id}/savings`}>
+                  <Button variant="outline">
+                    <PiggyBank className="h-4 w-4 mr-2" />
+                    View Savings
+                  </Button>
+                </Link>
               )}
               <Link href={`/users/${user.id}/edit`}>
                 <Button>
