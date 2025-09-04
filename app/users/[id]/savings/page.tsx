@@ -26,10 +26,10 @@ export default function UserSavingsPage() {
       const foundUser = clients.find((c) => c.id === userId)
       setUser(foundUser)
 
-      // Get savings transactions for this specific user
       const allTransactions = getCurrentInstitutionTransactions()
       const userSavingsTransactions = allTransactions.filter(
-        (transaction) => transaction.memberId === userId && transaction.accountType === "Savings",
+        (transaction) =>
+          transaction.clientId === userId && (transaction.type === "Deposit" || transaction.type === "Withdrawal"),
       )
       setTransactions(userSavingsTransactions)
     }
@@ -92,8 +92,8 @@ export default function UserSavingsPage() {
   const clientTerm = session?.institution?.config?.clientTerminology || "User"
 
   // Calculate savings summary
-  const deposits = transactions.filter((t) => t.transactionType === "Deposit")
-  const withdrawals = transactions.filter((t) => t.transactionType === "Withdrawal")
+  const deposits = transactions.filter((t) => t.type === "Deposit")
+  const withdrawals = transactions.filter((t) => t.type === "Withdrawal")
   const totalDeposits = deposits.reduce((sum, t) => sum + t.amount, 0)
   const totalWithdrawals = withdrawals.reduce((sum, t) => sum + t.amount, 0)
   const currentBalance = totalDeposits - totalWithdrawals
@@ -182,18 +182,18 @@ export default function UserSavingsPage() {
                       <div key={transaction.id} className="border border-border rounded-lg p-6">
                         <div className="flex items-start justify-between mb-4">
                           <div className="flex items-center space-x-3">
-                            {transaction.transactionType === "Deposit" ? (
+                            {transaction.type === "Deposit" ? (
                               <ArrowUpRight className="h-5 w-5 text-green-500" />
                             ) : (
                               <ArrowDownLeft className="h-5 w-5 text-red-500" />
                             )}
                             <div>
-                              <h3 className="font-semibold">{transaction.transactionType}</h3>
+                              <h3 className="font-semibold">{transaction.type}</h3>
                               <p className="text-sm text-muted-foreground">Transaction ID: {transaction.id}</p>
                             </div>
                           </div>
-                          <Badge variant={transaction.transactionType === "Deposit" ? "default" : "outline"}>
-                            {transaction.transactionType}
+                          <Badge variant={transaction.type === "Deposit" ? "default" : "outline"}>
+                            {transaction.type}
                           </Badge>
                         </div>
 
@@ -204,10 +204,10 @@ export default function UserSavingsPage() {
                             </span>
                             <p
                               className={`text-sm font-medium ${
-                                transaction.transactionType === "Deposit" ? "text-green-600" : "text-red-600"
+                                transaction.type === "Deposit" ? "text-green-600" : "text-red-600"
                               }`}
                             >
-                              {transaction.transactionType === "Deposit" ? "+" : "-"}
+                              {transaction.type === "Deposit" ? "+" : "-"}
                               {formatCurrency(transaction.amount)}
                             </p>
                           </div>
@@ -215,7 +215,7 @@ export default function UserSavingsPage() {
                             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                               Payment Mode
                             </span>
-                            <p className="text-sm font-medium">{transaction.paymentMode}</p>
+                            <p className="text-sm font-medium">{transaction.mode}</p>
                           </div>
                           <div>
                             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">

@@ -26,9 +26,8 @@ export default function UserLoansPage() {
       const foundUser = clients.find((c) => c.id === userId)
       setUser(foundUser)
 
-      // Get loans for this specific user
       const allLoans = getCurrentInstitutionLoans()
-      const userLoans = allLoans.filter((loan) => loan.memberId === userId)
+      const userLoans = allLoans.filter((loan) => loan.clientId === userId)
       setLoans(userLoans)
     }
     setLoading(false)
@@ -114,9 +113,9 @@ export default function UserLoansPage() {
   }
 
   const clientTerm = session?.institution?.config?.clientTerminology || "User"
-  const totalLoanAmount = loans.reduce((sum, loan) => sum + loan.loanAmount, 0)
+  const totalLoanAmount = loans.reduce((sum, loan) => sum + loan.principalAmount, 0)
   const totalOutstanding = loans.reduce((sum, loan) => sum + loan.outstandingBalance, 0)
-  const activeLoanCount = loans.filter((loan) => loan.status === "Active").length
+  const activeLoanCount = loans.filter((loan) => loan.status === "Disbursed").length
 
   return (
     <div className="flex h-screen bg-background">
@@ -210,7 +209,7 @@ export default function UserLoansPage() {
                           <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                             Loan Amount
                           </span>
-                          <p className="text-sm font-medium">{formatCurrency(loan.loanAmount)}</p>
+                          <p className="text-sm font-medium">{formatCurrency(loan.principalAmount)}</p>
                         </div>
                         <div>
                           <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
