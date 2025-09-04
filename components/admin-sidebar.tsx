@@ -1,9 +1,10 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { Building2, Users, Settings, BarChart3, Shield } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
+import { Building2, Users, Settings, BarChart3, Shield, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 
 const navigation = [
   {
@@ -30,6 +31,13 @@ const navigation = [
 
 export function AdminSidebar() {
   const pathname = usePathname()
+  const router = useRouter()
+
+  const handleLogout = () => {
+    localStorage.removeItem("adminSession")
+    localStorage.removeItem("currentSession")
+    router.push("/")
+  }
 
   return (
     <div className="flex h-full w-64 flex-col bg-primary">
@@ -69,7 +77,17 @@ export function AdminSidebar() {
       {/* User Info */}
       <div className="border-t border-primary-foreground/10 p-4">
         <div className="text-sm text-primary-foreground/70">Logged in as</div>
-        <div className="text-sm font-medium text-white">System Administrator</div>
+        <div className="text-sm font-medium text-white mb-3">System Administrator</div>
+
+        <Button
+          onClick={handleLogout}
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start text-primary-foreground/70 hover:text-white hover:bg-primary/10"
+        >
+          <LogOut className="mr-2 h-4 w-4" />
+          Logout
+        </Button>
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { getCurrentInstitutionClients, type Client } from "@/lib/mock-data"
@@ -92,6 +93,32 @@ export default function UsersPage() {
 
     return matchesSearch && matchesStatus && matchesKyc
   })
+
+  const getStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case "Active":
+        return "default"
+      case "Inactive":
+        return "secondary"
+      case "Suspended":
+        return "destructive"
+      default:
+        return "outline"
+    }
+  }
+
+  const getKycBadgeVariant = (kycStatus: string) => {
+    switch (kycStatus) {
+      case "Verified":
+        return "default"
+      case "Pending":
+        return "secondary"
+      case "Rejected":
+        return "destructive"
+      default:
+        return "outline"
+    }
+  }
 
   return (
     <div className="flex h-screen bg-background">
@@ -195,23 +222,22 @@ export default function UsersPage() {
                     {filteredUsers.map((user) => (
                       <TableRow key={user.id}>
                         <TableCell>
-                          <div className="flex items-center space-x-2">
-                            <Link href={`/users/${user.id}`}>
-                              <Button variant="ghost" size="icon">
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                            </Link>
-                            <Link href={`/users/${user.id}/edit`}>
-                              <Button variant="ghost" size="icon">
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            </Link>
+                          <div className="font-medium">{user.fullName}</div>
+                          <div className="text-sm text-muted-foreground">{user.clientNumber}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            <div className="text-sm">{user.phoneNumber}</div>
+                            <div className="text-sm text-muted-foreground">{user.email}</div>
                           </div>
                         </TableCell>
-                        <TableCell>{user.fullName}</TableCell>
                         <TableCell>{user.location}</TableCell>
-                        <TableCell>{user.status}</TableCell>
-                        <TableCell>{user.kycStatus}</TableCell>
+                        <TableCell>
+                          <Badge variant={getStatusBadgeVariant(user.status)}>{user.status}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={getKycBadgeVariant(user.kycStatus)}>{user.kycStatus}</Badge>
+                        </TableCell>
                         <TableCell>{user.loanOfficer}</TableCell>
                         <TableCell>
                           <div className="flex items-center space-x-2">

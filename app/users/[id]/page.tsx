@@ -2,11 +2,13 @@
 
 import type React from "react"
 import { useParams } from "next/navigation"
+import { useState, useEffect } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockMembers } from "@/lib/mock-data"
+import { getCurrentInstitutionClients } from "@/lib/mock-data"
+import { getSession } from "@/lib/session"
 import {
   ArrowLeft,
   User,
@@ -23,14 +25,25 @@ import {
 import Image from "next/image"
 import Link from "next/link"
 
-export default function MemberProfilePage() {
+export default function UserProfilePage() {
   const params = useParams()
-  const memberId = params.id as string
+  const userId = params.id as string
+  const [user, setUser] = useState<any>(null)
+  const [session, setSession] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
 
-  // Find the member by ID
-  const member = mockMembers.find((m) => m.id === memberId)
+  useEffect(() => {
+    const sessionData = getSession()
+    if (sessionData) {
+      setSession(sessionData)
+      const clients = getCurrentInstitutionClients()
+      const foundUser = clients.find((c) => c.id === userId)
+      setUser(foundUser)
+    }
+    setLoading(false)
+  }, [userId])
 
-  if (!member) {
+  if (loading) {
     return (
       <div className="flex h-screen bg-background">
         <DashboardSidebar />
@@ -38,10 +51,27 @@ export default function MemberProfilePage() {
           <DashboardHeader />
           <main className="flex-1 overflow-y-auto p-6">
             <div className="text-center">
-              <h1 className="text-2xl font-bold">Member Not Found</h1>
-              <p className="text-muted-foreground">The requested member could not be found.</p>
-              <Link href="/members">
-                <Button className="mt-4">Back to Members</Button>
+              <p>Loading...</p>
+            </div>
+          </main>
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    const clientTerm = session?.institution?.config?.clientTerminology || "User"
+    return (
+      <div className="flex h-screen bg-background">
+        <DashboardSidebar />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <DashboardHeader />
+          <main className="flex-1 overflow-y-auto p-6">
+            <div className="text-center">
+              <h1 className="text-2xl font-bold">{clientTerm} Not Found</h1>
+              <p className="text-muted-foreground">The requested {clientTerm.toLowerCase()} could not be found.</p>
+              <Link href="/users">
+                <Button className="mt-4">Back to {clientTerm}s</Button>
               </Link>
             </div>
           </main>
@@ -66,6 +96,10 @@ export default function MemberProfilePage() {
     })
   }
 
+  const clientTerm = session?.institution?.config?.clientTerminology || "User"
+  const hasShares = session?.institution?.config?.modules?.shares
+  const hasSavings = session?.institution?.config?.modules?.savings
+
   return (
     <div className="flex h-screen bg-background">
       <DashboardSidebar />
@@ -77,7 +111,7 @@ export default function MemberProfilePage() {
           <div className="max-w-6xl mx-auto space-y-6">
             {/* Header */}
             <div className="flex items-center space-x-4">
-              <Link href="/members">
+              <Link href="/users">
                 <Button variant="ghost" size="icon">
                   <ArrowLeft className="h-4 w-4" />
                 </Button>
@@ -86,9 +120,9 @@ export default function MemberProfilePage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <User className="h-5 w-5" />
-                    <h1 className="text-3xl font-bold">{member.fullName}</h1>
+                    <h1 className="text-3xl font-bold">{user.fullName}</h1>
                   </div>
-                  <Link href={`/members/${member.id}/edit`}>
+                  <Link href={`/users/${user.id}/edit`}>
                     <Button variant="outline" size="sm">
                       <Edit className="h-4 w-4 mr-2" />
                       Edit Profile
@@ -96,7 +130,7 @@ export default function MemberProfilePage() {
                   </Link>
                 </div>
                 <p className="text-muted-foreground text-pretty">
-                  Member ID: {member.memberNumber} • Joined {formatDate(member.joinDate)}
+                  {clientTerm} ID: {user.clientNumber} • Joined {formatDate(user.joinDate)}
                 </p>
               </div>
             </div>
@@ -109,26 +143,26 @@ export default function MemberProfilePage() {
 
               <div className="flex flex-wrap gap-6">
                 <div className="flex items-center space-x-2">
-                  <span className="text-sm font-medium">Member Status:</span>
-                  <Badge variant={member.status === "Active" ? "default" : "secondary"}>{member.status}</Badge>
+                  <span className="text-sm font-medium">{clientTerm} Status:</span>
+                  <Badge variant={user.status === "Active" ? "default" : "secondary"}>{user.status}</Badge>
                 </div>
                 <div className="flex items-center space-x-2">
                   <span className="text-sm font-medium">KYC Status:</span>
                   <Badge
                     variant={
-                      member.kycStatus === "Verified"
+                      user.kycStatus === "Verified"
                         ? "default"
-                        : member.kycStatus === "Pending"
+                        : user.kycStatus === "Pending"
                           ? "outline"
                           : "destructive"
                     }
                   >
-                    {member.kycStatus}
+                    {user.kycStatus}
                   </Badge>
                 </div>
                 <div className="flex items-center space-x-2">
                   <span className="text-sm font-medium">Loan Officer:</span>
-                  <span className="text-sm">{member.loanOfficer}</span>
+                  <span className="text-sm">{user.loanOfficer}</span>
                 </div>
               </div>
             </div>
@@ -146,35 +180,35 @@ export default function MemberProfilePage() {
                 <div className="space-y-4">
                   <div>
                     <Label>Full Name</Label>
-                    <p className="text-sm font-medium">{member.fullName}</p>
+                    <p className="text-sm font-medium">{user.fullName}</p>
                   </div>
                   <div>
                     <Label>National ID</Label>
-                    <p className="text-sm font-medium">{member.nationalId}</p>
+                    <p className="text-sm font-medium">{user.nationalId}</p>
                   </div>
                   <div>
                     <Label>Date of Birth</Label>
-                    <p className="text-sm font-medium">{formatDate(member.dateOfBirth)}</p>
+                    <p className="text-sm font-medium">{formatDate(user.dateOfBirth)}</p>
                   </div>
                   <div>
                     <Label>Gender</Label>
-                    <p className="text-sm font-medium">{member.gender}</p>
+                    <p className="text-sm font-medium">{user.gender}</p>
                   </div>
                   <div>
                     <Label>Marital Status</Label>
-                    <p className="text-sm font-medium">{member.maritalStatus}</p>
+                    <p className="text-sm font-medium">{user.maritalStatus}</p>
                   </div>
                   <div>
-                    <Label>Member Type</Label>
-                    <p className="text-sm font-medium">{member.memberType}</p>
+                    <Label>{clientTerm} Type</Label>
+                    <p className="text-sm font-medium">{user.clientType}</p>
                   </div>
                   <div>
-                    <Label>Member Number</Label>
-                    <p className="text-sm font-medium">{member.memberNumber}</p>
+                    <Label>{clientTerm} Number</Label>
+                    <p className="text-sm font-medium">{user.clientNumber}</p>
                   </div>
                   <div>
                     <Label>Join Date</Label>
-                    <p className="text-sm font-medium">{formatDate(member.joinDate)}</p>
+                    <p className="text-sm font-medium">{formatDate(user.joinDate)}</p>
                   </div>
                 </div>
               </div>
@@ -191,18 +225,18 @@ export default function MemberProfilePage() {
                 <div className="space-y-4">
                   <div>
                     <Label>Phone Number</Label>
-                    <p className="text-sm font-medium">{member.phoneNumber}</p>
+                    <p className="text-sm font-medium">{user.phoneNumber}</p>
                   </div>
-                  {member.email && (
+                  {user.email && (
                     <div>
                       <Label>Email Address</Label>
-                      <p className="text-sm font-medium">{member.email}</p>
+                      <p className="text-sm font-medium">{user.email}</p>
                     </div>
                   )}
                   <div>
                     <Label>Location</Label>
                     <p className="text-sm font-medium">
-                      {member.village}, {member.district}
+                      {user.village}, {user.district}
                     </p>
                   </div>
                 </div>
@@ -220,38 +254,40 @@ export default function MemberProfilePage() {
                 <div className="space-y-4">
                   <div>
                     <Label>Occupation</Label>
-                    <p className="text-sm font-medium">{member.occupation}</p>
+                    <p className="text-sm font-medium">{user.occupation}</p>
                   </div>
                   <div>
                     <Label>Monthly Income</Label>
-                    <p className="text-sm font-medium">{formatCurrency(member.monthlyIncome)}</p>
+                    <p className="text-sm font-medium">{formatCurrency(user.monthlyIncome)}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-6">
-                <div className="border-b pb-4">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <TrendingUp className="h-4 w-4 text-primary" />
-                    <h2 className="text-xl font-semibold">Share Information</h2>
+              {hasShares && (
+                <div className="space-y-6">
+                  <div className="border-b pb-4">
+                    <div className="flex items-center space-x-2 mb-2">
+                      <TrendingUp className="h-4 w-4 text-primary" />
+                      <h2 className="text-xl font-semibold">Share Information</h2>
+                    </div>
                   </div>
-                </div>
 
-                <div className="space-y-4">
-                  <div>
-                    <Label>Number of Shares</Label>
-                    <p className="text-sm font-medium">{member.numberOfShares} shares</p>
-                  </div>
-                  <div>
-                    <Label>Value per Share</Label>
-                    <p className="text-sm font-medium">{formatCurrency(member.shareValue)}</p>
-                  </div>
-                  <div>
-                    <Label>Total Share Value</Label>
-                    <p className="text-sm font-medium text-primary">{formatCurrency(member.totalShareValue)}</p>
+                  <div className="space-y-4">
+                    <div>
+                      <Label>Number of Shares</Label>
+                      <p className="text-sm font-medium">{user.numberOfShares || 0} shares</p>
+                    </div>
+                    <div>
+                      <Label>Value per Share</Label>
+                      <p className="text-sm font-medium">{formatCurrency(user.shareValue || 0)}</p>
+                    </div>
+                    <div>
+                      <Label>Total Share Value</Label>
+                      <p className="text-sm font-medium text-primary">{formatCurrency(user.totalShareValue || 0)}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Next of Kin Information */}
               <div className="space-y-6">
@@ -265,15 +301,15 @@ export default function MemberProfilePage() {
                 <div className="space-y-4">
                   <div>
                     <Label>Full Name</Label>
-                    <p className="text-sm font-medium">{member.nextOfKinName}</p>
+                    <p className="text-sm font-medium">{user.nextOfKinName}</p>
                   </div>
                   <div>
                     <Label>Relationship</Label>
-                    <p className="text-sm font-medium">{member.nextOfKinRelationship}</p>
+                    <p className="text-sm font-medium">{user.nextOfKinRelationship}</p>
                   </div>
                   <div>
                     <Label>Phone Number</Label>
-                    <p className="text-sm font-medium">{member.nextOfKinPhone}</p>
+                    <p className="text-sm font-medium">{user.nextOfKinPhone}</p>
                   </div>
                 </div>
               </div>
@@ -294,7 +330,7 @@ export default function MemberProfilePage() {
                   <Label>Passport Photo</Label>
                   <div className="mt-2 border border-border rounded-lg p-4">
                     <Image
-                      src={member.passportPhoto || "/placeholder.svg?height=150&width=120&query=passport photo"}
+                      src={user.passportPhoto || "/placeholder.svg?height=150&width=120&query=passport photo"}
                       alt="Passport Photo"
                       width={120}
                       height={150}
@@ -306,7 +342,7 @@ export default function MemberProfilePage() {
                   <Label>National ID (Front)</Label>
                   <div className="mt-2 border border-border rounded-lg p-4">
                     <Image
-                      src={member.nationalIdFront || "/placeholder.svg?height=120&width=200&query=national ID front"}
+                      src={user.nationalIdFront || "/placeholder.svg?height=120&width=200&query=national ID front"}
                       alt="National ID Front"
                       width={200}
                       height={120}
@@ -318,7 +354,7 @@ export default function MemberProfilePage() {
                   <Label>National ID (Back)</Label>
                   <div className="mt-2 border border-border rounded-lg p-4">
                     <Image
-                      src={member.nationalIdBack || "/placeholder.svg?height=120&width=200&query=national ID back"}
+                      src={user.nationalIdBack || "/placeholder.svg?height=120&width=200&query=national ID back"}
                       alt="National ID Back"
                       width={200}
                       height={120}
@@ -333,24 +369,30 @@ export default function MemberProfilePage() {
             <div className="space-y-6">
               <div className="border-b pb-4">
                 <h2 className="text-xl font-semibold">Account Summary</h2>
-                <p className="text-sm text-muted-foreground">Quick overview of member's financial activity</p>
+                <p className="text-sm text-muted-foreground">
+                  Quick overview of {clientTerm.toLowerCase()}'s financial activity
+                </p>
               </div>
 
               <div className="grid md:grid-cols-4 gap-4">
-                <div className="flex items-center justify-between p-4 border border-border rounded-lg">
-                  <div className="flex items-center">
-                    <TrendingUp className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span className="text-sm">Share Value</span>
+                {hasShares && (
+                  <div className="flex items-center justify-between p-4 border border-border rounded-lg">
+                    <div className="flex items-center">
+                      <TrendingUp className="h-4 w-4 mr-2 text-muted-foreground" />
+                      <span className="text-sm">Share Value</span>
+                    </div>
+                    <span className="text-sm font-medium">{formatCurrency(user.totalShareValue || 0)}</span>
                   </div>
-                  <span className="text-sm font-medium">{formatCurrency(member.totalShareValue)}</span>
-                </div>
-                <div className="flex items-center justify-between p-4 border border-border rounded-lg">
-                  <div className="flex items-center">
-                    <PiggyBank className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span className="text-sm">Savings Balance</span>
+                )}
+                {hasSavings && (
+                  <div className="flex items-center justify-between p-4 border border-border rounded-lg">
+                    <div className="flex items-center">
+                      <PiggyBank className="h-4 w-4 mr-2 text-muted-foreground" />
+                      <span className="text-sm">Savings Balance</span>
+                    </div>
+                    <span className="text-sm font-medium">UGX 850,000</span>
                   </div>
-                  <span className="text-sm font-medium">UGX 850,000</span>
-                </div>
+                )}
                 <div className="flex items-center justify-between p-4 border border-border rounded-lg">
                   <div className="flex items-center">
                     <CreditCard className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -374,14 +416,16 @@ export default function MemberProfilePage() {
                 <CreditCard className="h-4 w-4 mr-2" />
                 View Loans
               </Button>
-              <Button variant="outline">
-                <PiggyBank className="h-4 w-4 mr-2" />
-                View Savings
-              </Button>
-              <Link href={`/members/${member.id}/edit`}>
+              {hasSavings && (
+                <Button variant="outline">
+                  <PiggyBank className="h-4 w-4 mr-2" />
+                  View Savings
+                </Button>
+              )}
+              <Link href={`/users/${user.id}/edit`}>
                 <Button>
                   <Edit className="h-4 w-4 mr-2" />
-                  Edit Member
+                  Edit {clientTerm}
                 </Button>
               </Link>
             </div>
