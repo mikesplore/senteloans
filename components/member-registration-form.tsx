@@ -2,13 +2,14 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { User, Phone, MapPin, Briefcase, Users, FileText, Upload, DollarSign } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { getSession } from "@/lib/session"
 
 interface MemberRegistrationFormProps {
   onClose?: () => void // Made onClose prop optional for use in dedicated page
@@ -16,6 +17,13 @@ interface MemberRegistrationFormProps {
 
 export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps) {
   const router = useRouter()
+  const [session, setSession] = useState<any>(null)
+
+  useEffect(() => {
+    const sessionData = getSession()
+    setSession(sessionData)
+  }, [])
+
   const [formData, setFormData] = useState({
     fullName: "",
     dateOfBirth: "",
@@ -48,7 +56,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
     if (onClose) {
       onClose()
     } else {
-      router.push("/members")
+      router.push("/users")
     }
   }
 
@@ -64,15 +72,20 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
     if (onClose) {
       onClose()
     } else {
-      router.push("/members")
+      router.push("/users")
     }
   }
+
+  const clientTerminology = session?.institution?.config?.clientTerminology || "Member"
+  const isMoneyLender = session?.institution?.type === "MONEY_LENDER"
+  const isSacco = session?.institution?.type === "SACCO"
+  const sharesEnabled = session?.institution?.config?.modules?.shares
 
   return (
     <div className="max-w-4xl mx-auto p-6 bg-white">
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-gray-900 mb-2">Add New Member</h1>
-        <p className="text-gray-600">Fill in the details for the new member registration.</p>
+        <h1 className="text-2xl font-semibold text-gray-900 mb-2">Add New {clientTerminology}</h1>
+        <p className="text-gray-600">Fill in the details for the new {clientTerminology.toLowerCase()} registration.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-8">
@@ -83,7 +96,9 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
               <User className="h-5 w-5 mr-2 text-primary" />
               Personal Information
             </h2>
-            <p className="text-sm text-gray-600 mt-1">Basic member details and identification</p>
+            <p className="text-sm text-gray-600 mt-1">
+              Basic {clientTerminology.toLowerCase()} details and identification
+            </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
@@ -452,78 +467,85 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
           </div>
         </div>
 
-        {/* Assignment */}
-        <div className="space-y-6">
-          <div className="border-b border-gray-200 pb-4">
-            <h2 className="text-lg font-medium text-gray-900">Assignment</h2>
-            <p className="text-sm text-gray-600 mt-1">Assign loan officer to this member</p>
+        {/* Assignment - Only show for Money Lenders */}
+        {isMoneyLender && (
+          <div className="space-y-6">
+            <div className="border-b border-gray-200 pb-4">
+              <h2 className="text-lg font-medium text-gray-900">Assignment</h2>
+              <p className="text-sm text-gray-600 mt-1">
+                Assign loan officer to this {clientTerminology.toLowerCase()}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="loanOfficer" className="text-sm font-medium text-gray-700">
+                Loan Officer *
+              </Label>
+              <Select value={formData.loanOfficer} onValueChange={(value) => handleInputChange("loanOfficer", value)}>
+                <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary max-w-md">
+                  <SelectValue placeholder="Select loan officer" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Annet Mukasa">Annet Mukasa</SelectItem>
+                  <SelectItem value="Samuel Kato">Samuel Kato</SelectItem>
+                  <SelectItem value="Grace Namugga">Grace Namugga</SelectItem>
+                  <SelectItem value="David Ssemakula">David Ssemakula</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="loanOfficer" className="text-sm font-medium text-gray-700">
-              Loan Officer *
-            </Label>
-            <Select value={formData.loanOfficer} onValueChange={(value) => handleInputChange("loanOfficer", value)}>
-              <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary max-w-md">
-                <SelectValue placeholder="Select loan officer" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Annet Mukasa">Annet Mukasa</SelectItem>
-                <SelectItem value="Samuel Kato">Samuel Kato</SelectItem>
-                <SelectItem value="Grace Namugga">Grace Namugga</SelectItem>
-                <SelectItem value="David Ssemakula">David Ssemakula</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        )}
 
-        <div className="space-y-6">
-          <div className="border-b border-gray-200 pb-4">
-            <h2 className="text-lg font-medium text-gray-900 flex items-center">
-              <DollarSign className="h-5 w-5 mr-2 text-primary" />
-              Share Information
-            </h2>
-            <p className="text-sm text-gray-600 mt-1">Initial share purchase for membership</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="numberOfShares" className="text-sm font-medium text-gray-700">
-                Number of Shares *
-              </Label>
-              <Input
-                id="numberOfShares"
-                type="number"
-                min="10"
-                value={formData.numberOfShares}
-                onChange={(e) => handleInputChange("numberOfShares", e.target.value)}
-                placeholder="Minimum 10 shares"
-                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
-                required
-              />
-              <p className="text-xs text-gray-500">Minimum 10 shares required</p>
+        {/* Share Information - Only show for SACCOs with shares enabled */}
+        {sharesEnabled && (
+          <div className="space-y-6">
+            <div className="border-b border-gray-200 pb-4">
+              <h2 className="text-lg font-medium text-gray-900 flex items-center">
+                <DollarSign className="h-5 w-5 mr-2 text-primary" />
+                Share Information
+              </h2>
+              <p className="text-sm text-gray-600 mt-1">Initial share purchase for membership</p>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="shareValue" className="text-sm font-medium text-gray-700">
-                Value per Share (UGX)
-              </Label>
-              <Input
-                id="shareValue"
-                type="number"
-                value={formData.shareValue}
-                onChange={(e) => handleInputChange("shareValue", e.target.value)}
-                className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
-                readOnly
-              />
-              <p className="text-xs text-gray-500">Fixed by SACCO policy</p>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-sm font-medium text-gray-700">Total Share Value</Label>
-              <div className="border border-gray-300 rounded-md px-3 py-2 bg-gray-50 text-gray-700">
-                UGX {(Number(formData.numberOfShares) * Number(formData.shareValue) || 0).toLocaleString()}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="numberOfShares" className="text-sm font-medium text-gray-700">
+                  Number of Shares *
+                </Label>
+                <Input
+                  id="numberOfShares"
+                  type="number"
+                  min="10"
+                  value={formData.numberOfShares}
+                  onChange={(e) => handleInputChange("numberOfShares", e.target.value)}
+                  placeholder="Minimum 10 shares"
+                  className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
+                  required
+                />
+                <p className="text-xs text-gray-500">Minimum 10 shares required</p>
               </div>
-              <p className="text-xs text-gray-500">Calculated automatically</p>
+              <div className="space-y-2">
+                <Label htmlFor="shareValue" className="text-sm font-medium text-gray-700">
+                  Value per Share (UGX)
+                </Label>
+                <Input
+                  id="shareValue"
+                  type="number"
+                  value={formData.shareValue}
+                  onChange={(e) => handleInputChange("shareValue", e.target.value)}
+                  className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
+                  readOnly
+                />
+                <p className="text-xs text-gray-500">Fixed by {isSacco ? "SACCO" : "institution"} policy</p>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700">Total Share Value</Label>
+                <div className="border border-gray-300 rounded-md px-3 py-2 bg-gray-50 text-gray-700">
+                  UGX {(Number(formData.numberOfShares) * Number(formData.shareValue) || 0).toLocaleString()}
+                </div>
+                <p className="text-xs text-gray-500">Calculated automatically</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Form Actions */}
         <div className="flex justify-end space-x-4 pt-6 border-t border-gray-200">
@@ -536,7 +558,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
             Cancel
           </Button>
           <Button type="submit" className="px-6 py-2 bg-primary text-white hover:bg-primary/90">
-            Register Member
+            Register {clientTerminology}
           </Button>
         </div>
       </form>

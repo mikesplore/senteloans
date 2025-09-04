@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { getCurrentInstitutionClients, type Client } from "@/lib/mock-data"
-import { ArrowLeft, Save } from "lucide-react"
+import { ArrowLeft, Save, CreditCard, Smartphone } from "lucide-react"
 import Link from "next/link"
 import { getSession } from "@/lib/session"
 import { notFound } from "next/navigation"
@@ -48,6 +48,12 @@ export default function UserEditPage({ params }: UserEditPageProps) {
     kycStatus: "",
     loanOfficer: "",
     notes: "",
+    mobileMoneyProvider: "",
+    mobileMoneyNumber: "",
+    bankName: "",
+    bankAccountNumber: "",
+    bankAccountName: "",
+    bankBranch: "",
   })
 
   useEffect(() => {
@@ -80,6 +86,12 @@ export default function UserEditPage({ params }: UserEditPageProps) {
         kycStatus: foundUser.kycStatus || "",
         loanOfficer: foundUser.loanOfficer || "",
         notes: foundUser.notes || "",
+        mobileMoneyProvider: "",
+        mobileMoneyNumber: "",
+        bankName: "",
+        bankAccountNumber: "",
+        bankAccountName: "",
+        bankBranch: "",
       })
     }
     setLoading(false)
@@ -323,6 +335,113 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                         value={formData.nextOfKinPhone}
                         onChange={(e) => handleInputChange("nextOfKinPhone", e.target.value)}
                       />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Linked Payout Accounts */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <CreditCard className="h-5 w-5" />
+                    Linked Payout Accounts
+                  </CardTitle>
+                  <CardDescription>
+                    Configure payout accounts for loan disbursements and repayment collections. Essential for financial
+                    transactions.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Mobile Money Section */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 pb-2 border-b">
+                      <Smartphone className="h-4 w-4 text-primary" />
+                      <h4 className="font-medium">Mobile Money Account</h4>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="mobileMoneyProvider">Mobile Money Provider</Label>
+                        <Select
+                          value={formData.mobileMoneyProvider}
+                          onValueChange={(value) => handleInputChange("mobileMoneyProvider", value)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select provider" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="MTN Mobile Money">MTN Mobile Money</SelectItem>
+                            <SelectItem value="Airtel Money">Airtel Money</SelectItem>
+                            <SelectItem value="M-Sente">M-Sente</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="mobileMoneyNumber">Mobile Money Number</Label>
+                        <Input
+                          id="mobileMoneyNumber"
+                          value={formData.mobileMoneyNumber}
+                          onChange={(e) => handleInputChange("mobileMoneyNumber", e.target.value)}
+                          placeholder="e.g., +256701234567"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bank Account Section */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 pb-2 border-b">
+                      <CreditCard className="h-4 w-4 text-primary" />
+                      <h4 className="font-medium">Bank Account Details</h4>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="bankName">Bank Name</Label>
+                        <Select
+                          value={formData.bankName}
+                          onValueChange={(value) => handleInputChange("bankName", value)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select bank" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Stanbic Bank">Stanbic Bank</SelectItem>
+                            <SelectItem value="Centenary Bank">Centenary Bank</SelectItem>
+                            <SelectItem value="DFCU Bank">DFCU Bank</SelectItem>
+                            <SelectItem value="Equity Bank">Equity Bank</SelectItem>
+                            <SelectItem value="Bank of Africa">Bank of Africa</SelectItem>
+                            <SelectItem value="PostBank Uganda">PostBank Uganda</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="bankAccountNumber">Account Number</Label>
+                        <Input
+                          id="bankAccountNumber"
+                          value={formData.bankAccountNumber}
+                          onChange={(e) => handleInputChange("bankAccountNumber", e.target.value)}
+                          placeholder="e.g., 9030012345678"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="bankAccountName">Account Name</Label>
+                        <Input
+                          id="bankAccountName"
+                          value={formData.bankAccountName}
+                          onChange={(e) => handleInputChange("bankAccountName", e.target.value)}
+                          placeholder="Account holder name"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="bankBranch">Branch</Label>
+                        <Input
+                          id="bankBranch"
+                          value={formData.bankBranch}
+                          onChange={(e) => handleInputChange("bankBranch", e.target.value)}
+                          placeholder="e.g., Kampala Main Branch"
+                        />
+                      </div>
                     </div>
                   </div>
                 </CardContent>

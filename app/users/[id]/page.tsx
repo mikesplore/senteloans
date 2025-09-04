@@ -167,6 +167,51 @@ export default function UserProfilePage() {
               </div>
             </div>
 
+            {/* Account Summary */}
+            <div className="space-y-6">
+              <div className="border-b pb-4">
+                <h2 className="text-xl font-semibold">Account Summary</h2>
+                <p className="text-sm text-muted-foreground">
+                  Quick overview of {clientTerm.toLowerCase()}'s financial activity
+                </p>
+              </div>
+
+              <div className="grid md:grid-cols-4 gap-4">
+                {hasShares && (
+                  <div className="flex items-center justify-between p-4 border border-border rounded-lg">
+                    <div className="flex items-center">
+                      <TrendingUp className="h-4 w-4 mr-2 text-muted-foreground" />
+                      <span className="text-sm">Share Value</span>
+                    </div>
+                    <span className="text-sm font-medium">{formatCurrency(user.totalShareValue || 0)}</span>
+                  </div>
+                )}
+                {hasSavings && (
+                  <div className="flex items-center justify-between p-4 border border-border rounded-lg">
+                    <div className="flex items-center">
+                      <PiggyBank className="h-4 w-4 mr-2 text-muted-foreground" />
+                      <span className="text-sm">Savings Balance</span>
+                    </div>
+                    <span className="text-sm font-medium">UGX 850,000</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between p-4 border border-border rounded-lg">
+                  <div className="flex items-center">
+                    <CreditCard className="h-4 w-4 mr-2 text-muted-foreground" />
+                    <span className="text-sm">Active Loans</span>
+                  </div>
+                  <span className="text-sm font-medium">1</span>
+                </div>
+                <div className="flex items-center justify-between p-4 border border-border rounded-lg">
+                  <div className="flex items-center">
+                    <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
+                    <span className="text-sm">Outstanding Balance</span>
+                  </div>
+                  <span className="text-sm font-medium">UGX 1,500,000</span>
+                </div>
+              </div>
+            </div>
+
             <div className="grid md:grid-cols-2 gap-6">
               {/* Personal Information */}
               <div className="space-y-6">
@@ -361,51 +406,6 @@ export default function UserProfilePage() {
                       className="mx-auto rounded-md object-cover"
                     />
                   </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Account Summary */}
-            <div className="space-y-6">
-              <div className="border-b pb-4">
-                <h2 className="text-xl font-semibold">Account Summary</h2>
-                <p className="text-sm text-muted-foreground">
-                  Quick overview of {clientTerm.toLowerCase()}'s financial activity
-                </p>
-              </div>
-
-              <div className="grid md:grid-cols-4 gap-4">
-                {hasShares && (
-                  <div className="flex items-center justify-between p-4 border border-border rounded-lg">
-                    <div className="flex items-center">
-                      <TrendingUp className="h-4 w-4 mr-2 text-muted-foreground" />
-                      <span className="text-sm">Share Value</span>
-                    </div>
-                    <span className="text-sm font-medium">{formatCurrency(user.totalShareValue || 0)}</span>
-                  </div>
-                )}
-                {hasSavings && (
-                  <div className="flex items-center justify-between p-4 border border-border rounded-lg">
-                    <div className="flex items-center">
-                      <PiggyBank className="h-4 w-4 mr-2 text-muted-foreground" />
-                      <span className="text-sm">Savings Balance</span>
-                    </div>
-                    <span className="text-sm font-medium">UGX 850,000</span>
-                  </div>
-                )}
-                <div className="flex items-center justify-between p-4 border border-border rounded-lg">
-                  <div className="flex items-center">
-                    <CreditCard className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span className="text-sm">Active Loans</span>
-                  </div>
-                  <span className="text-sm font-medium">1</span>
-                </div>
-                <div className="flex items-center justify-between p-4 border border-border rounded-lg">
-                  <div className="flex items-center">
-                    <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <span className="text-sm">Outstanding Balance</span>
-                  </div>
-                  <span className="text-sm font-medium">UGX 1,500,000</span>
                 </div>
               </div>
             </div>
