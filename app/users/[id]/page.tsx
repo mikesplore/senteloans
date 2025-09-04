@@ -122,12 +122,28 @@ export default function UserProfilePage() {
                     <User className="h-5 w-5" />
                     <h1 className="text-3xl font-bold">{user.fullName}</h1>
                   </div>
-                  <Link href={`/users/${user.id}/edit`}>
-                    <Button variant="outline" size="sm">
-                      <Edit className="h-4 w-4 mr-2" />
-                      Edit Profile
-                    </Button>
-                  </Link>
+                  <div className="flex items-center space-x-2">
+                    <Link href={`/users/${user.id}/loans`}>
+                      <Button variant="outline" size="sm">
+                        <CreditCard className="h-4 w-4 mr-2" />
+                        View Loans
+                      </Button>
+                    </Link>
+                    {hasSavings && (
+                      <Link href={`/users/${user.id}/savings`}>
+                        <Button variant="outline" size="sm">
+                          <PiggyBank className="h-4 w-4 mr-2" />
+                          View Savings
+                        </Button>
+                      </Link>
+                    )}
+                    <Link href={`/users/${user.id}/edit`}>
+                      <Button variant="outline" size="sm">
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit Profile
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
                 <p className="text-muted-foreground text-pretty">
                   {clientTerm} ID: {user.clientNumber} • Joined {formatDate(user.joinDate)}
@@ -408,30 +424,6 @@ export default function UserProfilePage() {
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex justify-end space-x-4 pt-6 border-t">
-              <Link href={`/users/${user.id}/loans`}>
-                <Button variant="outline">
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  View Loans
-                </Button>
-              </Link>
-              {hasSavings && (
-                <Link href={`/users/${user.id}/savings`}>
-                  <Button variant="outline">
-                    <PiggyBank className="h-4 w-4 mr-2" />
-                    View Savings
-                  </Button>
-                </Link>
-              )}
-              <Link href={`/users/${user.id}/edit`}>
-                <Button>
-                  <Edit className="h-4 w-4 mr-2" />
-                  Edit {clientTerm}
-                </Button>
-              </Link>
             </div>
           </div>
         </main>
