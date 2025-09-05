@@ -427,7 +427,7 @@ export default function UserProfilePage() {
             </div>
 
             {/* Collateral Documents */}
-            {session?.institution?.type === "money_lender" && (
+            {session?.institution?.type === "money-lender" && (
               <div className="space-y-6">
                 <div className="border-b pb-4">
                   <div className="flex items-center space-x-2 mb-2">
