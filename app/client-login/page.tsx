@@ -24,8 +24,39 @@ export default function ClientLoginPage() {
     setIsLoading(true)
     setError("")
 
-    // Find user by phone or email
-    const user = mockUsers.find((u) => u.email.toLowerCase() === phoneOrEmail.toLowerCase() || u.phone === phoneOrEmail)
+    // First try to find in admin users (for institution admins)
+    let user = mockUsers.find((u) => u.email.toLowerCase() === phoneOrEmail.toLowerCase() || u.phone === phoneOrEmail)
+
+    // If not found in admin users, try to find in client data
+    if (!user) {
+      // Import client data functions
+      const { getCurrentInstitutionClients } = await import("@/lib/mock-data")
+
+      // Check all institutions for this client
+      const allInstitutions = mockInstitutions
+      for (const institution of allInstitutions) {
+        // Temporarily set session to check each institution's clients
+        const tempSession = { institution: { id: institution.id } }
+        localStorage.setItem("senteloans_session", JSON.stringify(tempSession))
+
+        const clients = getCurrentInstitutionClients()
+        const client = clients.find(
+          (c) => c.email?.toLowerCase() === phoneOrEmail.toLowerCase() || c.phone === phoneOrEmail,
+        )
+
+        if (client) {
+          user = {
+            id: client.id,
+            email: client.email || "",
+            name: client.name,
+            phone: client.phone || "",
+            role: "client",
+            institutionId: institution.id,
+          }
+          break
+        }
+      }
+    }
 
     if (!user || user.role === "system-admin") {
       setError("Invalid login credentials")
@@ -70,13 +101,13 @@ export default function ClientLoginPage() {
       <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center space-x-3">
           <Link href="/">
-            <Button size="sm" variant="ghost" className="text-primary-foreground">
+            <Button size="sm" variant="ghost" className="text-primary-foreground hover:bg-primary-foreground/10">
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
           <div>
-            <h1 className="text-lg font-semibold">Client Portal</h1>
-            <p className="text-sm opacity-90">Secure access to your account</p>
+            <h1 className="text-lg font-semibold text-primary-foreground">Client Portal</h1>
+            <p className="text-sm opacity-90 text-primary-foreground">Secure access to your account</p>
           </div>
         </div>
       </div>
@@ -106,7 +137,7 @@ export default function ClientLoginPage() {
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Enter your password"
+                  placeholder="Any password (demo mode)"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -124,6 +155,21 @@ export default function ClientLoginPage() {
                 {isLoading ? "Signing in..." : "Sign In"}
               </Button>
             </form>
+
+            <div className="mt-6 p-4 bg-muted/50 rounded-lg">
+              <h4 className="text-sm font-medium mb-2">Demo Login Credentials:</h4>
+              <div className="text-xs space-y-1 text-muted-foreground">
+                <div>
+                  <strong>SACCO Member:</strong> sarah.nakamya@email.com
+                </div>
+                <div>
+                  <strong>MFI Client:</strong> grace.namugga@email.com
+                </div>
+                <div>
+                  <strong>Money Lender Borrower:</strong> moses.kiprotich@email.com
+                </div>
+              </div>
+            </div>
 
             <div className="mt-4 text-center">
               <Link href="/forgot-password" className="text-sm text-accent hover:underline">
