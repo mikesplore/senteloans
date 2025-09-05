@@ -1,3 +1,5 @@
+"use client"
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
@@ -9,13 +11,27 @@ import {
   getCurrentInstitutionLoans,
   getCurrentInstitutionClients,
 } from "@/lib/mock-data"
+import { getSession } from "@/lib/session"
 import { Users, CreditCard, PiggyBank, TrendingUp, AlertTriangle, CheckCircle, Plus, ArrowRight } from "lucide-react"
 import Link from "next/link"
+import { useEffect, useState } from "react"
 
 export default function DashboardPage() {
+  const [clientTerminology, setClientTerminology] = useState("Members")
+  const [institutionName, setInstitutionName] = useState("SACCO")
+
   const stats = getCurrentInstitutionDashboardStats()
   const recentLoans = getCurrentInstitutionLoans().slice(0, 3)
   const recentMembers = getCurrentInstitutionClients().slice(0, 3)
+
+  useEffect(() => {
+    const session = getSession()
+    if (session?.institution) {
+      const terminology = session.institution.config.clientTerminology || "Members"
+      setClientTerminology(terminology)
+      setInstitutionName(session.institution.name)
+    }
+  }, [])
 
   return (
     <div className="flex h-screen bg-background">
@@ -29,16 +45,17 @@ export default function DashboardPage() {
             {/* Welcome Section */}
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-3xl font-bold text-balance">Welcome to Sente Loan</h2>
+                <h2 className="text-3xl font-bold text-balance">Welcome to {institutionName}</h2>
                 <p className="text-muted-foreground text-pretty">
-                  Manage your SACCO operations efficiently with real-time insights and streamlined processes.
+                  Manage your financial institution operations efficiently with real-time insights and streamlined
+                  processes.
                 </p>
               </div>
               <div className="flex items-center space-x-3">
-                <Link href="/members/new">
+                <Link href="/users/new">
                   <Button variant="outline">
                     <Plus className="h-4 w-4 mr-2" />
-                    Add Member
+                    Add {clientTerminology.slice(0, -1)}
                   </Button>
                 </Link>
                 <Link href="/loans/new">
@@ -54,7 +71,7 @@ export default function DashboardPage() {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Members</CardTitle>
+                  <CardTitle className="text-sm font-medium">Total {clientTerminology}</CardTitle>
                   <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
@@ -114,7 +131,7 @@ export default function DashboardPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Active Members</span>
+                    <span className="text-sm font-medium">Active {clientTerminology}</span>
                     <Badge variant="secondary">
                       {stats.activeClients || stats.activeMembers}/{stats.totalClients || stats.totalMembers}
                     </Badge>
@@ -186,8 +203,8 @@ export default function DashboardPage() {
             {/* Recent Members */}
             <Card>
               <CardHeader>
-                <CardTitle>Recent Members</CardTitle>
-                <CardDescription>Newly registered members</CardDescription>
+                <CardTitle>Recent {clientTerminology}</CardTitle>
+                <CardDescription>Newly registered {clientTerminology.toLowerCase()}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -209,9 +226,9 @@ export default function DashboardPage() {
                   ))}
                 </div>
                 <div className="pt-3 border-t mt-4">
-                  <Link href="/members">
+                  <Link href="/users">
                     <Button variant="outline" size="sm" className="w-full bg-transparent">
-                      View All Members
+                      View All {clientTerminology}
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </Button>
                   </Link>
