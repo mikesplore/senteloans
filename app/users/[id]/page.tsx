@@ -383,7 +383,7 @@ export default function UserProfilePage() {
                   <FileText className="h-4 w-4 text-primary" />
                   <h2 className="text-xl font-semibold">Documents</h2>
                 </div>
-                <p className="text-sm text-muted-foreground">Member identification documents</p>
+                <p className="text-sm text-muted-foreground">{clientTerm} identification documents</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -425,6 +425,137 @@ export default function UserProfilePage() {
                 </div>
               </div>
             </div>
+
+            {/* Collateral Documents */}
+            {session?.institution?.type === "money_lender" && (
+              <div className="space-y-6">
+                <div className="border-b pb-4">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <FileText className="h-4 w-4 text-primary" />
+                    <h2 className="text-xl font-semibold">Collateral Documents</h2>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Upload collateral documents required for secured loans
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div className="text-center">
+                      <Label>Car Logbook</Label>
+                      <p className="text-xs text-muted-foreground mb-2">Required for car logbook loans</p>
+                      <div className="mt-2 border border-dashed border-border rounded-lg p-6">
+                        {user.carLogbook ? (
+                          <Image
+                            src={user.carLogbook || "/placeholder.svg"}
+                            alt="Car Logbook"
+                            width={200}
+                            height={120}
+                            className="mx-auto rounded-md object-cover"
+                          />
+                        ) : (
+                          <div className="text-center">
+                            <FileText className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                            <Button variant="outline" size="sm">
+                              Upload Logbook
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="text-center">
+                      <Label>Land Title</Label>
+                      <p className="text-xs text-muted-foreground mb-2">Required for land-based loans</p>
+                      <div className="mt-2 border border-dashed border-border rounded-lg p-6">
+                        {user.landTitle ? (
+                          <Image
+                            src={user.landTitle || "/placeholder.svg"}
+                            alt="Land Title"
+                            width={200}
+                            height={120}
+                            className="mx-auto rounded-md object-cover"
+                          />
+                        ) : (
+                          <div className="text-center">
+                            <FileText className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                            <Button variant="outline" size="sm">
+                              Upload Land Title
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="text-center">
+                      <Label>Bank Statement</Label>
+                      <p className="text-xs text-muted-foreground mb-2">Required for business loans</p>
+                      <div className="mt-2 border border-dashed border-border rounded-lg p-6">
+                        {user.bankStatement ? (
+                          <Image
+                            src={user.bankStatement || "/placeholder.svg"}
+                            alt="Bank Statement"
+                            width={200}
+                            height={120}
+                            className="mx-auto rounded-md object-cover"
+                          />
+                        ) : (
+                          <div className="text-center">
+                            <FileText className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                            <Button variant="outline" size="sm">
+                              Upload Bank Statement
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="text-center">
+                      <Label>Employment Letter</Label>
+                      <p className="text-xs text-muted-foreground mb-2">Required for salary loans</p>
+                      <div className="mt-2 border border-dashed border-border rounded-lg p-6">
+                        {user.employmentLetter ? (
+                          <Image
+                            src={user.employmentLetter || "/placeholder.svg"}
+                            alt="Employment Letter"
+                            width={200}
+                            height={120}
+                            className="mx-auto rounded-md object-cover"
+                          />
+                        ) : (
+                          <div className="text-center">
+                            <FileText className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                            <Button variant="outline" size="sm">
+                              Upload Employment Letter
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-muted/50 rounded-lg p-4">
+                  <h4 className="font-medium mb-2">Collateral Requirements by Loan Type:</h4>
+                  <ul className="text-sm text-muted-foreground space-y-1">
+                    <li>
+                      • <strong>Car Logbook Loans:</strong> Original vehicle logbook required
+                    </li>
+                    <li>
+                      • <strong>Land Title Loans:</strong> Land title deed or certificate of occupancy
+                    </li>
+                    <li>
+                      • <strong>Business Loans:</strong> 6-month bank statement showing business transactions
+                    </li>
+                    <li>
+                      • <strong>Salary Loans:</strong> Employment letter confirming salary and tenure
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            )}
           </div>
         </main>
       </div>
