@@ -1,18 +1,19 @@
 ### **Product Requirements Document: Sente Loans**
 
-**Version:** 2.0   
-**Date:** September 2, 2025   
+**Version:** 3.0   
+**Date:** September 5, 2025   
 **Author:** David Okwii, with strategic guidance from a Senior PM (FANG background)   
 **Status:** Revised Draft for Review
 
 ### 1\. Introduction & Strategic Overview
 
-**1.1. Product Vision** To become the most trusted and efficient digital backbone for **SACCOs, Credit Cooperatives, MFIs, and Money Lenders in Uganda**, empowering them to provide seamless financial services, drive client growth, and foster economic resilience in their communities.
+**1.1. Product Vision** To become the most trusted and efficient digital backbone for **SACCOs, Credit Cooperatives, MFIs, and Money Lenders in Uganda**, empowering them to provide seamless financial services, drive client growth, and foster economic resilience in their communities. This includes both institutional management tools and client-facing self-service portals.
 
-**1.2. Problem Statement** Ugandan financial institutions, including SACCOs and MFIs, currently rely on cumbersome, often manual or legacy systems (like spreadsheets and paper files) to manage clients, loans, and savings. This leads to:
+**1.2. Problem Statement** Ugandan financial institutions, including SACCOs and MFIs, currently rely on cumbersome, often manual or legacy systems (like spreadsheets and paper files) to manage clients, loans, and savings. Additionally, individual members and borrowers face challenges accessing their financial information and services. This leads to:
 
 * **Operational Inefficiency:** High administrative overhead, slow loan processing, and error-prone record keeping.  
-* **Poor Client Experience:** Delays in accessing statements, applying for loans, and updating information.  
+* **Poor Client Experience:** Delays in accessing statements, applying for loans, and updating information. Clients often need to physically visit offices for simple inquiries.
+* **Limited Transparency:** Clients lack real-time access to their balances, loan statuses, or transaction histories.
 * **Limited Data Insights:** Inability to leverage client data for risk assessment, product personalization, and strategic decision-making.  
 * **Compliance Risks:** Difficulty in maintaining accurate audit trails and generating necessary reports for regulatory bodies.
 
@@ -87,23 +88,52 @@ The system will be configurable to serve different institutional models:
 *   **US4.2:** As a **Client** or Manager, I want to generate a statement of account for any date range and download it as a PDF for my records or for audit purposes.
 *   **US4.3:** As a Manager, I want to view a dashboard with key metrics: Total Clients, Total Savings Portfolio (if applicable), Total Loan Portfolio, Non-Performing Loans (NPL) Ratio, Monthly Collection Efficiency.
 
-#### **Epic 5: Enhanced Client Profile (Should Have)**
+#### **Epic 5: Client Portal & Self-Service (Must Have)**
 
-*   **US5.1:** As a **Client**, I want to securely update my contact information, residence, and link my mobile money/bank details for disbursements and repayments.
+*   **US5.1:** As a Client, I want to securely log in to my portal using my registered phone number/email and a password, so I can access my financial information.
+*   **US5.2:** As a Client, I want to be able to reset my password if I forget it, so I can regain access to my account.
+*   **US5.3:** As a Client, I want to see a clear dashboard summary of my financial standing with the institution, including:
+    *   **For SACCO Members:** Total Savings Balance, Total Outstanding Loan Balance, Total Shares Value.
+    *   **For Money Lender Borrowers:** Total Outstanding Loan Balance.
+*   **US5.4:** As a Client, I want to view a list of all my loans, their current status (e.g., Active, Paid Off, Defaulted), next payment due date, and outstanding balance.
+*   **US5.5:** As a Client, I want to view my detailed loan repayment schedule, showing principal, interest, and due dates for each installment.
+*   **US5.6 (Conditional - For SACCO Members/MFIs with Savings):** As a Client, I want to see my savings account summary, including available balance, and a history of all deposits and withdrawals.
+*   **US5.7 (Conditional - For SACCO Members):** As a Client, I want to view my shares summary, including the number of shares held and their total value.
+*   **US5.8:** As a Client, I want to generate a statement of account for any date range and download it as a PDF for my records.
+*   **US5.9:** As a Client, I want to view available loan products that I am eligible for, including their terms and conditions.
+*   **US5.10:** As a Client, I want to apply for a new loan directly through the portal, providing necessary details (e.g., requested amount, purpose, tenure).
+*   **US5.11:** As a Client, I want to track the status of my loan application (e.g., Submitted, Under Review, Approved, Rejected, Disbursed).
+*   **US5.12:** As a Client, I want to receive notifications (in-app, SMS) about my loan application status changes, upcoming payment due dates, and successful payments.
+*   **US5.13:** As a Client, I want to view my basic profile information (name, contact details) and update my contact information (phone, email, physical address), so my institution always has my correct details.
+*   **US5.14:** As a Client, I want to complete my KYC profile by uploading photos of my ID and other documents through my phone, so that my application can be verified faster.
+*   **US5.15:** As a Client, I want to link my mobile money/bank details for disbursements and repayments, so that I can receive funds and make payments conveniently.
+
+#### **Epic 6: Enhanced Client Profile (Should Have)**
+
+*   **US6.1:** As a Client, I want to securely update my residence details, income source information, and link multiple payout accounts for flexible disbursements and repayments.
     *   **Sections:**
         *   **Residence:** House Number, Village/City, District, Region.
         *   **Income Source:** Employment (Company, Monthly Income) **or** Business (Business Name, TIN, License No.).
         *   **Payout Accounts:** Mobile Money (Provider, Phone Number) **and/or** Bank (Bank Name, Account Number, Branch).
-*   **US5.2:** As a Loan Officer, I want to view a **client's** complete profile, including income details and linked accounts, to make a better-informed lending decision.
+*   **US6.2:** As a Loan Officer, I want to view a client's complete profile, including income details and linked accounts, to make a better-informed lending decision.
+
+#### **Epic 7: Payment Integration (Should Have - for V1.1)**
+
+*   **US7.1:** As a Client, I want to make a loan repayment directly through the portal using mobile money (e.g., MTN Mobile Money, Airtel Money) or linked bank account.
+*   **US7.2 (Conditional - For SACCO Members/MFIs with Savings):** As a Client, I want to initiate a deposit to my savings account through the portal using mobile money or linked bank account.
 
 ### 4\. UX & Design Considerations (Ugandan Context)
 
-*   **Mobile-First Design:** The **client portal** must be optimized for low-cost Android smartphones and variable network speeds (2G/3G). The admin portal can be desktop-focused.
+*   **Mobile-First Design:** The client portal must be optimized for low-cost Android smartphones and variable network speeds (2G/3G). This includes:
+    *   Lightweight pages with minimal data usage.
+    *   Offline capabilities for viewing cached data (if feasible).
+    *   Large, clear buttons and readable fonts.
 *   **Configurable UI:** The user interface must dynamically adapt based on the institution's configuration set during onboarding by the System Administrator. For example, if the Savings Module is disabled for a Money Lender, all savings-related navigation and fields are automatically hidden from their interface.
 *   **Multi-Tenant Architecture:** Each institution operates in an isolated environment with their own branding, terminology (Member vs Client), and feature set, while sharing the same underlying platform infrastructure.
-*   **USSD Integration (Could Have):** For **clients** without smartphones, consider a USSD code (e.g., *245*50#) to check balances and mini-statements. This is a key strategic differentiator.
-*   **Language:** Support English and Luganda (or other local languages) in the **client-facing** interface.
-*   **Data Sensitivity:** Clearly communicate how **client** data is used and stored. Design permission levels for officers (e.g., a loan officer can't approve their own loan).
+*   **USSD Integration (Could Have):** For clients without smartphones, consider a USSD code (e.g., *245*50#) to check balances and mini-statements. This is a key strategic differentiator.
+*   **Language:** Support English and Luganda (or other local languages) in the client-facing interface.
+*   **Data Sensitivity:** Clearly communicate how client data is used and stored. Design permission levels for officers (e.g., a loan officer can't approve their own loan).
+*   **Security:** Implement strong authentication (MFA consideration), clear privacy policy, and secure data transmission for client portal access.
 
 ### 5\. Non-Functional Requirements
 
@@ -130,12 +160,21 @@ The system will be configurable to serve different institutional models:
 
 ### 8. Success Metrics
 
-*   **Activation:** % of registered **clients** who complete their full KYC profile.
-*   **Adoption:** Daily Active Users (DAU) among staff. Number of loan applications processed through the system per week.
-*   **Retention:** **Client** churn rate.
-*   **Task Success:** Time for a loan officer to process a repayment.
-*   **Platform Growth:** Number of institutions onboarded per month, institution type distribution (SACCO vs MFI vs Money Lender).
-*   **Configuration Effectiveness:** Time to complete institution onboarding, admin user activation rates.
+*   **Institutional Metrics:**
+    *   **Activation:** % of registered clients who complete their full KYC profile.
+    *   **Adoption:** Daily Active Users (DAU) among staff. Number of loan applications processed through the system per week.
+    *   **Retention:** Client churn rate.
+    *   **Task Success:** Time for a loan officer to process a repayment.
+    *   **Platform Growth:** Number of institutions onboarded per month, institution type distribution (SACCO vs MFI vs Money Lender).
+    *   **Configuration Effectiveness:** Time to complete institution onboarding, admin user activation rates.
+
+*   **Client Portal Metrics:**
+    *   **Client Activation:** % of onboarded clients who successfully log in and view their dashboard.
+    *   **Client Engagement:** Daily/Weekly Active Users (DAU/WAU) of the client portal.
+    *   **Self-Service Rate:** % of loan applications initiated via the portal; % of balance inquiries handled via the portal.
+    *   **Client Satisfaction:** Achieve a client satisfaction (CSAT) score of over 4.5/5 on ease of understanding financial information.
+    *   **Service Reduction:** 70% reduction in client inquiries to staff for balance checks and statement requests within 6 months of launch.
+    *   **Transaction Completion Rate:** (Post V1.1) % of successful repayments/deposits made via the portal.
 
 ---
 
