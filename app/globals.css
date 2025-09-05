@@ -4,113 +4,113 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Updated color tokens for Sente Loan financial dashboard */
-  --background: oklch(1 0 0); /* #ffffff */
-  --foreground: oklch(0.35 0 0); /* #4A4A4A Charcoal Gray */
-  --card: oklch(1 0 0); /* #ffffff White card backgrounds */
-  --card-foreground: oklch(0.35 0 0); /* #4A4A4A */
-  --popover: oklch(1 0 0); /* #ffffff */
-  --popover-foreground: oklch(0.35 0 0); /* #4A4A4A */
+  /* Updated color tokens to match design system specifications */
+  --background: #ffffff; /* Clean white background */
+  --foreground: #4a4a4a; /* Charcoal Gray for main text */
+  --card: #ffffff; /* White for card backgrounds */
+  --card-foreground: #4a4a4a; /* Charcoal Gray for card text */
+  --popover: #ffffff; /* White popover background */
+  --popover-foreground: #4a4a4a; /* Charcoal Gray popover text */
 
-  /* Fixed Primary Brand Color: Navy Blue #1A2F5B */
-  --primary: oklch(0.25 0.08 250); /* #1A2F5B Navy Blue */
-  --primary-foreground: oklch(0.985 0 0); /* #ffffff */
+  /* Primary Brand Color: Navy Blue */
+  --primary: #1a2f5b; /* Navy Blue primary */
+  --primary-foreground: #ffffff; /* White text on primary */
 
-  /* Fixed Secondary/Accent Color: Warm Orange #F08C2B */
-  --secondary: oklch(0.97 0 0); /* #F5F5F5 Light Gray for secondary backgrounds */
-  --secondary-foreground: oklch(0.35 0 0); /* #4A4A4A */
-  --accent: oklch(0.72 0.15 65); /* #F08C2B Warm Orange for accents */
-  --accent-foreground: oklch(0.985 0 0); /* #ffffff */
+  /* Secondary and Accent Colors */
+  --secondary: #f5f5f5; /* Light Gray for secondary backgrounds */
+  --secondary-foreground: #4a4a4a; /* Charcoal Gray text */
+  --accent: #f08c2b; /* Warm Orange for highlights */
+  --accent-foreground: #ffffff; /* White text on accent */
 
-  /* Neutral Palette using Light Gray #F5F5F5 */
-  --muted: oklch(0.97 0 0); /* #F5F5F5 Light Gray */
-  --muted-foreground: oklch(0.556 0 0); /* #4A4A4A Charcoal Gray */
+  /* Neutral Palette */
+  --muted: #f5f5f5; /* Light Gray for muted elements */
+  --muted-foreground: #6b7280; /* Medium gray for muted text */
 
-  /* System Feedback Colors as specified in design system */
-  --destructive: oklch(0.577 0.245 27.325); /* #DC3545 Error Red */
-  --destructive-foreground: oklch(0.985 0 0); /* #ffffff */
-  --success: oklch(0.55 0.15 145); /* #28A745 Success Green */
-  --success-foreground: oklch(0.985 0 0); /* #ffffff */
-  --warning: oklch(0.828 0.189 84.429); /* #FFC107 Warning Yellow */
-  --warning-foreground: oklch(0.15 0 0); /* #000000 */
-  --info: oklch(0.25 0.08 250); /* #1A2F5B Navy Blue for info */
-  --info-foreground: oklch(1 0 0); /* #ffffff */
+  /* System Feedback Colors */
+  --destructive: #dc3545; /* Error red */
+  --destructive-foreground: #ffffff; /* White text on destructive */
+  --success: #28a745; /* Success green */
+  --success-foreground: #ffffff; /* White text on success */
+  --warning: #ffc107; /* Warning yellow */
+  --warning-foreground: #000000; /* Black text on warning */
+  --info: #1a2f5b; /* Navy Blue for info */
+  --info-foreground: #ffffff; /* White text on info */
 
-  /* Borders using subtle Light Gray */
-  --border: oklch(0.922 0 0); /* #F5F5F5 Light Gray borders */
-  --input: oklch(1 0 0); /* #ffffff White input backgrounds */
-  --ring: oklch(0.25 0.08 250); /* Navy Blue focus ring */
+  /* Borders and Inputs */
+  --border: #e5e7eb; /* Light gray borders */
+  --input: #ffffff; /* White input backgrounds */
+  --ring: rgba(26, 47, 91, 0.5); /* Navy Blue focus ring */
 
-  /* Chart colors using SenteLoans brand palette */
-  --chart-1: oklch(0.25 0.08 250); /* Navy Blue */
-  --chart-2: oklch(0.72 0.15 65); /* Warm Orange */
-  --chart-3: oklch(0.55 0.15 145); /* Success Green */
-  --chart-4: oklch(0.828 0.189 84.429); /* Warning Yellow */
-  --chart-5: oklch(0.577 0.245 27.325); /* Error Red */
+  /* Chart colors using brand palette */
+  --chart-1: #1a2f5b; /* Navy Blue */
+  --chart-2: #f08c2b; /* Warm Orange */
+  --chart-3: #28a745; /* Success Green */
+  --chart-4: #ffc107; /* Warning Yellow */
+  --chart-5: #dc3545; /* Error Red */
 
-  --radius: 0.625rem; /* 8px border-radius as specified */
+  --radius: 0.75rem; /* 12px border-radius for rounded-xl */
 
-  /* Sidebar using brand colors */
-  --sidebar: oklch(1 0 0); /* #ffffff White sidebar */
-  --sidebar-foreground: oklch(0.35 0 0); /* #4A4A4A Charcoal Gray */
-  --sidebar-primary: oklch(0.25 0.08 250); /* Navy Blue */
-  --sidebar-primary-foreground: oklch(0.985 0 0); /* #ffffff */
-  --sidebar-accent: oklch(0.72 0.15 65); /* Warm Orange */
-  --sidebar-accent-foreground: oklch(0.985 0 0); /* #ffffff */
-  --sidebar-border: oklch(0.922 0 0); /* Light Gray borders */
-  --sidebar-ring: oklch(0.25 0.08 250);
+  /* Sidebar colors */
+  --sidebar: #f5f5f5; /* Light Gray sidebar */
+  --sidebar-foreground: #4a4a4a; /* Charcoal Gray sidebar text */
+  --sidebar-primary: #1a2f5b; /* Navy Blue primary */
+  --sidebar-primary-foreground: #ffffff; /* White text */
+  --sidebar-accent: #f08c2b; /* Warm Orange accent */
+  --sidebar-accent-foreground: #ffffff; /* White text */
+  --sidebar-border: #e5e7eb; /* Light gray borders */
+  --sidebar-ring: rgba(26, 47, 91, 0.5); /* Navy Blue focus ring */
 }
 
 .dark {
-  --background: oklch(0.145 0 0); /* #111827 */
-  --foreground: oklch(0.985 0 0); /* #f9fafb */
-  --card: oklch(0.145 0 0); /* #1f2937 */
-  --card-foreground: oklch(0.985 0 0); /* #f9fafb */
-  --popover: oklch(0.145 0 0); /* #111827 */
-  --popover-foreground: oklch(0.985 0 0); /* #f9fafb */
+  --background: #111827; /* Dark gray background */
+  --foreground: #f9fafb; /* Light gray text */
+  --card: #1f2937; /* Dark gray card */
+  --card-foreground: #f9fafb; /* Light gray card text */
+  --popover: #111827; /* Dark gray popover */
+  --popover-foreground: #f9fafb; /* Light gray popover text */
 
-  /* Lighter Navy Blue for dark mode visibility */
-  --primary: oklch(0.45 0.12 250); /* Lighter Navy Blue */
-  --primary-foreground: oklch(0.985 0 0); /* #ffffff */
+  /* Lighter variants for dark mode visibility */
+  --primary: #3b5998; /* Lighter Navy Blue for dark mode */
+  --primary-foreground: #ffffff; /* White text */
 
-  --secondary: oklch(0.269 0 0); /* Dark secondary */
-  --secondary-foreground: oklch(0.985 0 0); /* #f9fafb */
-  --accent: oklch(0.75 0.18 65); /* Brighter Warm Orange for dark mode */
-  --accent-foreground: oklch(0.985 0 0); /* #ffffff */
+  --secondary: #374151; /* Dark gray secondary */
+  --secondary-foreground: #f9fafb; /* Light gray text */
+  --accent: #f59e0b; /* Adjusted orange for dark mode */
+  --accent-foreground: #ffffff; /* White text */
 
-  --muted: oklch(0.269 0 0); /* #374151 */
-  --muted-foreground: oklch(0.708 0 0); /* #9ca3af */
+  --muted: #374151; /* Dark gray muted */
+  --muted-foreground: #9ca3af; /* Medium gray muted text */
 
   /* Adjusted semantic colors for dark mode */
-  --destructive: oklch(0.65 0.2 27); /* Lighter red */
-  --destructive-foreground: oklch(0.985 0 0); /* #ffffff */
-  --success: oklch(0.65 0.18 145); /* Lighter green */
-  --success-foreground: oklch(0.985 0 0); /* #ffffff */
-  --warning: oklch(0.75 0.15 85); /* Lighter yellow */
-  --warning-foreground: oklch(0.15 0 0); /* #111827 */
-  --info: oklch(0.45 0.12 250); /* Lighter Navy Blue */
-  --info-foreground: oklch(0.985 0 0); /* #ffffff */
+  --destructive: #ef4444; /* Lighter red */
+  --destructive-foreground: #ffffff; /* White text */
+  --success: #10b981; /* Bright green */
+  --success-foreground: #ffffff; /* White text */
+  --warning: #f59e0b; /* Amber warning */
+  --warning-foreground: #ffffff; /* White text */
+  --info: #3b82f6; /* Blue info */
+  --info-foreground: #ffffff; /* White text */
 
-  --border: oklch(0.269 0 0); /* #374151 */
-  --input: oklch(0.269 0 0); /* #374151 */
-  --ring: oklch(0.45 0.12 250);
+  --border: #374151; /* Dark gray borders */
+  --input: #1f2937; /* Dark gray inputs */
+  --ring: rgba(59, 89, 152, 0.5); /* Lighter navy focus ring */
 
   /* Dark chart colors */
-  --chart-1: oklch(0.45 0.12 250);
-  --chart-2: oklch(0.75 0.18 65);
-  --chart-3: oklch(0.65 0.18 145);
-  --chart-4: oklch(0.75 0.15 85);
-  --chart-5: oklch(0.65 0.2 27);
+  --chart-1: #3b5998;
+  --chart-2: #f59e0b;
+  --chart-3: #10b981;
+  --chart-4: #f59e0b;
+  --chart-5: #ef4444;
 
   /* Dark sidebar */
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.45 0.12 250);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.75 0.18 65);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.45 0.12 250);
+  --sidebar: #1f2937;
+  --sidebar-foreground: #f9fafb;
+  --sidebar-primary: #3b5998;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f59e0b;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #374151;
+  --sidebar-ring: rgba(59, 89, 152, 0.5);
 }
 
 /* Updated font configuration to use Inter as specified in design system */
@@ -164,21 +164,21 @@
     @apply bg-background text-foreground font-sans;
   }
 
-  /* Typography hierarchy as specified in design system */
+  /* Updated typography hierarchy to match design system type scale */
   h1 {
-    @apply text-4xl md:text-5xl font-bold text-primary leading-tight;
+    @apply text-4xl md:text-5xl font-bold text-foreground leading-tight;
   }
 
   h2 {
-    @apply text-2xl md:text-3xl font-semibold text-primary leading-tight;
+    @apply text-2xl md:text-3xl font-semibold text-foreground leading-tight;
   }
 
   h3 {
-    @apply text-lg md:text-xl font-medium text-primary leading-tight;
+    @apply text-lg md:text-xl font-medium text-foreground leading-tight;
   }
 
   p {
-    @apply text-base text-foreground leading-relaxed;
+    @apply text-base leading-relaxed text-foreground;
   }
 
   small {
@@ -190,25 +190,33 @@
   }
 }
 
-/* Custom component styles following design system specifications */
+/* Enhanced component styles to match design system patterns */
 @layer components {
   .btn {
     @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80;
+    @apply bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80 shadow-sm;
   }
 
   .btn-secondary {
+    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-secondary/70;
+  }
+
+  .btn-accent {
     @apply bg-accent text-accent-foreground hover:bg-accent/90 active:bg-accent/80;
   }
 
   .btn-outline {
-    @apply border border-primary bg-background text-primary hover:bg-primary hover:text-primary-foreground;
+    @apply border border-primary bg-transparent text-primary hover:bg-primary hover:text-primary-foreground;
   }
 
-  .btn-text-link {
+  .btn-ghost {
+    @apply bg-transparent text-foreground hover:bg-muted;
+  }
+
+  .btn-link {
     @apply bg-transparent text-accent hover:underline p-0 h-auto;
   }
 
@@ -221,6 +229,35 @@
   }
 
   .card-default {
-    @apply rounded-xl border border-border bg-card text-card-foreground shadow-sm;
+    @apply rounded-xl border border-border bg-card text-card-foreground shadow-sm px-6 py-6;
+  }
+
+  /* Mobile-optimized components for client portal */
+  .mobile-header {
+    @apply bg-primary text-primary-foreground px-4 py-4 sticky top-0 z-10;
+  }
+
+  .mobile-tab {
+    @apply flex-1 text-center py-2 px-1 text-sm font-medium rounded-lg transition-colors;
+  }
+
+  .mobile-tab-active {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  .mobile-tab-inactive {
+    @apply text-muted-foreground hover:text-foreground;
+  }
+
+  .financial-card {
+    @apply bg-card rounded-xl px-6 py-6 border border-border shadow-sm;
+  }
+
+  .stat-value {
+    @apply text-2xl font-bold text-primary;
+  }
+
+  .stat-label {
+    @apply text-sm text-muted-foreground;
   }
 }

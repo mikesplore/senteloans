@@ -101,4 +101,3 @@
 *   **Transaction Completion Rate:** (Post V1.1) % of successful repayments/deposits made via the portal.
 
 ---
-
