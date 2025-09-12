@@ -13,17 +13,29 @@ export default function AdminLoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const router = useRouter()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-
-    // For demo purposes, accept any email/password combination
-    setTimeout(() => {
-      setIsLoading(false)
+    setError(null)
+    try {
+      const res = await fetch("/api/admin-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data?.error || "Invalid credentials")
+      }
       router.push("/admin")
-    }, 1000)
+    } catch (err: any) {
+      setError(err.message || "Login failed")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -95,11 +107,14 @@ export default function AdminLoginPage() {
               </Button>
             </form>
 
+            {error && (
+              <div className="mt-4 p-3 rounded-md bg-red-50 text-red-600 text-sm border border-red-200">
+                {error}
+              </div>
+            )}
+
             <div className="mt-6 p-4 bg-muted/50 rounded-lg">
-              <p className="text-sm text-muted-foreground">
-                <strong>Demo Access:</strong> Use any email and password to login. In production, implement proper
-                authentication.
-              </p>
+              <p className="text-sm text-muted-foreground">Use your System Admin credentials to access the portal.</p>
             </div>
 
             <div className="mt-4 text-center">

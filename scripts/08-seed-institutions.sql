@@ -18,6 +18,23 @@ INSERT INTO senteloans_institutions (
 ) VALUES 
 (
     uuid_generate_v4(),
+    'SenteLoans Platform',
+    'MFI',
+    'PLAT-REG-000',
+    NULL,
+    'SenteLoans HQ, Kampala, Uganda',
+    '+256000000000',
+    'admin@senteloans.com',
+    'https://senteloans.com',
+    '2024-01-01',
+    'Active',
+    '{
+        "purpose": "platform",
+        "modules": {"savings": false, "loans": false, "shares": false}
+    }'
+),
+(
+    uuid_generate_v4(),
     'Kampala Central SACCO',
     'SACCO',
     'SACCO-REG-001-2020',

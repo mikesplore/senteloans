@@ -4,18 +4,44 @@
 -- First, get the institution IDs for reference
 DO $$
 DECLARE
+    platform_id UUID;
     kampala_sacco_id UUID;
     quick_cash_id UUID;
     opportunity_mfi_id UUID;
 BEGIN
     -- Get institution IDs
+    SELECT id INTO platform_id FROM senteloans_institutions WHERE name = 'SenteLoans Platform';
     SELECT id INTO kampala_sacco_id FROM senteloans_institutions WHERE name = 'Kampala Central SACCO';
     SELECT id INTO quick_cash_id FROM senteloans_institutions WHERE name = 'Quick Cash Uganda';
     SELECT id INTO opportunity_mfi_id FROM senteloans_institutions WHERE name = 'Opportunity Microfinance Uganda';
 
+    -- Create System Admin (Tier 1) for platform
+    INSERT INTO senteloans_users (
+        id,
+        supabase_user_id,
+        institution_id,
+        email,
+        full_name,
+        phone_number,
+        role,
+        status,
+        permissions
+    ) VALUES (
+        uuid_generate_v4(),
+        NULL::uuid, -- set later to real Supabase auth user id
+        platform_id,
+        'admin@senteloans.com',
+        'SenteLoans System Admin',
+        '+256000000000',
+        'system_admin',
+        'Active',
+        '{"system": {"all": true}}'
+    );
+
     -- Create admin users for each institution
     INSERT INTO senteloans_users (
         id,
+        supabase_user_id,
         institution_id,
         email,
         full_name,
@@ -27,6 +53,7 @@ BEGIN
     -- Kampala Central SACCO Admin
     (
         uuid_generate_v4(),
+        NULL::uuid,
         kampala_sacco_id,
         'admin@kampalacentralsacco.ug',
         'John Ssebunya',
@@ -46,6 +73,7 @@ BEGIN
     -- Quick Cash Uganda Admin
     (
         uuid_generate_v4(),
+        NULL::uuid,
         quick_cash_id,
         'admin@quickcashug.com',
         'Moses Lubega',
@@ -64,6 +92,7 @@ BEGIN
     -- Opportunity MFI Admin
     (
         uuid_generate_v4(),
+        NULL::uuid,
         opportunity_mfi_id,
         'admin@opportunityug.org',
         'Sarah Namukasa',
@@ -84,6 +113,7 @@ BEGIN
     -- Create loan officers for Kampala Central SACCO
     INSERT INTO senteloans_users (
         id,
+        supabase_user_id,
         institution_id,
         email,
         full_name,
@@ -94,6 +124,7 @@ BEGIN
     ) VALUES 
     (
         uuid_generate_v4(),
+        NULL::uuid,
         kampala_sacco_id,
         'annet.mukasa@kampalacentralsacco.ug',
         'Annet Mukasa',
@@ -110,6 +141,7 @@ BEGIN
     ),
     (
         uuid_generate_v4(),
+        NULL::uuid,
         kampala_sacco_id,
         'samuel.kato@kampalacentralsacco.ug',
         'Samuel Kato',
@@ -128,6 +160,7 @@ BEGIN
     -- Create loan officer for Quick Cash Uganda
     INSERT INTO senteloans_users (
         id,
+        supabase_user_id,
         institution_id,
         email,
         full_name,
@@ -138,6 +171,7 @@ BEGIN
     ) VALUES 
     (
         uuid_generate_v4(),
+        NULL::uuid,
         quick_cash_id,
         'peter.ssali@quickcashug.com',
         'Peter Ssali',
@@ -155,6 +189,7 @@ BEGIN
     -- Create loan officer for Opportunity MFI
     INSERT INTO senteloans_users (
         id,
+        supabase_user_id,
         institution_id,
         email,
         full_name,
@@ -165,6 +200,7 @@ BEGIN
     ) VALUES 
     (
         uuid_generate_v4(),
+        NULL::uuid,
         opportunity_mfi_id,
         'grace.nakato@opportunityug.org',
         'Grace Nakato',
@@ -184,6 +220,7 @@ BEGIN
     -- Kampala Central SACCO - Teller
     INSERT INTO senteloans_users (
         id,
+        supabase_user_id,
         institution_id,
         email,
         full_name,
@@ -194,6 +231,7 @@ BEGIN
     ) VALUES 
     (
         uuid_generate_v4(),
+        NULL::uuid,
         kampala_sacco_id,
         'mary.nakato@kampalacentralsacco.ug',
         'Mary Nakato',
@@ -212,6 +250,7 @@ BEGIN
     -- Quick Cash Uganda - Manager
     INSERT INTO senteloans_users (
         id,
+        supabase_user_id,
         institution_id,
         email,
         full_name,
@@ -222,6 +261,7 @@ BEGIN
     ) VALUES 
     (
         uuid_generate_v4(),
+        NULL::uuid,
         quick_cash_id,
         'james.mukasa@quickcashug.com',
         'James Mukasa',
@@ -240,6 +280,7 @@ BEGIN
     -- Opportunity MFI - Field Officer (using loan_officer role as closest match)
     INSERT INTO senteloans_users (
         id,
+        supabase_user_id,
         institution_id,
         email,
         full_name,
@@ -250,6 +291,7 @@ BEGIN
     ) VALUES 
     (
         uuid_generate_v4(),
+        NULL::uuid,
         opportunity_mfi_id,
         'patricia.nambi@opportunityug.org',
         'Patricia Nambi',

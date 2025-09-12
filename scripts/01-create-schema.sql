@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS senteloans_institutions (
 -- 2. USERS TABLE (Authentication & Authorization)
 CREATE TABLE IF NOT EXISTS senteloans_users (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    supabase_user_id UUID UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
     institution_id UUID NOT NULL REFERENCES senteloans_institutions(id) ON DELETE RESTRICT,
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL DEFAULT 'temp_hash',

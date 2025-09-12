@@ -12,6 +12,7 @@ ALTER TABLE senteloans_savings_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_loan_repayments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_loan_guarantors ENABLE ROW LEVEL SECURITY;
 
 -- Create function to get current user's institution ID
 CREATE OR REPLACE FUNCTION get_current_institution_id()
@@ -50,6 +51,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- INSTITUTIONS TABLE POLICIES
 -- System admins can access all institutions, others can only see their own
+DROP POLICY IF EXISTS institutions_access_policy ON senteloans_institutions;
 CREATE POLICY institutions_access_policy ON senteloans_institutions
     FOR ALL
     USING (
@@ -60,6 +62,7 @@ CREATE POLICY institutions_access_policy ON senteloans_institutions
 -- USERS TABLE POLICIES
 -- Users can only access users from their own institution
 -- System admins can access all users
+DROP POLICY IF EXISTS users_access_policy ON senteloans_users;
 CREATE POLICY users_access_policy ON senteloans_users
     FOR ALL
     USING (
@@ -68,6 +71,7 @@ CREATE POLICY users_access_policy ON senteloans_users
     );
 
 -- Users can update their own profile
+DROP POLICY IF EXISTS users_self_update_policy ON senteloans_users;
 CREATE POLICY users_self_update_policy ON senteloans_users
     FOR UPDATE
     USING (
@@ -76,6 +80,7 @@ CREATE POLICY users_self_update_policy ON senteloans_users
 
 -- CLIENTS TABLE POLICIES
 -- Users can only access clients from their own institution
+DROP POLICY IF EXISTS clients_access_policy ON senteloans_clients;
 CREATE POLICY clients_access_policy ON senteloans_clients
     FOR ALL
     USING (
@@ -85,6 +90,7 @@ CREATE POLICY clients_access_policy ON senteloans_clients
 
 -- CLIENT SHARES TABLE POLICIES
 -- Access through client relationship (inherits institution isolation)
+DROP POLICY IF EXISTS client_shares_access_policy ON senteloans_client_shares;
 CREATE POLICY client_shares_access_policy ON senteloans_client_shares
     FOR ALL
     USING (
@@ -98,6 +104,7 @@ CREATE POLICY client_shares_access_policy ON senteloans_client_shares
 
 -- LOAN PRODUCTS TABLE POLICIES
 -- Users can only access loan products from their own institution
+DROP POLICY IF EXISTS loan_products_access_policy ON senteloans_loan_products;
 CREATE POLICY loan_products_access_policy ON senteloans_loan_products
     FOR ALL
     USING (
@@ -107,6 +114,7 @@ CREATE POLICY loan_products_access_policy ON senteloans_loan_products
 
 -- LOANS TABLE POLICIES
 -- Users can only access loans from their own institution
+DROP POLICY IF EXISTS loans_access_policy ON senteloans_loans;
 CREATE POLICY loans_access_policy ON senteloans_loans
     FOR ALL
     USING (
@@ -116,6 +124,7 @@ CREATE POLICY loans_access_policy ON senteloans_loans
 
 -- SAVINGS ACCOUNTS TABLE POLICIES
 -- Users can only access savings accounts from their own institution
+DROP POLICY IF EXISTS savings_accounts_access_policy ON senteloans_savings_accounts;
 CREATE POLICY savings_accounts_access_policy ON senteloans_savings_accounts
     FOR ALL
     USING (
@@ -125,6 +134,7 @@ CREATE POLICY savings_accounts_access_policy ON senteloans_savings_accounts
 
 -- TRANSACTIONS TABLE POLICIES
 -- Users can only access transactions from their own institution
+DROP POLICY IF EXISTS transactions_access_policy ON senteloans_transactions;
 CREATE POLICY transactions_access_policy ON senteloans_transactions
     FOR ALL
     USING (
@@ -134,7 +144,22 @@ CREATE POLICY transactions_access_policy ON senteloans_transactions
 
 -- LOAN REPAYMENTS TABLE POLICIES
 -- Access through loan relationship (inherits institution isolation)
+DROP POLICY IF EXISTS loan_repayments_access_policy ON senteloans_loan_repayments;
 CREATE POLICY loan_repayments_access_policy ON senteloans_loan_repayments
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        EXISTS (
+            SELECT 1 FROM senteloans_loans l 
+            WHERE l.id = loan_id 
+            AND l.institution_id = get_current_institution_id()
+        )
+    );
+
+-- LOAN GUARANTORS TABLE POLICIES
+-- Access through loan relationship (inherits institution isolation)
+DROP POLICY IF EXISTS loan_guarantors_access_policy ON senteloans_loan_guarantors;
+CREATE POLICY loan_guarantors_access_policy ON senteloans_loan_guarantors
     FOR ALL
     USING (
         is_system_admin() OR 
@@ -148,6 +173,7 @@ CREATE POLICY loan_repayments_access_policy ON senteloans_loan_repayments
 -- AUDIT LOGS TABLE POLICIES
 -- Users can only access audit logs from their own institution
 -- System admins can access all audit logs
+DROP POLICY IF EXISTS audit_logs_access_policy ON senteloans_audit_logs;
 CREATE POLICY audit_logs_access_policy ON senteloans_audit_logs
     FOR ALL
     USING (
@@ -160,24 +186,28 @@ CREATE POLICY audit_logs_access_policy ON senteloans_audit_logs
 
 -- CLIENT ACCESS POLICIES (for client portal users)
 -- Clients can only see their own data
+DROP POLICY IF EXISTS clients_self_access_policy ON senteloans_clients;
 CREATE POLICY clients_self_access_policy ON senteloans_clients
     FOR SELECT
     USING (
         id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
     );
 
+DROP POLICY IF EXISTS client_loans_self_access_policy ON senteloans_loans;
 CREATE POLICY client_loans_self_access_policy ON senteloans_loans
     FOR SELECT
     USING (
         client_id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
     );
 
+DROP POLICY IF EXISTS client_accounts_self_access_policy ON senteloans_savings_accounts;
 CREATE POLICY client_accounts_self_access_policy ON senteloans_savings_accounts
     FOR SELECT
     USING (
         client_id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
     );
 
+DROP POLICY IF EXISTS client_transactions_self_access_policy ON senteloans_transactions;
 CREATE POLICY client_transactions_self_access_policy ON senteloans_transactions
     FOR SELECT
     USING (

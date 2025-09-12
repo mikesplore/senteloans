@@ -1,11 +1,45 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Building2, Users, TrendingUp, AlertTriangle } from "lucide-react"
-import { mockInstitutions, mockUsers } from "@/lib/config"
+import { createClient } from "@/lib/supabase/server"
+import { redirect } from "next/navigation"
 
-export default function AdminDashboard() {
-  const activeInstitutions = mockInstitutions.filter((i) => i.status === "Active").length
-  const totalUsers = mockUsers.filter((u) => u.institutionId).length
-  const pendingInstitutions = mockInstitutions.filter((i) => i.status === "Pending").length
+export default async function AdminDashboard() {
+  const supabase = await createClient()
+
+  // Ensure the user is authenticated and is a system_admin
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return redirect("/admin-login")
+  }
+
+  const { data: systemUser, error: systemUserErr } = await supabase
+    .from("senteloans_users")
+    .select("id, role, supabase_user_id")
+    .eq("supabase_user_id", user.id)
+    .single()
+
+  if (systemUserErr || !systemUser || systemUser.role !== "system_admin") {
+    return redirect("/admin-login")
+  }
+
+  // Fetch stats
+  const [{ count: institutionsCount }, { data: recentInstitutions }, { count: usersCount }, { data: pendingInstitutionsRows }] = await Promise.all([
+    supabase.from("senteloans_institutions").select("id", { count: "exact", head: true }),
+    supabase
+      .from("senteloans_institutions")
+      .select("id, name, type, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(3),
+    supabase.from("senteloans_users").select("id", { count: "exact", head: true }),
+    supabase.from("senteloans_institutions").select("id, status").eq("status", "Pending"),
+  ])
+
+  const activeInstitutions = 0 // Optional: compute by status if needed in UI
+  const pendingInstitutions = pendingInstitutionsRows?.length ?? 0
+  const totalUsers = usersCount ?? 0
 
   return (
     <div className="p-6 space-y-6">
@@ -23,7 +57,7 @@ export default function AdminDashboard() {
             <Building2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockInstitutions.length}</div>
+            <div className="text-2xl font-bold">{institutionsCount ?? 0}</div>
             <p className="text-xs text-muted-foreground">{activeInstitutions} active</p>
           </CardContent>
         </Card>
@@ -70,16 +104,14 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {mockInstitutions.slice(0, 3).map((institution) => (
+              {(recentInstitutions ?? []).map((institution: any) => (
                 <div key={institution.id} className="flex items-center space-x-4">
                   <div className="flex-shrink-0">
                     <Building2 className="h-8 w-8 text-muted-foreground" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-900 truncate">{institution.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {institution.type.toUpperCase()} • {institution.status}
-                    </p>
+                    <p className="text-sm text-muted-foreground">{String(institution.type)} • {institution.status}</p>
                   </div>
                 </div>
               ))}
@@ -93,20 +125,8 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              <div className="flex justify-between">
-                <span className="text-sm">SACCOs</span>
-                <span className="text-sm font-medium">{mockInstitutions.filter((i) => i.type === "sacco").length}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-sm">Money Lenders</span>
-                <span className="text-sm font-medium">
-                  {mockInstitutions.filter((i) => i.type === "money-lender").length}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-sm">MFIs</span>
-                <span className="text-sm font-medium">{mockInstitutions.filter((i) => i.type === "mfi").length}</span>
-              </div>
+              {/* Institution type breakdown can be added later with a grouped query */}
+              <div className="text-sm text-muted-foreground">Type breakdown coming soon</div>
             </div>
           </CardContent>
         </Card>
