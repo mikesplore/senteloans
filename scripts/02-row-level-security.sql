@@ -1,0 +1,216 @@
+-- SenteLoans Row-Level Security (RLS) Policies
+-- Multi-Tenant Data Isolation and Access Control
+
+-- Enable RLS on all tables
+ALTER TABLE senteloans_institutions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_clients ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_client_shares ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_loan_products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_loans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_savings_accounts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_transactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_loan_repayments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_audit_logs ENABLE ROW LEVEL SECURITY;
+
+-- Create function to get current user's institution ID
+CREATE OR REPLACE FUNCTION get_current_institution_id()
+RETURNS UUID AS $$
+BEGIN
+    -- This will be set by the application when establishing the session
+    RETURN COALESCE(
+        current_setting('app.current_institution_id', true)::UUID,
+        NULL
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Create function to get current user ID
+CREATE OR REPLACE FUNCTION get_current_user_id()
+RETURNS UUID AS $$
+BEGIN
+    -- This will be set by the application when establishing the session
+    RETURN COALESCE(
+        current_setting('app.current_user_id', true)::UUID,
+        NULL
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Create function to check if user is system admin
+CREATE OR REPLACE FUNCTION is_system_admin()
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN COALESCE(
+        current_setting('app.is_system_admin', true)::BOOLEAN,
+        FALSE
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- INSTITUTIONS TABLE POLICIES
+-- System admins can access all institutions, others can only see their own
+CREATE POLICY institutions_access_policy ON senteloans_institutions
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        id = get_current_institution_id()
+    );
+
+-- USERS TABLE POLICIES
+-- Users can only access users from their own institution
+-- System admins can access all users
+CREATE POLICY users_access_policy ON senteloans_users
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
+    );
+
+-- Users can update their own profile
+CREATE POLICY users_self_update_policy ON senteloans_users
+    FOR UPDATE
+    USING (
+        id = get_current_user_id()
+    );
+
+-- CLIENTS TABLE POLICIES
+-- Users can only access clients from their own institution
+CREATE POLICY clients_access_policy ON senteloans_clients
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
+    );
+
+-- CLIENT SHARES TABLE POLICIES
+-- Access through client relationship (inherits institution isolation)
+CREATE POLICY client_shares_access_policy ON senteloans_client_shares
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        EXISTS (
+            SELECT 1 FROM senteloans_clients c 
+            WHERE c.id = client_id 
+            AND c.institution_id = get_current_institution_id()
+        )
+    );
+
+-- LOAN PRODUCTS TABLE POLICIES
+-- Users can only access loan products from their own institution
+CREATE POLICY loan_products_access_policy ON senteloans_loan_products
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
+    );
+
+-- LOANS TABLE POLICIES
+-- Users can only access loans from their own institution
+CREATE POLICY loans_access_policy ON senteloans_loans
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
+    );
+
+-- SAVINGS ACCOUNTS TABLE POLICIES
+-- Users can only access savings accounts from their own institution
+CREATE POLICY savings_accounts_access_policy ON senteloans_savings_accounts
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
+    );
+
+-- TRANSACTIONS TABLE POLICIES
+-- Users can only access transactions from their own institution
+CREATE POLICY transactions_access_policy ON senteloans_transactions
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
+    );
+
+-- LOAN REPAYMENTS TABLE POLICIES
+-- Access through loan relationship (inherits institution isolation)
+CREATE POLICY loan_repayments_access_policy ON senteloans_loan_repayments
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        EXISTS (
+            SELECT 1 FROM senteloans_loans l 
+            WHERE l.id = loan_id 
+            AND l.institution_id = get_current_institution_id()
+        )
+    );
+
+-- AUDIT LOGS TABLE POLICIES
+-- Users can only access audit logs from their own institution
+-- System admins can access all audit logs
+CREATE POLICY audit_logs_access_policy ON senteloans_audit_logs
+    FOR ALL
+    USING (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
+    );
+
+-- Create role-based access policies for specific operations
+-- These will be used in conjunction with application-level permission checks
+
+-- CLIENT ACCESS POLICIES (for client portal users)
+-- Clients can only see their own data
+CREATE POLICY clients_self_access_policy ON senteloans_clients
+    FOR SELECT
+    USING (
+        id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
+    );
+
+CREATE POLICY client_loans_self_access_policy ON senteloans_loans
+    FOR SELECT
+    USING (
+        client_id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
+    );
+
+CREATE POLICY client_accounts_self_access_policy ON senteloans_savings_accounts
+    FOR SELECT
+    USING (
+        client_id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
+    );
+
+CREATE POLICY client_transactions_self_access_policy ON senteloans_transactions
+    FOR SELECT
+    USING (
+        client_id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
+    );
+
+-- Create function to set session variables (to be called by application)
+CREATE OR REPLACE FUNCTION set_session_context(
+    p_user_id UUID,
+    p_institution_id UUID,
+    p_is_system_admin BOOLEAN DEFAULT FALSE,
+    p_client_id UUID DEFAULT NULL
+)
+RETURNS VOID AS $$
+BEGIN
+    -- Set session variables for RLS policies
+    PERFORM set_config('app.current_user_id', p_user_id::TEXT, false);
+    PERFORM set_config('app.current_institution_id', p_institution_id::TEXT, false);
+    PERFORM set_config('app.is_system_admin', p_is_system_admin::TEXT, false);
+    
+    IF p_client_id IS NOT NULL THEN
+        PERFORM set_config('app.current_client_id', p_client_id::TEXT, false);
+    END IF;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Create function to clear session context
+CREATE OR REPLACE FUNCTION clear_session_context()
+RETURNS VOID AS $$
+BEGIN
+    PERFORM set_config('app.current_user_id', '', false);
+    PERFORM set_config('app.current_institution_id', '', false);
+    PERFORM set_config('app.is_system_admin', '', false);
+    PERFORM set_config('app.current_client_id', '', false);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;

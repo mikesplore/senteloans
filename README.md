@@ -116,7 +116,10 @@ sente-loan/
 │   ├── contact/                 # Contact page
 │   ├── about/                   # About page
 │   ├── privacy/                 # Privacy policy
-│   ├── member-portal/           # Member self-service
+│   ├── client-portal/           # Member self-service portal
+│   ├── client-login/            # Member authentication
+│   ├── admin/                   # Admin management
+│   ├── admin-login/             # Admin authentication
 │   ├── globals.css              # Global styles
 │   ├── layout.tsx               # Root layout
 │   └── page.tsx                 # Landing page
