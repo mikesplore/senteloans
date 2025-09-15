@@ -57,8 +57,9 @@ This design system provides a cohesive, professional, and accessible foundation 
 ### **Cards & Containers**
 
 - **Border Radius**: `rounded-xl` (12px) for modern appearance
-- **Background**: White with subtle border
-- **Shadow**: `shadow-sm` for depth without heaviness
+- **Background**: White with defined outline
+- **Outline (Standard)**: Use a clear outline with no elevation: `shadow-none ring-1 ring-border` (or `border border-border/70`).
+- **Shadows**: Avoid shadows on form surfaces and data cards (flat-outline design). Use elevation sparingly only for popovers/menus.
 - **Padding**: Consistent `px-6 py-6` spacing
 
 
@@ -69,6 +70,14 @@ This design system provides a cohesive, professional, and accessible foundation 
 - **Responsive Breakpoints**: Mobile-first approach
 - **Container Max-widths**: Tailwind's standard breakpoints
 - **Gap Spacing**: Consistent use of Tailwind's spacing scale
+
+### **Form Layout & Grouping**
+
+- **Flat-Outline Forms**: Prefer flat-outline inputs and containers; no card shadows.
+- **Sectional Grouping**: Group related controls under a section header with an icon and short description.
+- **Dividers**: Add a visible divider below each section header using `divide-y` on section containers or `border-b`.
+- **Grid**: Use `grid gap-6 md:grid-cols-2` for two-column layouts; stack on mobile.
+- **Controls**: Inputs/selects are `rounded-lg`, `h-10`, neutral borders; focus uses primary ring.
 
 
 ### **Spacing Scale**
@@ -114,3 +123,104 @@ Complete dark mode implementation with:
 - **Tailwind Merge**: Intelligent class conflict resolution
 - **Next Themes**: Seamless dark/light mode switching
 - **Shadcn/ui**: High-quality component foundation
+
+## **Loading States**
+
+### **When to Use Skeletons vs Spinners**
+
+- **Skeletons (preferred for pages)**
+  - Use for content- or data-heavy views where the final layout is known (lists, grids, detail pages, dashboards, edit forms).
+  - Benefits: reduces perceived wait time, prevents layout shift, preserves visual structure.
+  - Examples: `/admin`, `/admin/institutions`, `/admin/institutions/[id]`, `/admin/institutions/[id]/edit`.
+
+- **Spinners (preferred for small actions)**
+  - Use for short, indeterminate operations without a predictable layout.
+  - Button-level or inline operations (e.g., Save, Delete), not full-page data loads.
+
+### **Skeleton Design Guidelines**
+
+- **Shape & Layout**: Match the final UI’s structure (titles, badges, rows, cards, buttons). Keep count proportional to expected items.
+- **Animation**: Subtle shimmer. Respect reduced motion preferences (`prefers-reduced-motion`) by disabling shimmer and using static placeholders.
+- **Color**: Use muted foreground on neutral backgrounds. Ensure dark mode parity.
+- **Spacing**: Maintain the same padding, gaps, and grid as the real content to avoid jarring shifts.
+- **Components**: Reuse `Skeleton` component with heights/widths that mirror target components (`h-10` for inputs/buttons, etc.).
+
+### **Accessibility**
+
+- **Announce Busy**: Mark the container as busy while loading (e.g., `aria-busy="true"`).
+- **Presentation**: Skeletons should be presentational only. Avoid focus traps and do not announce placeholders as real content.
+- **Focus Management**: Do not move focus to skeletons. Keep focus on stable UI or set it after content loads, if appropriate.
+
+### **Patterns & Examples**
+
+- **Header Skeleton**: Title + subtitle bars.
+- **Grid/List Skeletons**: Repeat card or row placeholders (3–6 items typical for first paint).
+- **Form Skeletons**: Labels (optional) and input/button bars in the same grid.
+- **Dashboard**: Stat cards (title + number), recent list blocks, and secondary cards.
+
+### **Implementation Checklist**
+
+- Use route-level `loading.tsx` for page-first loads (Next.js App Router convention).
+- Provide an in-component loading state fallback while client-side data fetching occurs.
+- Maintain consistent skeletons across routes for a cohesive experience.
+
+## **Form Validation**
+
+### **Goals**
+
+- Ensure data quality before submission.
+- Provide clear, inline feedback to users without disrupting flow.
+- Maintain accessibility and consistency across all forms.
+
+### **Validation Timing**
+
+- **On Submit**: Always validate all required fields and block submission if invalid.
+- **On Blur**: Validate a field after the first blur (first interaction), then on change to clear errors as the user corrects input.
+- **During Submit**: Disable the primary action and set `aria-busy="true"` on the form container.
+
+### **Required Fields & Patterns**
+
+- **Required**: Mark with `*` in the label and validate presence.
+- **Email**: Basic RFC-style regex (e.g., `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`).
+- **Phone**: Allow `+countrycode` and digits; avoid over-restricting formats.
+- **Select/Type choices**: Ensure a non-empty selection is made when required.
+- **Address/Names**: Must be non-empty; trim whitespace before validating.
+
+### **Error Display & States**
+
+- **Inline Errors**: Place a small error message under the field using `text-red-600 text-xs`.
+- **Invalid State**: Set `aria-invalid="true"` on invalid inputs. Optionally set `aria-describedby` to the error element id.
+- **Clearing**: Remove the error as soon as the field becomes valid.
+
+### **Buttons & Form State**
+
+- **Disable on Submit**: Disable the submit button and show an inline spinner/text like “Saving...” while submitting.
+- **No Double Submit**: Guard against multiple rapid submissions.
+
+### **Accessibility**
+
+- **Focus**: Do not move focus away from the current field when errors occur.
+- **Error Summary (optional)**: For long forms, display a summary banner linking to invalid fields; keep inline messages regardless.
+- **ARIA**: Use `role="status"` for submission feedback where appropriate.
+
+### **Consistency & Reuse**
+
+- **Helpers**: Prefer small shared helpers like `validateEmail(value)`, `isRequired(value)`, and light phone checks in a `lib/validation.ts`.
+- **Patterns**: Apply the same validation approach in Admin Login, New Institution, Edit Institution, and Add Admin User forms.
+
+### **Example (Email Field)**
+
+```tsx
+<Label htmlFor="email">Email *</Label>
+<Input
+  id="email"
+  type="email"
+  value={email}
+  onChange={(e) => setEmail(e.target.value)}
+  onBlur={validateEmailOnBlur}
+  aria-invalid={!!errors.email}
+  aria-describedby={errors.email ? "email-error" : undefined}
+/>
+{errors.email && (
+  <p id="email-error" className="text-xs text-red-600">{errors.email}</p>
+)}

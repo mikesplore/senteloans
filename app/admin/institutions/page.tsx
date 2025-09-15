@@ -1,11 +1,42 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Building2, Mail, Phone } from "lucide-react"
-import { mockInstitutions } from "@/lib/config"
+import { createClient } from "@/lib/supabase/server"
 
-export default function InstitutionsPage() {
+export default async function InstitutionsPage() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return redirect("/admin-login")
+  }
+
+  // Ensure requester is a system admin
+  const { data: systemUser } = await supabase
+    .from("senteloans_users")
+    .select("id, role, supabase_user_id")
+    .eq("supabase_user_id", user.id)
+    .single()
+
+  if (!systemUser || systemUser.role !== "system_admin") {
+    return redirect("/admin-login")
+  }
+
+  const { data: institutions, error } = await supabase
+    .from("senteloans_institutions")
+    .select("id, name, type, status, email, phone_number, created_at")
+    .order("created_at", { ascending: false })
+
+  if (error) {
+    // In case of DB error, fail closed to login
+    return redirect("/admin-login")
+  }
+
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
@@ -24,7 +55,7 @@ export default function InstitutionsPage() {
 
       {/* Institutions Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {mockInstitutions.map((institution) => (
+        {institutions?.map((institution) => (
           <Card key={institution.id} className="hover:shadow-md transition-shadow">
             <CardHeader>
               <div className="flex items-start justify-between">
@@ -38,26 +69,25 @@ export default function InstitutionsPage() {
             <CardContent className="space-y-4">
               <div>
                 <Badge variant="outline" className="mb-2">
-                  {institution.type.toUpperCase()}
+                  {String(institution.type).toUpperCase()}
                 </Badge>
-                <p className="text-sm text-muted-foreground">{institution.contactPerson}</p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center text-sm text-muted-foreground">
                   <Mail className="mr-2 h-4 w-4" />
-                  {institution.email}
+                  {institution.email || "—"}
                 </div>
                 <div className="flex items-center text-sm text-muted-foreground">
                   <Phone className="mr-2 h-4 w-4" />
-                  {institution.phone}
+                  {institution.phone_number || "—"}
                 </div>
               </div>
 
               <div className="pt-4 border-t">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Created:</span>
-                  <span>{new Date(institution.createdAt).toLocaleDateString()}</span>
+                  <span>{new Date(institution.created_at).toLocaleDateString()}</span>
                 </div>
               </div>
 

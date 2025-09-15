@@ -55,8 +55,13 @@ DROP POLICY IF EXISTS institutions_access_policy ON senteloans_institutions;
 CREATE POLICY institutions_access_policy ON senteloans_institutions
     FOR ALL
     USING (
-        is_system_admin() OR 
-        id = get_current_institution_id()
+        -- Allow system admins based on their role mapped to auth.uid()
+        EXISTS (
+            SELECT 1 FROM senteloans_users u
+            WHERE u.supabase_user_id = auth.uid()
+              AND u.role = 'system_admin'
+        )
+        OR id = get_current_institution_id()
     );
 
 -- USERS TABLE POLICIES
@@ -66,8 +71,10 @@ DROP POLICY IF EXISTS users_access_policy ON senteloans_users;
 CREATE POLICY users_access_policy ON senteloans_users
     FOR ALL
     USING (
-        is_system_admin() OR 
-        institution_id = get_current_institution_id()
+        -- Self-access by Supabase auth UID (prevents recursion)
+        supabase_user_id = auth.uid()
+        -- Optional: app session can still widen via institution context
+        OR institution_id = get_current_institution_id()
     );
 
 -- Users can update their own profile

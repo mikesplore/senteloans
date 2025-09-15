@@ -7,11 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { ArrowLeft, Building2, User, Settings, CheckCircle } from "lucide-react"
+import { ArrowLeft, Building2, Settings, CheckCircle, Shapes } from "lucide-react"
 import { type InstitutionType, institutionTypeConfigs } from "@/lib/config"
 import Link from "next/link"
 
-type Step = "basic" | "type" | "config" | "admin" | "confirm"
+type Step = "basic" | "type" | "config" | "confirm"
 
 export default function NewInstitutionPage() {
   const router = useRouter()
@@ -25,10 +25,6 @@ export default function NewInstitutionPage() {
     registrationNumber: "",
     licenseNumber: "",
     type: "" as InstitutionType,
-    adminName: "",
-    adminEmail: "",
-    adminPhone: "",
-    adminPassword: "",
     modules: {
       savings: true,
       shares: true,
@@ -41,37 +37,53 @@ export default function NewInstitutionPage() {
     },
   })
 
+  const [errors, setErrors] = useState<{ [k: string]: string }>({})
+
+  function validateBasic() {
+    const e: { [k: string]: string } = {}
+    if (!formData.name.trim()) e.name = "Institution name is required"
+    if (!formData.contactPerson.trim()) e.contactPerson = "Contact person is required"
+    if (!formData.email.trim()) {
+      e.email = "Email is required"
+    } else {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailRegex.test(formData.email)) e.email = "Enter a valid email address"
+    }
+    if (!formData.phone.trim()) e.phone = "Phone number is required"
+    if (!formData.address.trim()) e.address = "Physical address is required"
+    setErrors(e)
+    return Object.keys(e).length === 0
+  }
+
+  function validateType() {
+    const e: { [k: string]: string } = {}
+    if (!formData.type) e.type = "Please select an institution type"
+    setErrors(e)
+    return Object.keys(e).length === 0
+  }
+
   const steps = [
     { id: "basic", title: "Basic Details", icon: Building2 },
-    { id: "type", title: "Institution Type", icon: Settings },
+    { id: "type", title: "Institution Type", icon: Shapes },
     { id: "config", title: "Configuration", icon: Settings },
-    { id: "admin", title: "Admin User", icon: User },
     { id: "confirm", title: "Confirm", icon: CheckCircle },
   ]
 
-  const generatePassword = () => {
-    const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*"
-    let password = ""
-    for (let i = 0; i < 12; i++) {
-      password += chars.charAt(Math.floor(Math.random() * chars.length))
-    }
-    return password
-  }
-
   const handleNext = () => {
-    const stepOrder: Step[] = ["basic", "type", "config", "admin", "confirm"]
+    const stepOrder: Step[] = ["basic", "type", "config", "confirm"]
     const currentIndex = stepOrder.indexOf(currentStep)
     if (currentIndex < stepOrder.length - 1) {
+      // Validate current step before advancing
+      if (currentStep === "basic" && !validateBasic()) return
+      if (currentStep === "type" && !validateType()) return
       const nextStep = stepOrder[currentIndex + 1]
-      if (nextStep === "admin" && !formData.adminPassword) {
-        setFormData((prev) => ({ ...prev, adminPassword: generatePassword() }))
-      }
+      setErrors({})
       setCurrentStep(nextStep)
     }
   }
 
   const handleBack = () => {
-    const stepOrder: Step[] = ["basic", "type", "config", "admin", "confirm"]
+    const stepOrder: Step[] = ["basic", "type", "config", "confirm"]
     const currentIndex = stepOrder.indexOf(currentStep)
     if (currentIndex > 0) {
       setCurrentStep(stepOrder[currentIndex - 1])
@@ -88,9 +100,36 @@ export default function NewInstitutionPage() {
     })
   }
 
-  const handleSubmit = () => {
-    console.log("Creating institution:", formData)
-    router.push("/admin/institutions")
+  const handleSubmit = async () => {
+    // Final guard: ensure required fields remain valid
+    if (!validateBasic() || !validateType()) return
+    const payload = {
+      name: formData.name,
+      type: formData.type, // maps to enum: 'SACCO' | 'MFI' | 'Money Lender' (API normalizes dashed variants)
+      contactPerson: formData.contactPerson,
+      email: formData.email,
+      phone: formData.phone,
+      address: formData.address,
+      registrationNumber: formData.registrationNumber,
+      licenseNumber: formData.licenseNumber,
+      website: undefined, // not collected yet in UI
+      status: "Active",
+      modules: formData.modules,
+      features: formData.features,
+      clientTerminology: institutionTypeConfigs[formData.type]?.clientTerminology ?? "Client",
+    }
+
+    const res = await fetch("/api/admin/institutions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) {
+      const { error } = await res.json()
+      throw new Error(error || "Failed to create institution")
+    }
+    const { id } = await res.json()
+    router.push(id ? `/admin/institutions/${id}` : "/admin/institutions")
   }
 
   const renderStepIndicator = () => (
@@ -138,11 +177,11 @@ export default function NewInstitutionPage() {
 
       {renderStepIndicator()}
 
-      <Card>
+      <Card className="shadow-none ring-1 ring-border">
         <CardContent className="p-6">
           {currentStep === "basic" && (
             <div className="space-y-6">
-              <CardHeader className="px-0">
+              <CardHeader className="px-0 border-b">
                 <CardTitle className="flex items-center">
                   <Building2 className="mr-2 h-5 w-5" />
                   Basic Institution Details
@@ -158,6 +197,7 @@ export default function NewInstitutionPage() {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="e.g., Kampala Central SACCO"
                   />
+                  {errors.name && <p className="text-xs text-red-600">{errors.name}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -168,6 +208,7 @@ export default function NewInstitutionPage() {
                     onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
                     placeholder="e.g., John Mukasa"
                   />
+                  {errors.contactPerson && <p className="text-xs text-red-600">{errors.contactPerson}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -179,6 +220,7 @@ export default function NewInstitutionPage() {
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="admin@institution.ug"
                   />
+                  {errors.email && <p className="text-xs text-red-600">{errors.email}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -189,6 +231,7 @@ export default function NewInstitutionPage() {
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="+256701234567"
                   />
+                  {errors.phone && <p className="text-xs text-red-600">{errors.phone}</p>}
                 </div>
               </div>
 
@@ -200,6 +243,7 @@ export default function NewInstitutionPage() {
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   placeholder="Plot 15, Kampala Road, Kampala"
                 />
+                {errors.address && <p className="text-xs text-red-600">{errors.address}</p>}
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -228,7 +272,7 @@ export default function NewInstitutionPage() {
 
           {currentStep === "type" && (
             <div className="space-y-6">
-              <CardHeader className="px-0">
+              <CardHeader className="px-0 border-b">
                 <CardTitle>Select Institution Type</CardTitle>
                 <p className="text-muted-foreground">
                   This determines the features and modules available to the institution
@@ -269,12 +313,13 @@ export default function NewInstitutionPage() {
                   </Card>
                 ))}
               </div>
+              {errors.type && <p className="text-xs text-red-600">{errors.type}</p>}
             </div>
           )}
 
           {currentStep === "config" && (
             <div className="space-y-6">
-              <CardHeader className="px-0">
+              <CardHeader className="px-0 border-b">
                 <CardTitle className="flex items-center">
                   <Settings className="mr-2 h-5 w-5" />
                   System Configuration
@@ -421,83 +466,11 @@ export default function NewInstitutionPage() {
             </div>
           )}
 
-          {currentStep === "admin" && (
-            <div className="space-y-6">
-              <CardHeader className="px-0">
-                <CardTitle className="flex items-center">
-                  <User className="mr-2 h-5 w-5" />
-                  Create Admin User
-                </CardTitle>
-                <p className="text-muted-foreground">
-                  This user will have full administrative access to the institution
-                </p>
-              </CardHeader>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="adminName">Full Name *</Label>
-                  <Input
-                    id="adminName"
-                    value={formData.adminName}
-                    onChange={(e) => setFormData({ ...formData, adminName: e.target.value })}
-                    placeholder="John Mukasa"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="adminPhone">Phone Number *</Label>
-                  <Input
-                    id="adminPhone"
-                    value={formData.adminPhone}
-                    onChange={(e) => setFormData({ ...formData, adminPhone: e.target.value })}
-                    placeholder="+256701234567"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="adminEmail">Email Address *</Label>
-                <Input
-                  id="adminEmail"
-                  type="email"
-                  value={formData.adminEmail}
-                  onChange={(e) => setFormData({ ...formData, adminEmail: e.target.value })}
-                  placeholder="admin@institution.ug"
-                />
-                <p className="text-sm text-muted-foreground">This will be used for login credentials</p>
-
-                {formData.adminPassword && (
-                  <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label className="text-sm font-medium text-yellow-800">Auto-generated Password</Label>
-                        <div className="flex items-center space-x-2 mt-1">
-                          <code className="px-2 py-1 bg-yellow-100 text-yellow-900 rounded text-sm font-mono">
-                            {formData.adminPassword}
-                          </code>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setFormData({ ...formData, adminPassword: generatePassword() })}
-                          >
-                            Regenerate
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                    <p className="text-xs text-yellow-700 mt-2">
-                      Please save this password securely. The admin user will need this to log in to their dashboard.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          
 
           {currentStep === "confirm" && (
             <div className="space-y-6">
-              <CardHeader className="px-0">
+              <CardHeader className="px-0 border-b">
                 <CardTitle className="flex items-center">
                   <CheckCircle className="mr-2 h-5 w-5" />
                   Confirm Institution Setup
@@ -526,26 +499,7 @@ export default function NewInstitutionPage() {
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <h3 className="font-semibold">Admin User</h3>
-                  <div className="space-y-2 text-sm">
-                    <div>
-                      <strong>Name:</strong> {formData.adminName}
-                    </div>
-                    <div>
-                      <strong>Email:</strong> {formData.adminEmail}
-                    </div>
-                    <div>
-                      <strong>Phone:</strong> {formData.adminPhone}
-                    </div>
-                    <div>
-                      <strong>Password:</strong>
-                      <code className="ml-2 px-2 py-1 bg-gray-100 rounded text-xs font-mono">
-                        {formData.adminPassword}
-                      </code>
-                    </div>
-                  </div>
-                </div>
+                
               </div>
 
               <div className="space-y-4">

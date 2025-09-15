@@ -26,7 +26,16 @@ export default async function AdminDashboard() {
   }
 
   // Fetch stats
-  const [{ count: institutionsCount }, { data: recentInstitutions }, { count: usersCount }, { data: pendingInstitutionsRows }] = await Promise.all([
+  const [
+    { count: institutionsCount },
+    { data: recentInstitutions },
+    { count: usersCount },
+    { data: pendingInstitutionsRows },
+    { count: saccoCountRes },
+    { count: moneyLenderCountRes },
+    { count: mfiCountRes },
+    { count: activeInstitutionsRes },
+  ] = await Promise.all([
     supabase.from("senteloans_institutions").select("id", { count: "exact", head: true }),
     supabase
       .from("senteloans_institutions")
@@ -35,11 +44,21 @@ export default async function AdminDashboard() {
       .limit(3),
     supabase.from("senteloans_users").select("id", { count: "exact", head: true }),
     supabase.from("senteloans_institutions").select("id, status").eq("status", "Pending"),
+    // Counts by type
+    supabase.from("senteloans_institutions").select("id", { count: "exact", head: true }).eq("type", "SACCO"),
+    supabase.from("senteloans_institutions").select("id", { count: "exact", head: true }).eq("type", "Money Lender"),
+    supabase.from("senteloans_institutions").select("id", { count: "exact", head: true }).eq("type", "MFI"),
+    // Active institutions count
+    supabase.from("senteloans_institutions").select("id", { count: "exact", head: true }).eq("status", "Active"),
   ])
 
-  const activeInstitutions = 0 // Optional: compute by status if needed in UI
+  const activeInstitutions = activeInstitutionsRes ?? 0
   const pendingInstitutions = pendingInstitutionsRows?.length ?? 0
   const totalUsers = usersCount ?? 0
+
+  const saccoCount = saccoCountRes ?? 0
+  const moneyLenderCount = moneyLenderCountRes ?? 0
+  const mfiCount = mfiCountRes ?? 0
 
   return (
     <div className="p-6 space-y-6">
@@ -124,9 +143,19 @@ export default async function AdminDashboard() {
             <CardTitle>Institution Types</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {/* Institution type breakdown can be added later with a grouped query */}
-              <div className="text-sm text-muted-foreground">Type breakdown coming soon</div>
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">SACCOs</span>
+                <span className="font-medium">{saccoCount}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Money Lenders</span>
+                <span className="font-medium">{moneyLenderCount}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">MFIs</span>
+                <span className="font-medium">{mfiCount}</span>
+              </div>
             </div>
           </CardContent>
         </Card>

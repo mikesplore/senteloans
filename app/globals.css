@@ -188,6 +188,13 @@
   a {
     @apply text-accent font-medium hover:underline;
   }
+
+  /* Ensure all elements using the Tailwind utility `border-input` render a visible neutral border
+     instead of the input background color. This fixes cases where borders appeared invisible
+     (e.g., white border on white background). */
+  .border-input {
+    border-color: var(--border) !important;
+  }
 }
 
 /* Enhanced component styles to match design system patterns */

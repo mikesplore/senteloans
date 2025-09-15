@@ -1,11 +1,12 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { ArrowLeft, Building2, Mail, Phone, MapPin, Calendar, Users, DollarSign, Settings, Edit } from "lucide-react"
-import { mockInstitutions } from "@/lib/config"
+import { createClient } from "@/lib/supabase/server"
+import { AdminInstitutionAdminsSection } from "@/components/admin-institution-admins-section"
 
 interface InstitutionDetailPageProps {
   params: {
@@ -13,12 +14,34 @@ interface InstitutionDetailPageProps {
   }
 }
 
-export default function InstitutionDetailPage({ params }: InstitutionDetailPageProps) {
-  const institution = mockInstitutions.find((inst) => inst.id === params.id)
+export default async function InstitutionDetailPage({ params }: InstitutionDetailPageProps) {
+  const supabase = await createClient()
+  // Auth guard: must be logged in and system_admin
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return redirect("/admin-login")
 
-  if (!institution) {
+  const { data: systemUser } = await supabase
+    .from("senteloans_users")
+    .select("id, role, supabase_user_id")
+    .eq("supabase_user_id", user.id)
+    .single()
+  if (!systemUser || systemUser.role !== "system_admin") return redirect("/admin-login")
+
+  const { data: institution, error } = await supabase
+    .from("senteloans_institutions")
+    .select("id, name, type, status, registration_number, license_number, address, phone_number, email, website, established_date, settings, created_at, updated_at")
+    .eq("id", params.id)
+    .single()
+
+  if (error || !institution) {
     notFound()
   }
+
+  const settings = (institution as any).settings || {}
+  const modules = settings.modules || {}
+  const clientTerminology = settings.clientTerminology || "Client"
 
   return (
     <div className="p-6 space-y-6">
@@ -67,21 +90,19 @@ export default function InstitutionDetailPage({ params }: InstitutionDetailPageP
                   <label className="text-sm font-medium text-muted-foreground">Institution Type</label>
                   <div className="mt-1">
                     <Badge variant="outline" className="text-sm">
-                      {institution.config.type.toUpperCase()}
+                      {String(institution.type).toUpperCase()}
                     </Badge>
                   </div>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Status</label>
                   <div className="mt-1">
-                    <Badge variant={institution.status === "Active" ? "default" : "secondary"}>
-                      {institution.status}
-                    </Badge>
+                    <Badge variant={institution.status === "Active" ? "default" : "secondary"}>{institution.status}</Badge>
                   </div>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Registration Number</label>
-                  <p className="font-medium">{institution.registrationNumber}</p>
+                  <p className="font-medium">{institution.registration_number || "—"}</p>
                 </div>
               </div>
             </CardContent>
@@ -98,28 +119,28 @@ export default function InstitutionDetailPage({ params }: InstitutionDetailPageP
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Contact Person</label>
-                  <p className="font-medium">{institution.contactPerson}</p>
+                  <label className="text-sm font-medium text-muted-foreground">Website</label>
+                  <p className="font-medium">{institution.website || "—"}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Email Address</label>
                   <div className="flex items-center">
                     <Mail className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <p className="font-medium">{institution.email}</p>
+                    <p className="font-medium">{institution.email || "—"}</p>
                   </div>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Phone Number</label>
                   <div className="flex items-center">
                     <Phone className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <p className="font-medium">{institution.phone}</p>
+                    <p className="font-medium">{institution.phone_number || "—"}</p>
                   </div>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Physical Address</label>
                   <div className="flex items-center">
                     <MapPin className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <p className="font-medium">{institution.address}</p>
+                    <p className="font-medium">{institution.address || "—"}</p>
                   </div>
                 </div>
               </div>
@@ -138,7 +159,7 @@ export default function InstitutionDetailPage({ params }: InstitutionDetailPageP
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Enabled Modules</label>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {Object.entries(institution.config.modules)
+                  {Object.entries(modules)
                     .filter(([_, enabled]) => enabled)
                     .map(([module, _]) => (
                       <Badge key={module} variant="secondary">
@@ -151,17 +172,19 @@ export default function InstitutionDetailPage({ params }: InstitutionDetailPageP
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Client Terminology</label>
-                  <p className="font-medium">{institution.config.clientTerminology}</p>
+                  <p className="font-medium">{clientTerminology}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Institution Type</label>
-                  <p className="font-medium">{institution.config.type.toUpperCase()}</p>
+                  <p className="font-medium">{String(institution.type).toUpperCase()}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-        </div>
 
+          {/* Institution Admins (moved from sidebar) */}
+          <AdminInstitutionAdminsSection institutionId={institution.id} />
+        </div>
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Quick Stats */}
@@ -175,14 +198,14 @@ export default function InstitutionDetailPage({ params }: InstitutionDetailPageP
             <CardContent className="space-y-4">
               <div className="text-center">
                 <div className="text-2xl font-bold text-primary">0</div>
-                <p className="text-sm text-muted-foreground">Total {institution.config.clientTerminology}s</p>
+                <p className="text-sm text-muted-foreground">Total {clientTerminology}s</p>
               </div>
               <Separator />
               <div className="text-center">
                 <div className="text-2xl font-bold text-primary">UGX 0</div>
                 <p className="text-sm text-muted-foreground">Total Loans</p>
               </div>
-              {institution.config.modules.savings && (
+              {modules.savings && (
                 <>
                   <Separator />
                   <div className="text-center">
@@ -205,11 +228,11 @@ export default function InstitutionDetailPage({ params }: InstitutionDetailPageP
             <CardContent className="space-y-4">
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Created Date</label>
-                <p className="font-medium">{new Date(institution.createdAt).toLocaleDateString()}</p>
+                <p className="font-medium">{new Date(institution.created_at).toLocaleDateString()}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Last Updated</label>
-                <p className="font-medium">{new Date(institution.updatedAt).toLocaleDateString()}</p>
+                <p className="font-medium">{new Date(institution.updated_at).toLocaleDateString()}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Institution ID</label>
@@ -226,13 +249,13 @@ export default function InstitutionDetailPage({ params }: InstitutionDetailPageP
             <CardContent className="space-y-2">
               <Button variant="outline" className="w-full justify-start bg-transparent">
                 <Users className="mr-2 h-4 w-4" />
-                View {institution.config.clientTerminology}s
+                View {clientTerminology}s
               </Button>
               <Button variant="outline" className="w-full justify-start bg-transparent">
                 <DollarSign className="mr-2 h-4 w-4" />
                 View Loans
               </Button>
-              {institution.config.modules.savings && (
+              {modules.savings && (
                 <Button variant="outline" className="w-full justify-start bg-transparent">
                   <Building2 className="mr-2 h-4 w-4" />
                   View Savings
@@ -240,6 +263,8 @@ export default function InstitutionDetailPage({ params }: InstitutionDetailPageP
               )}
             </CardContent>
           </Card>
+
+          {/* Admin Users moved to main content */}
         </div>
       </div>
     </div>

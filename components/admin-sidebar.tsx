@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
+import { useState } from "react"
 import { Building2, Users, Settings, BarChart3, Shield, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -32,11 +33,20 @@ const navigation = [
 export function AdminSidebar() {
   const pathname = usePathname()
   const router = useRouter()
+  const [loggingOut, setLoggingOut] = useState(false)
 
-  const handleLogout = () => {
-    localStorage.removeItem("adminSession")
-    localStorage.removeItem("currentSession")
-    router.push("/")
+  const handleLogout = async () => {
+    try {
+      setLoggingOut(true)
+      // Invalidate Supabase session cookies server-side
+      await fetch("/api/logout", { method: "POST" })
+    } catch {
+      // ignore
+    } finally {
+      setLoggingOut(false)
+      // Send user to admin login page
+      router.push("/admin-login")
+    }
   }
 
   return (
@@ -83,10 +93,11 @@ export function AdminSidebar() {
           onClick={handleLogout}
           variant="ghost"
           size="sm"
+          disabled={loggingOut}
           className="w-full justify-start text-primary-foreground/70 hover:text-white hover:bg-primary/10"
         >
           <LogOut className="mr-2 h-4 w-4" />
-          Logout
+          {loggingOut ? "Logging out..." : "Logout"}
         </Button>
       </div>
     </div>
