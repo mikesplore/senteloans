@@ -41,54 +41,97 @@ $$ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public;
 CREATE INDEX IF NOT EXISTS idx_users_supabase_user_id ON senteloans_users(supabase_user_id);
 
 -- Create function to get current user's institution ID
-CREATE OR REPLACE FUNCTION get_current_institution_id()
-RETURNS UUID AS $$
-BEGIN
-    -- This will be set by the application when establishing the session
-    RETURN COALESCE(
-        current_setting('app.current_institution_id', true)::UUID,
-        NULL
-    );
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+-- Fix get_current_institution_id() to delegate to auth-based helper and fallback to direct mapping
+-- Idempotent: CREATE OR REPLACE
 
--- Create function to get current user ID
-CREATE OR REPLACE FUNCTION get_current_user_id()
-RETURNS UUID AS $$
-BEGIN
-    -- This will be set by the application when establishing the session
-    RETURN COALESCE(
-        current_setting('app.current_user_id', true)::UUID,
-        NULL
-    );
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+-- Ensure search path includes the app schema where helpers live
+-- (adjust if your 'app' schema name differs)
+SET search_path = public, app, extensions;
 
--- Create function to check if user is system admin
-CREATE OR REPLACE FUNCTION is_system_admin()
-RETURNS BOOLEAN AS $$
-BEGIN
-    RETURN COALESCE(
-        current_setting('app.is_system_admin', true)::BOOLEAN,
-        FALSE
-    );
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+CREATE OR REPLACE FUNCTION public.get_current_institution_id()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+AS $$
+  -- Prefer auth-based helper; fallback to direct lookup via auth.uid()
+  SELECT COALESCE(
+    app.current_institution_id(),
+    (
+      SELECT u.institution_id
+      FROM public.senteloans_users u
+      WHERE u.supabase_user_id = auth.uid()
+      LIMIT 1
+    )
+  )
+$$;
+
+-- Optional: align role helper as well (if you have public.get_current_role())
+CREATE OR REPLACE FUNCTION public.get_current_role()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+AS $$
+  SELECT COALESCE(
+    app.current_role(),
+    (
+      SELECT u.role::text
+      FROM public.senteloans_users u
+      WHERE u.supabase_user_id = auth.uid()
+      LIMIT 1
+    )
+  )
+$$;
+
+-- Ensure execution rights (adjust roles to your environment)
+GRANT EXECUTE ON FUNCTION public.get_current_institution_id() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_current_role() TO anon, authenticated, service_role;
+
+-- Auth-based: current user id (no GUCs)
+CREATE OR REPLACE FUNCTION public.get_current_user_id()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT u.id
+  FROM public.senteloans_users u
+  WHERE u.supabase_user_id = auth.uid()
+  LIMIT 1
+$$;
+
+-- Auth-based: is system admin (no GUCs)
+CREATE OR REPLACE FUNCTION public.is_system_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, app
+AS $$
+  SELECT COALESCE(app.current_role(), '') = 'system_admin'
+$$;
 
 -- INSTITUTIONS TABLE POLICIES
 -- System admins can access all institutions, others can only see their own
 DROP POLICY IF EXISTS institutions_access_policy ON senteloans_institutions;
-CREATE POLICY institutions_access_policy ON senteloans_institutions
-    FOR ALL
-    USING (
-        -- Allow system admins based on their role mapped to auth.uid()
-        EXISTS (
-            SELECT 1 FROM senteloans_users u
-            WHERE u.supabase_user_id = auth.uid()
-              AND u.role = 'system_admin'
-        )
-        OR id = get_current_institution_id()
-    );
+DROP POLICY IF EXISTS institutions_select_policy ON senteloans_institutions;
+DROP POLICY IF EXISTS institutions_update_policy ON senteloans_institutions;
+CREATE POLICY institutions_select_policy ON senteloans_institutions
+  FOR SELECT
+  USING (
+    is_system_admin() OR id = get_current_institution_id()
+  );
+
+CREATE POLICY institutions_update_policy ON senteloans_institutions
+  FOR UPDATE
+  USING (
+    is_system_admin() OR id = get_current_institution_id()
+  )
+  WITH CHECK (
+    is_system_admin() OR id = get_current_institution_id()
+  );
 
 -- USERS TABLE POLICIES
 -- Users can only access users from their own institution
@@ -106,10 +149,13 @@ CREATE POLICY users_access_policy ON senteloans_users
 -- Users can update their own profile
 DROP POLICY IF EXISTS users_self_update_policy ON senteloans_users;
 CREATE POLICY users_self_update_policy ON senteloans_users
-    FOR UPDATE
-    USING (
-        id = get_current_user_id()
-    );
+  FOR UPDATE
+  USING (
+    id = get_current_user_id()
+  )
+  WITH CHECK (
+    id = get_current_user_id()
+  );
 
 -- CLIENTS TABLE POLICIES
 -- Explicit per-action policies with WITH CHECK to prevent tenant flips

@@ -4,6 +4,7 @@ import { GeistSans } from "geist/font/sans"
 import { GeistMono } from "geist/font/mono"
 import "./globals.css"
 import { SessionBootstrap } from "@/components/session-bootstrap"
+import { ToastProvider } from "@/components/ui/toast"
 
 export const metadata: Metadata = {
   title: "Sente Loan - SACCO Management System",
@@ -24,8 +25,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable}`}>
-        <SessionBootstrap />
-        {children}
+        <ToastProvider>
+          <SessionBootstrap />
+          {children}
+        </ToastProvider>
       </body>
     </html>
   )

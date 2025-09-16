@@ -8,19 +8,18 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
-import { Save, User, SettingsIcon, DollarSign } from "lucide-react"
+import { Save, User, SettingsIcon, DollarSign, Lock } from "lucide-react"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { getSession } from "@/lib/session"
-import { getCurrentInstitution } from "@/lib/mock-data"
+import { getSession, updateInstitutionConfig } from "@/lib/session"
+import { useToast } from "@/components/ui/toast"
 
-interface InstitutionSettings {
+interface InstitutionConfig {
+  modules: { loans: boolean; shares: boolean; savings: boolean; mobile_money: boolean }
   currency: string
-  minShares: number
-  shareAmount: number
-  interestRate: number
-  penaltyRate: number
-  institutionName: string
-  registrationNumber: string
+  shareValue?: number
+  minimumShares?: number
+  maximumShares?: number
+  clientTerminology: string
 }
 
 interface AdminProfile {
@@ -31,17 +30,10 @@ interface AdminProfile {
 }
 
 export default function SettingsPage() {
+  const { toast } = useToast()
   const [session, setSession] = useState<any>(null)
-  const [institution, setInstitution] = useState<any>(null)
-  const [institutionSettings, setInstitutionSettings] = useState<InstitutionSettings>({
-    currency: "UGX",
-    minShares: 10,
-    shareAmount: 50000,
-    interestRate: 2.5,
-    penaltyRate: 5.0,
-    institutionName: "",
-    registrationNumber: "",
-  })
+  const [institution, setInstitution] = useState<{ id: string; name: string; type: string } | null>(null)
+  const [config, setConfig] = useState<InstitutionConfig | null>(null)
 
   const [adminProfile, setAdminProfile] = useState<AdminProfile>({
     fullName: "",
@@ -50,40 +42,45 @@ export default function SettingsPage() {
     role: "",
   })
 
-  const [isSaving, setIsSaving] = useState(false)
+  const [isSavingInstitution, setIsSavingInstitution] = useState(false)
+  const [isSavingProfile, setIsSavingProfile] = useState(false)
+  const [pwdSaving, setPwdSaving] = useState(false)
+  const [passwords, setPasswords] = useState({ newPassword: "", confirmPassword: "" })
 
   useEffect(() => {
     const sessionData = getSession()
-    if (sessionData) {
-      setSession(sessionData)
-      const currentInstitution = getCurrentInstitution()
-      if (currentInstitution) {
-        setInstitution(currentInstitution)
-        setInstitutionSettings({
-          currency: "UGX",
-          minShares: currentInstitution.type === "money-lender" ? 0 : 10,
-          shareAmount: currentInstitution.type === "money-lender" ? 0 : 50000,
-          interestRate: currentInstitution.type === "money-lender" ? 15.0 : 2.5,
-          penaltyRate: currentInstitution.type === "money-lender" ? 10.0 : 5.0,
-          institutionName: currentInstitution.name || "",
-          registrationNumber: currentInstitution.registrationNumber || "",
-        })
-
-        setAdminProfile({
-          fullName: sessionData.user?.name || "",
-          email: sessionData.user?.email || "",
-          phoneNumber: sessionData.user?.phone || "+256 700 000 000",
-          role: sessionData.user?.role || "",
-        })
+    setSession(sessionData)
+    ;(async () => {
+      try {
+        const [instRes, profRes] = await Promise.all([
+          fetch("/api/institution/settings", { cache: "no-store" }),
+          fetch("/api/institution/profile", { cache: "no-store" }),
+        ])
+        if (instRes.ok) {
+          const inst = await instRes.json()
+          setInstitution({ id: inst.id, name: inst.name, type: inst.type })
+          setConfig(inst.config)
+        }
+        if (profRes.ok) {
+          const prof = await profRes.json()
+          setAdminProfile({
+            fullName: prof.name || "",
+            email: prof.email || "",
+            phoneNumber: prof.phone || "",
+            role: prof.role || "",
+          })
+        }
+      } catch (_) {
+        // swallow
       }
-    }
+    })()
   }, [])
 
-  const handleInstitutionSettingsChange = (field: keyof InstitutionSettings, value: string | number) => {
-    setInstitutionSettings((prev) => ({
-      ...prev,
-      [field]: value,
-    }))
+  const setConfigField = (field: keyof InstitutionConfig, value: any) => {
+    setConfig((prev) => (prev ? { ...prev, [field]: value } : prev))
+  }
+  const setModule = (key: keyof InstitutionConfig["modules"], value: boolean) => {
+    setConfig((prev) => (prev ? { ...prev, modules: { ...prev.modules, [key]: value } } : prev))
   }
 
   const handleAdminProfileChange = (field: keyof AdminProfile, value: string) => {
@@ -93,22 +90,105 @@ export default function SettingsPage() {
     }))
   }
 
-  const handleSaveSettings = async () => {
-    setIsSaving(true)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    setIsSaving(false)
-    alert("Settings saved successfully!")
+  const handleSaveInstitution = async () => {
+    if (!config || !institution) return
+    // basic client-side validations
+    const isSaccoOrMfi = institution.type === "SACCO" || institution.type === "MFI"
+    if (isSaccoOrMfi && config.modules.shares) {
+      if (!config.shareValue || config.shareValue <= 0) {
+        toast({ title: "Validation", description: "Please set a valid Value per Share for shares-enabled institutions.", variant: "warning" })
+        return
+      }
+      if (typeof config.minimumShares === "number" && config.minimumShares < 0) {
+        toast({ title: "Validation", description: "Minimum shares must be >= 0", variant: "warning" })
+        return
+      }
+      if (
+        typeof config.minimumShares === "number" &&
+        typeof config.maximumShares === "number" &&
+        config.minimumShares > config.maximumShares
+      ) {
+        toast({ title: "Validation", description: "Minimum shares cannot be greater than maximum shares", variant: "warning" })
+        return
+      }
+    }
+
+    setIsSavingInstitution(true)
+    try {
+      const a = await fetch("/api/institution/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config }),
+      })
+      if (!a.ok) {
+        const { error } = await a.json()
+        throw new Error(error || "Failed to save institution settings")
+      }
+      const updated = await a.json()
+      // update local session config immediately so the app reflects changes without reload
+      if (updated?.config) {
+        try { updateInstitutionConfig(updated.config) } catch {}
+        setConfig(updated.config)
+      }
+      toast({ title: "Saved", description: "Institution settings updated.", variant: "success" })
+    } catch (e: any) {
+      toast({ title: "Error", description: e?.message || "Failed to save settings", variant: "destructive" })
+    } finally {
+      setIsSavingInstitution(false)
+    }
+  }
+
+  const handleSaveProfile = async () => {
+    setIsSavingProfile(true)
+    try {
+      const b = await fetch("/api/institution/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: adminProfile.fullName, phone: adminProfile.phoneNumber }),
+      })
+      if (!b.ok) {
+        const { error } = await b.json()
+        throw new Error(error || "Failed to save profile")
+      }
+      toast({ title: "Saved", description: "Profile updated.", variant: "success" })
+    } catch (e: any) {
+      toast({ title: "Error", description: e?.message || "Failed to save profile", variant: "destructive" })
+    } finally {
+      setIsSavingProfile(false)
+    }
+  }
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const { newPassword, confirmPassword } = passwords
+    if (!newPassword || newPassword.length < 8) { toast({ title: "Validation", description: "Password must be at least 8 characters", variant: "warning" }); return }
+    if (newPassword !== confirmPassword) { toast({ title: "Validation", description: "Passwords do not match", variant: "warning" }); return }
+    setPwdSaving(true)
+    try {
+      const res = await fetch("/api/institution/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPassword, confirmPassword }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Failed to change password")
+      toast({ title: "Saved", description: "Password changed successfully.", variant: "success" })
+      setPasswords({ newPassword: "", confirmPassword: "" })
+    } catch (e: any) {
+      toast({ title: "Error", description: e?.message || "Failed to change password", variant: "destructive" })
+    } finally {
+      setPwdSaving(false)
+    }
   }
 
   const getInstitutionTerminology = () => {
     if (!institution) return { name: "Institution", type: "Institution" }
-
     switch (institution.type) {
-      case "sacco":
+      case "SACCO":
         return { name: "SACCO", type: "SACCO" }
-      case "mfi":
+      case "MFI":
         return { name: "MFI", type: "Microfinance Institution" }
-      case "money-lender":
+      case "Money Lender":
         return { name: "Money Lender", type: "Money Lending Business" }
       default:
         return { name: "Institution", type: "Institution" }
@@ -117,7 +197,7 @@ export default function SettingsPage() {
 
   const terminology = getInstitutionTerminology()
 
-  if (!session || !institution) {
+  if (!institution || !config) {
     return (
       <div className="flex h-screen bg-background">
         <DashboardSidebar />
@@ -145,10 +225,6 @@ export default function SettingsPage() {
                     Manage your {terminology.type.toLowerCase()} configuration and admin profile
                   </p>
                 </div>
-                <Button onClick={handleSaveSettings} disabled={isSaving}>
-                  <Save className="mr-2 h-4 w-4" />
-                  {isSaving ? "Saving..." : "Save Changes"}
-                </Button>
               </div>
 
               <div className="grid gap-6 md:grid-cols-2">
@@ -166,20 +242,12 @@ export default function SettingsPage() {
                   <CardContent className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="institutionName">{terminology.name} Name</Label>
-                        <Input
-                          id="institutionName"
-                          value={institutionSettings.institutionName}
-                          onChange={(e) => handleInstitutionSettingsChange("institutionName", e.target.value)}
-                        />
+                        <Label>{terminology.name} Name</Label>
+                        <Input value={institution.name} readOnly />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="registrationNumber">Registration Number</Label>
-                        <Input
-                          id="registrationNumber"
-                          value={institutionSettings.registrationNumber}
-                          onChange={(e) => handleInstitutionSettingsChange("registrationNumber", e.target.value)}
-                        />
+                        <Label>Institution Type</Label>
+                        <Input value={institution.type} readOnly />
                       </div>
                     </div>
 
@@ -187,10 +255,7 @@ export default function SettingsPage() {
 
                     <div className="space-y-2">
                       <Label htmlFor="currency">Preferred Currency</Label>
-                      <Select
-                        value={institutionSettings.currency}
-                        onValueChange={(value) => handleInstitutionSettingsChange("currency", value)}
-                      >
+                      <Select value={config.currency} onValueChange={(value) => setConfigField("currency", value)}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
@@ -203,7 +268,24 @@ export default function SettingsPage() {
                       </Select>
                     </div>
 
-                    {institution?.config?.modules?.shares && (
+                    {((institution.type === "SACCO" || institution.type === "MFI") && true) && (
+                      <div className="space-y-2">
+                        <Label>Enable Shares</Label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            id="enableShares"
+                            type="checkbox"
+                            checked={!!config.modules.shares}
+                            onChange={(e) => setModule("shares", e.target.checked)}
+                          />
+                          <Label htmlFor="enableShares" className="text-sm text-muted-foreground">
+                            Allow members to hold shares (SACCO/MFI only)
+                          </Label>
+                        </div>
+                      </div>
+                    )}
+
+                    {((institution.type === "SACCO" || institution.type === "MFI") && config.modules.shares) && (
                       <>
                         <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
@@ -211,21 +293,17 @@ export default function SettingsPage() {
                             <Input
                               id="minShares"
                               type="number"
-                              value={institutionSettings.minShares}
-                              onChange={(e) =>
-                                handleInstitutionSettingsChange("minShares", Number.parseInt(e.target.value))
-                              }
+                              value={Number(config.minimumShares ?? 0)}
+                              onChange={(e) => setConfigField("minimumShares", Number.parseInt(e.target.value || "0"))}
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label htmlFor="shareAmount">Amount per Share ({institutionSettings.currency})</Label>
+                            <Label htmlFor="shareAmount">Value per Share ({config.currency})</Label>
                             <Input
                               id="shareAmount"
                               type="number"
-                              value={institutionSettings.shareAmount}
-                              onChange={(e) =>
-                                handleInstitutionSettingsChange("shareAmount", Number.parseInt(e.target.value))
-                              }
+                              value={Number(config.shareValue ?? 0)}
+                              onChange={(e) => setConfigField("shareValue", Number.parseInt(e.target.value || "0"))}
                             />
                           </div>
                         </div>
@@ -234,8 +312,8 @@ export default function SettingsPage() {
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <DollarSign className="h-4 w-4" />
                             <span>
-                              Minimum capital requirement: {institutionSettings.currency}{" "}
-                              {(institutionSettings.minShares * institutionSettings.shareAmount).toLocaleString()}
+                              Minimum capital requirement: {config.currency}{" "}
+                              {((Number(config.minimumShares ?? 0) * Number(config.shareValue ?? 0)) || 0).toLocaleString()}
                             </span>
                           </div>
                         </div>
@@ -244,29 +322,19 @@ export default function SettingsPage() {
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="interestRate">Interest Rate (%)</Label>
+                        <Label htmlFor="clientTerm">Client Terminology</Label>
                         <Input
-                          id="interestRate"
-                          type="number"
-                          step="0.1"
-                          value={institutionSettings.interestRate}
-                          onChange={(e) =>
-                            handleInstitutionSettingsChange("interestRate", Number.parseFloat(e.target.value))
-                          }
+                          id="clientTerm"
+                          value={config.clientTerminology}
+                          onChange={(e) => setConfigField("clientTerminology", e.target.value)}
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="penaltyRate">Penalty Rate (%)</Label>
-                        <Input
-                          id="penaltyRate"
-                          type="number"
-                          step="0.1"
-                          value={institutionSettings.penaltyRate}
-                          onChange={(e) =>
-                            handleInstitutionSettingsChange("penaltyRate", Number.parseFloat(e.target.value))
-                          }
-                        />
-                      </div>
+                    </div>
+                    <div className="pt-2">
+                      <Button onClick={handleSaveInstitution} disabled={isSavingInstitution}>
+                        <Save className="mr-2 h-4 w-4" />
+                        {isSavingInstitution ? "Saving..." : "Save Institution Settings"}
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -314,19 +382,53 @@ export default function SettingsPage() {
                       />
                     </div>
 
-                    <Separator />
-
-                    <div className="space-y-4">
-                      <h4 className="font-medium">Security Settings</h4>
-                      <div className="space-y-2">
-                        <Button variant="outline" className="w-full justify-start bg-transparent">
-                          Change Password
-                        </Button>
-                        <Button variant="outline" className="w-full justify-start bg-transparent">
-                          Enable Two-Factor Authentication
-                        </Button>
-                      </div>
+                    <div className="pt-2">
+                      <Button onClick={handleSaveProfile} disabled={isSavingProfile}>
+                        <Save className="mr-2 h-4 w-4" />
+                        {isSavingProfile ? "Saving..." : "Save Profile"}
+                      </Button>
                     </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Security (Password Reset) */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Lock className="h-5 w-5" />
+                      Security
+                    </CardTitle>
+                    <CardDescription>Update your password</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <form onSubmit={handleChangePassword} className="grid gap-3 max-w-md">
+                      <div className="space-y-2">
+                        <Label htmlFor="newPassword">New Password</Label>
+                        <Input
+                          id="newPassword"
+                          type="password"
+                          value={passwords.newPassword}
+                          onChange={(e) => setPasswords((p) => ({ ...p, newPassword: e.target.value }))}
+                          placeholder="At least 8 characters"
+                          required
+                          minLength={8}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                        <Input
+                          id="confirmPassword"
+                          type="password"
+                          value={passwords.confirmPassword}
+                          onChange={(e) => setPasswords((p) => ({ ...p, confirmPassword: e.target.value }))}
+                          required
+                          minLength={8}
+                        />
+                      </div>
+                      <div>
+                        <Button type="submit" disabled={pwdSaving}>{pwdSaving ? "Updating..." : "Change Password"}</Button>
+                      </div>
+                    </form>
                   </CardContent>
                 </Card>
               </div>
