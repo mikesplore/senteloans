@@ -24,9 +24,18 @@ export function DashboardHeader() {
     setSession(getSession())
   }, [])
 
-  const handleLogout = () => {
-    clearSession()
-    router.push("/")
+  const handleLogout = async () => {
+    try {
+      // Clear any legacy local session (pre-migration)
+      clearSession()
+      // Invalidate Supabase auth cookies
+      await fetch("/api/logout", { method: "POST" })
+    } catch {
+      // ignore
+    } finally {
+      router.push("/login")
+      router.refresh()
+    }
   }
 
   return (

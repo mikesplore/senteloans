@@ -1,9 +1,8 @@
 "use client"
 
-import type React from "react"
-
-import { useState, useEffect } from "react"
+import React, { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import { updateInstitutionConfig } from "@/lib/session"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { getCurrentInstitutionClients, type Client } from "@/lib/mock-data"
+// Removed mock-data; use live API
 import { ArrowLeft, Save, CreditCard, Smartphone } from "lucide-react"
+import { upload } from "@vercel/blob/client"
 import Link from "next/link"
 import { getSession } from "@/lib/session"
 import { notFound } from "next/navigation"
@@ -26,10 +26,15 @@ interface UserEditPageProps {
 
 export default function UserEditPage({ params }: UserEditPageProps) {
   const router = useRouter()
-  const [user, setUser] = useState<Client | null>(null)
+  const [user, setUser] = useState<any | null>(null)
   const [session, setSession] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
+  // KYC docs state
+  const [docs, setDocs] = useState({ passportPhoto: "", nationalIdFront: "", nationalIdBack: "" })
+  const [docUploading, setDocUploading] = useState<{ [k: string]: boolean }>({})
 
   // Form state
   const [formData, setFormData] = useState({
@@ -59,43 +64,114 @@ export default function UserEditPage({ params }: UserEditPageProps) {
   useEffect(() => {
     const sessionData = getSession()
     setSession(sessionData)
-
-    if (sessionData) {
-      const clients = getCurrentInstitutionClients()
-      const foundUser = clients.find((c) => c.id === params.id)
-
-      if (!foundUser) {
-        notFound()
-        return
+    let cancelled = false
+    async function load() {
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/institution/clients/${params.id}`, { cache: "no-store" })
+        if (!res.ok) {
+          const { error } = await res.json()
+          throw new Error(error || "Failed to load client")
+        }
+        const { client } = (await res.json()) as any
+        if (cancelled) return
+        setUser(client)
+        setFormData({
+          fullName: client.full_name || "",
+          email: client.email || "",
+          phoneNumber: client.phone_number || "",
+          dateOfBirth: client.date_of_birth || "",
+          gender: client.gender || "",
+          maritalStatus: client.marital_status || "",
+          location: [client.village, client.district].filter(Boolean).join(", "),
+          occupation: client.occupation || "",
+          monthlyIncome: (client.monthly_income ?? "").toString(),
+          nextOfKin: client.next_of_kin_name || "",
+          nextOfKinPhone: client.next_of_kin_phone || "",
+          status: client.status || "",
+          kycStatus: client.kyc_status || "",
+          loanOfficer: client.loan_officer || "",
+          notes: client.notes || "",
+          mobileMoneyProvider: client.mobile_money_provider || "",
+          mobileMoneyNumber: client.mobile_money_number || "",
+          bankName: client.bank_name || "",
+          bankAccountNumber: client.bank_account_number || "",
+          bankAccountName: client.bank_account_name || "",
+          bankBranch: client.bank_branch || "",
+        })
+        setDocs({
+          passportPhoto: client.passport_photo || "",
+          nationalIdFront: client.national_id_front || "",
+          nationalIdBack: client.national_id_back || "",
+        })
+      } catch (e: any) {
+        if (!cancelled) setError(e?.message || "Failed to load client")
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-
-      setUser(foundUser)
-      setFormData({
-        fullName: foundUser.fullName || "",
-        email: foundUser.email || "",
-        phoneNumber: foundUser.phoneNumber || "",
-        dateOfBirth: foundUser.dateOfBirth || "",
-        gender: foundUser.gender || "",
-        maritalStatus: foundUser.maritalStatus || "",
-        location: foundUser.location || "",
-        occupation: foundUser.occupation || "",
-        monthlyIncome: foundUser.monthlyIncome || "",
-        nextOfKin: foundUser.nextOfKin || "",
-        nextOfKinPhone: foundUser.nextOfKinPhone || "",
-        status: foundUser.status || "",
-        kycStatus: foundUser.kycStatus || "",
-        loanOfficer: foundUser.loanOfficer || "",
-        notes: foundUser.notes || "",
-        mobileMoneyProvider: "",
-        mobileMoneyNumber: "",
-        bankName: "",
-        bankAccountNumber: "",
-        bankAccountName: "",
-        bankBranch: "",
-      })
     }
-    setLoading(false)
+    load()
+    return () => {
+      cancelled = true
+    }
   }, [params.id])
+
+  // Local fallback config if session is missing or stale
+  const [instConfig, setInstConfig] = useState<any | null>(null)
+  const [instType, setInstType] = useState<string | null>(null)
+  const hasShares = Boolean(
+    (session?.institution?.config?.modules?.shares ?? instConfig?.modules?.shares) &&
+      (["SACCO", "MFI"].includes((session?.institution?.type as string) || instType || ""))
+  )
+  const hasSavings = session?.institution?.config?.modules?.savings
+  const [shares, setShares] = useState<any[] | null>(null)
+  const configuredShareValue = (session?.institution?.config?.shareValue ?? instConfig?.shareValue) as number | undefined
+
+  useEffect(() => {
+    if (hasShares) {
+      async function loadShares() {
+        try {
+          const res = await fetch(`/api/institution/clients/${params.id}/shares`, { cache: "no-store" })
+          if (!res.ok) {
+            const { error } = await res.json()
+            throw new Error(error || "Failed to load shares")
+          }
+          const { shares } = (await res.json()) as any
+          setShares(shares)
+        } catch (e: any) {
+          setError(e?.message || "Failed to load shares")
+        }
+      }
+      loadShares()
+    }
+  }, [hasShares, params.id])
+
+  // If session config is missing, hydrate from API and cache locally (best-effort)
+  useEffect(() => {
+    async function hydrateConfig() {
+      if (!session?.institution?.config) {
+        try {
+          const res = await fetch(`/api/institution/settings`, { cache: "no-store" })
+          if (res.ok) {
+            const data = await res.json()
+            if (data?.config) {
+              setInstConfig(data.config)
+              setInstType(data.type)
+              // Attempt to cache in localStorage if a session exists
+              try {
+                updateInstitutionConfig(data.config)
+              } catch {}
+            }
+          }
+        } catch (_) {
+          // ignore
+        }
+      }
+    }
+    hydrateConfig()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.institution?.config])
 
   const getTerminology = () => {
     if (!session?.institution?.config) {
@@ -138,17 +214,138 @@ export default function UserEditPage({ params }: UserEditPageProps) {
     }))
   }
 
+  // Upload a single KYC document to Vercel Blob and let the server persist URL
+  const handleDocUpload = async (
+    docType: "passport_photo" | "national_id_front" | "national_id_back",
+    file: File
+  ) => {
+    try {
+      setDocUploading((p) => ({ ...p, [docType]: true }))
+      const name = `client-kyc/${params.id}/${docType}-${Date.now()}-${file.name}`
+      const res = await upload(name, file, {
+        handleUploadUrl: "/api/vercel_blob/upload",
+        access: "public",
+        contentType: file.type,
+      })
+      // Persist URL to Supabase via our API (works locally without Vercel callback)
+      await fetch(`/api/institution/clients/${params.id}/kyc`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ docType, url: res.url }),
+      })
+      setDocs((prev) => {
+        const next = { ...prev }
+        if (docType === "passport_photo") next.passportPhoto = res.url
+        if (docType === "national_id_front") next.nationalIdFront = res.url
+        if (docType === "national_id_back") next.nationalIdBack = res.url
+        return next
+      })
+      setSuccess("Document uploaded successfully")
+    } catch (e: any) {
+      setError(e?.message || "Failed to upload document")
+    } finally {
+      setDocUploading((p) => ({ ...p, [docType]: false }))
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError(null)
+    setSuccess(null)
+
+    // Client-side validation
+    const email = formData.email.trim()
+    const phone = formData.phoneNumber.trim()
+    if (!formData.fullName.trim()) {
+      setError("Full Name is required")
+      return
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("Enter a valid email address")
+      return
+    }
+    if (!phone) {
+      setError("Phone Number is required")
+      return
+    }
+    if (formData.monthlyIncome && Number.isNaN(Number(formData.monthlyIncome))) {
+      setError("Monthly Income must be a number")
+      return
+    }
+
     setSaving(true)
+    try {
+      const payload = {
+        fullName: formData.fullName,
+        email,
+        phoneNumber: phone,
+        dateOfBirth: formData.dateOfBirth,
+        gender: formData.gender,
+        maritalStatus: formData.maritalStatus,
+        location: formData.location,
+        occupation: formData.occupation,
+        monthlyIncome: formData.monthlyIncome ? Number(formData.monthlyIncome) : undefined,
+        nextOfKin: formData.nextOfKin,
+        nextOfKinRelationship: formData.nextOfKin ? formData.nextOfKinRelationship : undefined,
+        nextOfKinPhone: formData.nextOfKinPhone,
+        notes: formData.notes,
+        status: formData.status,
+        kycStatus: formData.kycStatus,
+        loanOfficer: formData.loanOfficer,
+        // Payout accounts
+        mobileMoneyProvider: formData.mobileMoneyProvider || undefined,
+        mobileMoneyNumber: formData.mobileMoneyNumber || undefined,
+        bankName: formData.bankName || undefined,
+        bankAccountNumber: formData.bankAccountNumber || undefined,
+        bankAccountName: formData.bankAccountName || undefined,
+        bankBranch: formData.bankBranch || undefined,
+      }
+      const res = await fetch(`/api/institution/clients/${params.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      if (!res.ok) {
+        const { error } = await res.json()
+        throw new Error(error || "Failed to update client")
+      }
+      setSuccess("Saved successfully")
+      router.push(`/users/${params.id}`)
+      router.refresh()
+    } catch (err: any) {
+      setError(err?.message || "Failed to update client")
+    } finally {
+      setSaving(false)
+    }
+  }
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+  const handleSharePurchase = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSuccess(null)
 
-    console.log("[v0] Updated user data:", formData)
+    const sharesToBuy = Number((e.target as any).sharesToBuy.value)
+    if (Number.isNaN(sharesToBuy) || sharesToBuy <= 0) {
+      setError("Please enter a valid number of shares to buy")
+      return
+    }
 
-    setSaving(false)
-    router.push(`/users/${params.id}`)
+    try {
+      const res = await fetch(`/api/institution/clients/${params.id}/shares`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ numberOfShares: sharesToBuy }),
+      })
+      if (!res.ok) {
+        const { error } = await res.json()
+        throw new Error(error || "Failed to purchase shares")
+      }
+      setSuccess("Shares purchased successfully")
+      router.push(`/users/${params.id}`)
+      router.refresh()
+    } catch (err: any) {
+      setError(err?.message || "Failed to purchase shares")
+    }
   }
 
   if (loading) {
@@ -168,7 +365,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
     )
   }
 
-  if (!user || !session) {
+  if (!user) {
     return notFound()
   }
 
@@ -194,7 +391,66 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                   Update {terminology.singular.toLowerCase()} information and settings.
                 </p>
               </div>
+
+              {/* Shares Management (for SACCO/MFI with shares enabled) */}
+              {hasShares && (
+                <Card id="shares">
+                  <CardHeader>
+                    <CardTitle>Shares Management</CardTitle>
+                    <CardDescription>
+                      Purchase and manage shares for this {terminology.singular.toLowerCase()}.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {!configuredShareValue && (
+                      <div className="bg-yellow-50 border border-yellow-200 p-2 rounded">
+                        <p className="text-sm text-yellow-600">
+                          Share value is not configured. Please configure it in the institution settings.
+                        </p>
+                      </div>
+                    )}
+                    {shares && (
+                      <div className="space-y-2">
+                        {(() => {
+                          const totalShares = Array.isArray(shares)
+                            ? shares.reduce((acc, r: any) => acc + (r.number_of_shares || 0), 0)
+                            : 0
+                          const lastShareValue = Array.isArray(shares) && shares[0]?.share_value
+                          const totalValue = Array.isArray(shares)
+                            ? shares.reduce((acc, r: any) => acc + (r.total_value || 0), 0)
+                            : 0
+                          return (
+                            <div className="text-sm text-muted-foreground">
+                              <div>Current total shares: <span className="font-medium">{totalShares}</span></div>
+                              <div>Value per share: <span className="font-medium">{lastShareValue ?? configuredShareValue ?? "-"}</span></div>
+                              <div>Total share value: <span className="font-medium">UGX {Number(totalValue || 0).toLocaleString("en-UG")}</span></div>
+                            </div>
+                          )
+                        })()}
+                        <div className="pt-2">
+                          <form onSubmit={handleSharePurchase} className="grid gap-4 md:grid-cols-3 items-end">
+                            <div className="space-y-2">
+                              <Label htmlFor="sharesToBuy">Shares to buy</Label>
+                              <Input id="sharesToBuy" type="number" min={1} required />
+                            </div>
+                            <div className="space-y-2">
+                              <Label>Value per share</Label>
+                              <Input value={configuredShareValue ?? "-"} readOnly />
+                            </div>
+                            <div>
+                              <Button type="submit" disabled={!configuredShareValue}>Purchase shares</Button>
+                            </div>
+                          </form>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
             </div>
+
+            {error && <div className="text-sm text-red-600 bg-red-50 border border-red-200 p-2 rounded">{error}</div>}
+            {success && <div className="text-sm text-green-700 bg-green-50 border border-green-200 p-2 rounded">{success}</div>}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Basic Information */}
@@ -276,6 +532,84 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                 </CardContent>
               </Card>
 
+              {/* KYC Documents */}
+              <Card id="kyc">
+                <CardHeader>
+                  <CardTitle>KYC Documents</CardTitle>
+                  <CardDescription>Upload identification documents. Files are stored in Vercel Blob.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Passport Photo */}
+                  <div className="space-y-2">
+                    <Label htmlFor="passportPhoto">Passport Photo</Label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        id="passportPhoto"
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0]
+                          if (f) await handleDocUpload("passport_photo", f)
+                        }}
+                        disabled={!!docUploading["passport_photo"]}
+                      />
+                      {docUploading["passport_photo"] && <span className="text-sm text-muted-foreground">Uploading...</span>}
+                      {docs.passportPhoto && (
+                        <a href={docs.passportPhoto} target="_blank" rel="noreferrer" className="text-sm underline">
+                          View current
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* National ID Front */}
+                  <div className="space-y-2">
+                    <Label htmlFor="nidFront">National ID (Front)</Label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        id="nidFront"
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0]
+                          if (f) await handleDocUpload("national_id_front", f)
+                        }}
+                        disabled={!!docUploading["national_id_front"]}
+                      />
+                      {docUploading["national_id_front"] && <span className="text-sm text-muted-foreground">Uploading...</span>}
+                      {docs.nationalIdFront && (
+                        <a href={docs.nationalIdFront} target="_blank" rel="noreferrer" className="text-sm underline">
+                          View current
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* National ID Back */}
+                  <div className="space-y-2">
+                    <Label htmlFor="nidBack">National ID (Back)</Label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        id="nidBack"
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0]
+                          if (f) await handleDocUpload("national_id_back", f)
+                        }}
+                        disabled={!!docUploading["national_id_back"]}
+                      />
+                      {docUploading["national_id_back"] && <span className="text-sm text-muted-foreground">Uploading...</span>}
+                      {docs.nationalIdBack && (
+                        <a href={docs.nationalIdBack} target="_blank" rel="noreferrer" className="text-sm underline">
+                          View current
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Location & Occupation */}
               <Card>
                 <CardHeader>
@@ -313,7 +647,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
               </Card>
 
               {/* Emergency Contact */}
-              <Card>
+              <Card id="nok">
                 <CardHeader>
                   <CardTitle>Emergency Contact</CardTitle>
                   <CardDescription>Next of kin information.</CardDescription>
@@ -341,7 +675,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
               </Card>
 
               {/* Linked Payout Accounts */}
-              <Card>
+              <Card id="payout">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <CreditCard className="h-5 w-5" />
@@ -453,8 +787,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                   <CardTitle>Status & Management</CardTitle>
                   <CardDescription>Account status and administrative information.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-4 md:grid-cols-2">
+                <CardContent className="space-y-4" id="notes">
                     <div className="space-y-2">
                       <Label htmlFor="status">Status</Label>
                       <Select value={formData.status} onValueChange={(value) => handleInputChange("status", value)}>
@@ -492,7 +825,6 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                         onChange={(e) => handleInputChange("loanOfficer", e.target.value)}
                       />
                     </div>
-                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="notes">Notes</Label>
                     <Textarea

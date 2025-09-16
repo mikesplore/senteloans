@@ -3,6 +3,16 @@ import { NextResponse, type NextRequest } from "next/server"
 // Paths to protect
 const ADMIN_PREFIX = "/admin"
 const ADMIN_LOGIN = "/admin-login"
+const INSTITUTION_LOGIN = "/login"
+const INSTITUTION_PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/settings",
+  "/users",
+  "/loans",
+  "/transactions",
+  "/savings",
+  "/reports",
+]
 
 function isAdminRoute(pathname: string) {
   if (!pathname.startsWith(ADMIN_PREFIX)) return false
@@ -11,13 +21,17 @@ function isAdminRoute(pathname: string) {
   return true
 }
 
+function isInstitutionProtectedRoute(pathname: string) {
+  if (pathname === INSTITUTION_LOGIN || pathname.startsWith(`${INSTITUTION_LOGIN}/`)) return false
+  return INSTITUTION_PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+}
+
 export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl
 
-  // Only run protection on admin routes
-  if (!isAdminRoute(pathname)) {
-    return NextResponse.next()
-  }
+  const isAdmin = isAdminRoute(pathname)
+  const isInstitution = isInstitutionProtectedRoute(pathname)
+  if (!isAdmin && !isInstitution) return NextResponse.next()
 
   // Very permissive check: if any known Supabase auth cookie exists, allow the request.
   // This avoids false negatives caused by edge runtime/network hiccups.
@@ -32,7 +46,7 @@ export function middleware(req: NextRequest) {
 
   if (!hasSbCookie) {
     const url = req.nextUrl.clone()
-    url.pathname = ADMIN_LOGIN
+    url.pathname = isAdmin ? ADMIN_LOGIN : INSTITUTION_LOGIN
     url.search = `?redirect=${encodeURIComponent(`${pathname}${search || ""}`)}`
     return NextResponse.redirect(url)
   }
@@ -46,5 +60,14 @@ export const config = {
     // Let the login page bypass (explicitly handled in isAdminRoute)
     // We still include /admin-login in matcher so the middleware file is evaluated early for these paths
     "/admin-login",
+    // Institution protected sections
+    "/login",
+    "/dashboard",
+    "/settings",
+    "/users/:path*",
+    "/loans/:path*",
+    "/transactions/:path*",
+    "/savings/:path*",
+    "/reports/:path*",
   ],
 }

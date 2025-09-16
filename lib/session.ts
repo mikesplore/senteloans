@@ -31,6 +31,12 @@ export const clearSession = () => {
   }
 }
 
+export const setSession = (session: SessionData) => {
+  if (typeof window !== "undefined") {
+    localStorage.setItem("senteloans_session", JSON.stringify(session))
+  }
+}
+
 export const updateInstitutionConfig = (config: any) => {
   const session = getSession()
   if (session && session.institution) {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { User, Phone, MapPin, Briefcase, Users, FileText, Upload, DollarSign } from "lucide-react"
+import { User, Phone, MapPin, Briefcase, Users } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { getSession } from "@/lib/session"
 
@@ -41,22 +41,118 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
     nextOfKinName: "",
     nextOfKinRelationship: "",
     nextOfKinPhone: "",
-    passportPhoto: null as File | null,
-    nationalIdFront: null as File | null,
-    nationalIdBack: null as File | null,
-    numberOfShares: "",
-    shareValue: "50000", // Default share value from settings
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    // Here you would typically send the data to your backend
-    console.log("New member registration:", formData)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-    if (onClose) {
-      onClose()
-    } else {
-      router.push("/users")
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    // Debug: trace submit start
+    // eslint-disable-next-line no-console
+    console.log("[member-registration] submit clicked", { formData })
+
+    // Client-side validation per onboarding rules
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    const requiredText = (v: string) => v && v.trim().length >= 2
+    if (!requiredText(formData.fullName)) {
+      setError("Full Name is required");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return
+    }
+    if (!formData.nationalId || formData.nationalId.trim().length < 10) {
+      setError("Enter a valid National ID");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return
+    }
+    if (!formData.dateOfBirth) {
+      setError("Date of Birth is required");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return
+    }
+    // Age check: >= 18
+    try {
+      const dob = new Date(formData.dateOfBirth)
+      const now = new Date()
+      const age = now.getFullYear() - dob.getFullYear() - (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate()) ? 1 : 0)
+      if (age < 18) {
+        setError("Member must be at least 18 years old");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return
+      }
+    } catch {
+      setError("Enter a valid Date of Birth");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return
+    }
+    if (!formData.gender) {
+      setError("Gender is required");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return
+    }
+    if (!formData.memberType) {
+      setError("Member Type is required");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return
+    }
+    if (!formData.phoneNumber) {
+      setError("Phone Number is required");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return
+    }
+    if (formData.email && !emailRe.test(formData.email)) {
+      setError("Enter a valid email address");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return
+    }
+
+    // Normalize phone to +256 format if starting with 0
+    let phone = formData.phoneNumber.trim()
+    if (phone.startsWith("0")) phone = "+256" + phone.slice(1)
+
+    setSubmitting(true)
+    try {
+      const payload: any = {
+        fullName: formData.fullName.trim(),
+        phoneNumber: phone,
+        nationalId: formData.nationalId.trim(),
+        dateOfBirth: formData.dateOfBirth,
+        gender: formData.gender,
+        clientType: formData.memberType,
+      }
+      if (formData.email) payload.email = formData.email.trim()
+      if (formData.maritalStatus) payload.maritalStatus = formData.maritalStatus
+      if (formData.district) payload.district = formData.district
+      if (formData.village) payload.village = formData.village
+      if (formData.occupation) payload.occupation = formData.occupation
+      if (formData.monthlyIncome) payload.monthlyIncome = Number(formData.monthlyIncome)
+      if (formData.loanOfficer) payload.loanOfficer = formData.loanOfficer
+
+      // Debug: request payload
+      // eslint-disable-next-line no-console
+      console.log("[member-registration] POST /api/institution/clients", payload)
+      const res = await fetch("/api/institution/clients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json()
+      // Debug: response
+      // eslint-disable-next-line no-console
+      console.log("[member-registration] response", { status: res.status, data })
+      if (!res.ok) throw new Error(data.error || "Failed to create member")
+
+      // Redirect to profile so the onboarding checklist can be completed
+      router.push(`/users/${data.id}`)
+      router.refresh()
+    } catch (err: any) {
+      setError(err?.message || "Failed to create member")
+      // eslint-disable-next-line no-console
+      console.error("[member-registration] submit error", err)
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -64,9 +160,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
-  const handleFileChange = (field: string, file: File | null) => {
-    setFormData((prev) => ({ ...prev, [field]: file }))
-  }
+  const handleFileChange = (_field: string, _file: File | null) => {}
 
   const handleCancel = () => {
     if (onClose) {
@@ -78,8 +172,6 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
 
   const clientTerminology = session?.institution?.config?.clientTerminology || "Member"
   const isMoneyLender = session?.institution?.type === "MONEY_LENDER"
-  const isSacco = session?.institution?.type === "SACCO"
-  const sharesEnabled = session?.institution?.config?.modules?.shares
 
   return (
     <div className="max-w-4xl mx-auto p-6 bg-white">
@@ -88,7 +180,8 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
         <p className="text-gray-600">Fill in the details for the new {clientTerminology.toLowerCase()} registration.</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-8">
+      <form noValidate onSubmit={handleSubmit} className="space-y-8">
+        {error && <div className="text-sm text-red-600 bg-red-50 border border-red-200 p-2 rounded">{error}</div>}
         {/* Personal Information */}
         <div className="space-y-6">
           <div className="border-b border-gray-200 pb-4">
@@ -103,7 +196,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label htmlFor="fullName" className="text-sm font-medium text-gray-700">
-                Full Name *
+                Full Name
               </Label>
               <Input
                 id="fullName"
@@ -161,13 +254,8 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="maritalStatus" className="text-sm font-medium text-gray-700">
-                Marital Status *
-              </Label>
-              <Select
-                value={formData.maritalStatus}
-                onValueChange={(value) => handleInputChange("maritalStatus", value)}
-              >
+              <Label htmlFor="maritalStatus" className="text-sm font-medium text-gray-700">Marital Status</Label>
+              <Select value={formData.maritalStatus} onValueChange={(value) => handleInputChange("maritalStatus", value)}>
                 <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary">
                   <SelectValue placeholder="Select marital status" />
                 </SelectTrigger>
@@ -209,7 +297,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label htmlFor="phoneNumber" className="text-sm font-medium text-gray-700">
-                Phone Number *
+                Phone Number
               </Label>
               <Input
                 id="phoneNumber"
@@ -265,16 +353,13 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="village" className="text-sm font-medium text-gray-700">
-                Village/Area *
-              </Label>
+              <Label htmlFor="village" className="text-sm font-medium text-gray-700">Village/Area</Label>
               <Input
                 id="village"
                 value={formData.village}
                 onChange={(e) => handleInputChange("village", e.target.value)}
                 placeholder="e.g., Nsambya Village"
                 className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
-                required
               />
             </div>
           </div>
@@ -291,9 +376,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="occupation" className="text-sm font-medium text-gray-700">
-                Occupation *
-              </Label>
+              <Label htmlFor="occupation" className="text-sm font-medium text-gray-700">Occupation</Label>
               <Select value={formData.occupation} onValueChange={(value) => handleInputChange("occupation", value)}>
                 <SelectTrigger className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary">
                   <SelectValue placeholder="Select occupation" />
@@ -325,7 +408,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
           </div>
         </div>
 
-        {/* Next of Kin Information */}
+        {/* Next of Kin Information (optional on create) */}
         <div className="space-y-6">
           <div className="border-b border-gray-200 pb-4">
             <h2 className="text-lg font-medium text-gray-900 flex items-center">
@@ -337,7 +420,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
               <Label htmlFor="nextOfKinName" className="text-sm font-medium text-gray-700">
-                Full Name *
+                Full Name
               </Label>
               <Input
                 id="nextOfKinName"
@@ -345,12 +428,11 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
                 onChange={(e) => handleInputChange("nextOfKinName", e.target.value)}
                 placeholder="e.g., Mary Nakamya"
                 className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
-                required
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="nextOfKinRelationship" className="text-sm font-medium text-gray-700">
-                Relationship *
+                Relationship
               </Label>
               <Select
                 value={formData.nextOfKinRelationship}
@@ -376,7 +458,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
             </div>
             <div className="space-y-2">
               <Label htmlFor="nextOfKinPhone" className="text-sm font-medium text-gray-700">
-                Phone Number *
+                Phone Number
               </Label>
               <Input
                 id="nextOfKinPhone"
@@ -384,88 +466,12 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
                 onChange={(e) => handleInputChange("nextOfKinPhone", e.target.value)}
                 placeholder="e.g., +256701234567"
                 className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
-                required
               />
             </div>
           </div>
         </div>
 
-        {/* Documents */}
-        <div className="space-y-6">
-          <div className="border-b border-gray-200 pb-4">
-            <h2 className="text-lg font-medium text-gray-900 flex items-center">
-              <FileText className="h-5 w-5 mr-2 text-primary" />
-              Documents
-            </h2>
-            <p className="text-sm text-gray-600 mt-1">Upload required identification documents</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="passportPhoto" className="text-sm font-medium text-gray-700">
-                Passport Size Photo *
-              </Label>
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
-                <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                <Input
-                  id="passportPhoto"
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleFileChange("passportPhoto", e.target.files?.[0] || null)}
-                  className="hidden"
-                  required
-                />
-                <Label htmlFor="passportPhoto" className="cursor-pointer text-sm text-gray-600 hover:text-gray-800">
-                  Click to upload photo
-                </Label>
-                {formData.passportPhoto && <p className="text-xs text-green-600 mt-1">{formData.passportPhoto.name}</p>}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="nationalIdFront" className="text-sm font-medium text-gray-700">
-                National ID (Front) *
-              </Label>
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
-                <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                <Input
-                  id="nationalIdFront"
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleFileChange("nationalIdFront", e.target.files?.[0] || null)}
-                  className="hidden"
-                  required
-                />
-                <Label htmlFor="nationalIdFront" className="cursor-pointer text-sm text-gray-600 hover:text-gray-800">
-                  Click to upload front
-                </Label>
-                {formData.nationalIdFront && (
-                  <p className="text-xs text-green-600 mt-1">{formData.nationalIdFront.name}</p>
-                )}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="nationalIdBack" className="text-sm font-medium text-gray-700">
-                National ID (Back) *
-              </Label>
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
-                <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                <Input
-                  id="nationalIdBack"
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleFileChange("nationalIdBack", e.target.files?.[0] || null)}
-                  className="hidden"
-                  required
-                />
-                <Label htmlFor="nationalIdBack" className="cursor-pointer text-sm text-gray-600 hover:text-gray-800">
-                  Click to upload back
-                </Label>
-                {formData.nationalIdBack && (
-                  <p className="text-xs text-green-600 mt-1">{formData.nationalIdBack.name}</p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Documents omitted at create-time; complete via onboarding checklist */}
 
         {/* Assignment - Only show for Money Lenders */}
         {isMoneyLender && (
@@ -495,57 +501,7 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
           </div>
         )}
 
-        {/* Share Information - Only show for SACCOs with shares enabled */}
-        {sharesEnabled && (
-          <div className="space-y-6">
-            <div className="border-b border-gray-200 pb-4">
-              <h2 className="text-lg font-medium text-gray-900 flex items-center">
-                <DollarSign className="h-5 w-5 mr-2 text-primary" />
-                Share Information
-              </h2>
-              <p className="text-sm text-gray-600 mt-1">Initial share purchase for membership</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="numberOfShares" className="text-sm font-medium text-gray-700">
-                  Number of Shares *
-                </Label>
-                <Input
-                  id="numberOfShares"
-                  type="number"
-                  min="10"
-                  value={formData.numberOfShares}
-                  onChange={(e) => handleInputChange("numberOfShares", e.target.value)}
-                  placeholder="Minimum 10 shares"
-                  className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
-                  required
-                />
-                <p className="text-xs text-gray-500">Minimum 10 shares required</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="shareValue" className="text-sm font-medium text-gray-700">
-                  Value per Share (UGX)
-                </Label>
-                <Input
-                  id="shareValue"
-                  type="number"
-                  value={formData.shareValue}
-                  onChange={(e) => handleInputChange("shareValue", e.target.value)}
-                  className="border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
-                  readOnly
-                />
-                <p className="text-xs text-gray-500">Fixed by {isSacco ? "SACCO" : "institution"} policy</p>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Total Share Value</Label>
-                <div className="border border-gray-300 rounded-md px-3 py-2 bg-gray-50 text-gray-700">
-                  UGX {(Number(formData.numberOfShares) * Number(formData.shareValue) || 0).toLocaleString()}
-                </div>
-                <p className="text-xs text-gray-500">Calculated automatically</p>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Shares omitted at create-time; can be added later if enabled */}
 
         {/* Form Actions */}
         <div className="flex justify-end space-x-4 pt-6 border-t border-gray-200">
@@ -557,8 +513,8 @@ export function MemberRegistrationForm({ onClose }: MemberRegistrationFormProps)
           >
             Cancel
           </Button>
-          <Button type="submit" className="px-6 py-2 bg-primary text-white hover:bg-primary/90">
-            Register {clientTerminology}
+          <Button type="submit" className="px-6 py-2 bg-primary text-white hover:bg-primary/90" disabled={submitting}>
+            {submitting ? "Registering..." : `Register ${clientTerminology}`}
           </Button>
         </div>
       </form>

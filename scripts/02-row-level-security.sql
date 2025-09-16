@@ -14,6 +14,32 @@ ALTER TABLE senteloans_loan_repayments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_loan_guarantors ENABLE ROW LEVEL SECURITY;
 
+-- =============================
+-- Auth-driven helpers (preferred in production)
+-- =============================
+CREATE SCHEMA IF NOT EXISTS app;
+
+-- Map auth.uid() -> institution_id
+CREATE OR REPLACE FUNCTION app.current_institution_id()
+RETURNS UUID AS $$
+  SELECT u.institution_id
+  FROM senteloans_users u
+  WHERE u.supabase_user_id = auth.uid()
+  LIMIT 1
+$$ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public;
+
+-- Map auth.uid() -> users_role
+CREATE OR REPLACE FUNCTION app.current_role()
+RETURNS TEXT AS $$
+  SELECT u.role::text
+  FROM senteloans_users u
+  WHERE u.supabase_user_id = auth.uid()
+  LIMIT 1
+$$ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public;
+
+-- Helpful index for the helpers above
+CREATE INDEX IF NOT EXISTS idx_users_supabase_user_id ON senteloans_users(supabase_user_id);
+
 -- Create function to get current user's institution ID
 CREATE OR REPLACE FUNCTION get_current_institution_id()
 RETURNS UUID AS $$
@@ -86,29 +112,67 @@ CREATE POLICY users_self_update_policy ON senteloans_users
     );
 
 -- CLIENTS TABLE POLICIES
--- Users can only access clients from their own institution
+-- Explicit per-action policies with WITH CHECK to prevent tenant flips
+-- Prefer auth-based helpers; fallback to session helper for tests
 DROP POLICY IF EXISTS clients_access_policy ON senteloans_clients;
-CREATE POLICY clients_access_policy ON senteloans_clients
-    FOR ALL
+
+DROP POLICY IF EXISTS clients_select_same_institution ON senteloans_clients;
+CREATE POLICY clients_select_same_institution ON senteloans_clients
+    FOR SELECT
     USING (
-        is_system_admin() OR 
-        institution_id = get_current_institution_id()
+        coalesce(app.current_role(), '') = 'system_admin'
+        OR institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
+    );
+
+DROP POLICY IF EXISTS clients_insert_same_institution ON senteloans_clients;
+CREATE POLICY clients_insert_same_institution ON senteloans_clients
+    FOR INSERT
+    WITH CHECK (
+        coalesce(app.current_role(), '') = 'system_admin'
+        OR institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
+    );
+
+DROP POLICY IF EXISTS clients_update_same_institution ON senteloans_clients;
+CREATE POLICY clients_update_same_institution ON senteloans_clients
+    FOR UPDATE
+    USING (
+        coalesce(app.current_role(), '') = 'system_admin'
+        OR institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
+    )
+    WITH CHECK (
+        coalesce(app.current_role(), '') = 'system_admin'
+        OR institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
+    );
+
+DROP POLICY IF EXISTS clients_delete_same_institution ON senteloans_clients;
+CREATE POLICY clients_delete_same_institution ON senteloans_clients
+    FOR DELETE
+    USING (
+        coalesce(app.current_role(), '') = 'system_admin'
+        OR institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
     );
 
 -- CLIENT SHARES TABLE POLICIES
 -- Access through client relationship (inherits institution isolation)
 DROP POLICY IF EXISTS client_shares_access_policy ON senteloans_client_shares;
 CREATE POLICY client_shares_access_policy ON senteloans_client_shares
-    FOR ALL
-    USING (
-        is_system_admin() OR 
-        EXISTS (
-            SELECT 1 FROM senteloans_clients c 
-            WHERE c.id = client_id 
-            AND c.institution_id = get_current_institution_id()
-        )
-    );
-
+  FOR ALL
+  USING (
+    is_system_admin() OR EXISTS (
+      SELECT 1
+      FROM senteloans_clients c
+      WHERE c.id = client_id
+        AND c.institution_id = COALESCE(app.current_institution_id(), get_current_institution_id())
+    )
+  )
+  WITH CHECK (
+    is_system_admin() OR EXISTS (
+      SELECT 1
+      FROM senteloans_clients c
+      WHERE c.id = client_id
+        AND c.institution_id = COALESCE(app.current_institution_id(), get_current_institution_id())
+    )
+  );
 -- LOAN PRODUCTS TABLE POLICIES
 -- Users can only access loan products from their own institution
 DROP POLICY IF EXISTS loan_products_access_policy ON senteloans_loan_products;

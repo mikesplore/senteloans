@@ -1,3 +1,21 @@
+### Phase 0.1 — Session Bootstrap & Settings Normalization
+- [x] Add `setSession()` helper in `lib/session.ts` to persist session to localStorage
+- [x] Create `GET /api/institution/settings` to normalize institution settings (modules, shareValue, min/max)
+- [x] Add `SessionBootstrap` component in `app/layout.tsx` to hydrate `institution.config` at app start
+- [x] Fallback hydration in `/users/[id]/edit` when local session is missing
+
+Acceptance Criteria:
+- Institution config (modules, shares) is available to pages even when localStorage is initially empty.
+
+### Phase 5.1 — Shares Management (SACCO/MFI)
+- [x] API: `GET/POST /api/institution/clients/[id]/shares` with server-side validation and institution settings
+- [x] UI: `/users/[id]/edit#shares` to purchase and view shares (guarded by settings.share_value)
+- [x] Profile: `/users/[id]` shows Share Information and totals (moved before Linked Payout Accounts)
+- [x] RLS: Update `senteloans_client_shares` policy with `USING` and `WITH CHECK` using auth helpers
+- [ ] Checklist: Add "Record initial member shares" item (conditional on modules.shares)
+
+Acceptance Criteria:
+- Shares can be purchased and are visible on the profile; RLS enforces institution isolation.
 # System Admin Portal Migration Checklist
 
 ## Authentication & Access
@@ -18,8 +36,91 @@
 - [x] Add DROP POLICY IF EXISTS for idempotent runs
 - [x] Add loan guarantors RLS policy
 - [x] Avoid recursion in `users_access_policy`; allow self-access via `auth.uid()`
-- [ ] Review/tune policies to cover writes needed by admin flows
+- [x] Review/tune policies to cover writes needed by admin flows (client shares INSERT/SELECT/UPDATE/DELETE)
 
 ## Cleanup
 - [ ] Remove remaining mock imports and placeholders under admin portal
 - [ ] Align UI enums with DB enums (Institution type, status)
+
+---
+
+## Institution Portal Migration Workplan (SACCOs, MFIs, Money Lenders)
+
+Goal: Replace static mock data with live Supabase data for the institution dashboard, starting from authentication and progressively enabling key features. All new forms must include client-side validation (required fields, email format, sensible constraints), and operations must be RLS-compliant.
+
+### Phase 0 — Groundwork
+- [x] Inventory current institution routes and components (e.g., `/login`, `/dashboard`, `/settings`, `/users`, `/users/[id]`)
+- [x] Confirm DB seed coverage for demo flows (institutions, users/clients)
+- [x] Verify env vars and SSR client usage on institution routes
+
+Acceptance Criteria:
+- Routes and data dependencies are listed; gaps identified.
+
+### Phase 1 — Auth for Institution Admins
+- [x] Implement Supabase auth for institution admins at `/login`
+- [x] Protect institution routes via middleware/layout guard (non-admin redirect to `/login`)
+- [x] Add logout for institution portal
+
+Acceptance Criteria:
+- Authenticated institution admins can reach `/dashboard`, unauthenticated are redirected to `/login`.
+
+### Phase 2 — Settings: Institution Profile and Password
+- [ ] `/settings` loads institution profile from DB (name, phone, email optional)
+- [ ] Edit and save institution name, phone (RLS-safe API)
+- [ ] Institution admin can reset their own password
+- [ ] Client-side validation: required and email/phone formats
+
+Acceptance Criteria:
+- Profile updates persist and are visible after reload; password reset works (sign-in with new password).
+
+### Phase 3 — Users Index (Members/Borrowers)
+- [ ] `/users` reads paginated list from DB with basic filters (status, search by name/number)
+- [x] Columns match DB schema; no mock imports
+
+Follow-ups:
+- [ ] Add server-side pagination to `/api/institution/clients` and wire UI controls
+- [ ] Add visible Status and KYC filter controls in the UI (backend filters are in place)
+
+Acceptance Criteria:
+- Pagination and filters operate on live data with no mock usage.
+
+### Phase 4 — Users Detail/Edit
+- [x] `/users/[id]` reads live client record (core fields)
+- [x] Edit core fields (e.g., phone, email, address) via API with validation
+
+Enhancements:
+- [x] Show KYC document previews (passport photo, NIN front/back)
+- [x] Show Linked Payout Accounts (Mobile Money / Bank)
+- [x] Show Next of Kin details
+- [x] Add Onboarding Checklist (KYC, Payout, Notes/NOK)
+
+Acceptance Criteria:
+- Changes persist in DB and respect RLS.
+
+### Phase 5 — Users Create/Delete
+- [x] Create new member/borrower with validation and sensible defaults
+- [ ] Delete user (with safety confirmations and dependency checks)
+
+Acceptance Criteria:
+- New records appear in lists; deletions are reflected and safe.
+
+### Phase 6 — Cleanup & Consistency
+- [ ] Remove remaining mock data uses from institution portal
+- [ ] Align UI enums with DB enums across institution UI (e.g., `status_type`, client types)
+
+Acceptance Criteria:
+- No mock imports remain; all selects use DB-aligned enums.
+
+### Phase 7 — RLS Review
+- [ ] Review/tune RLS policies to ensure institution admins can only access their tenant
+- [ ] Add missing policies for new write paths (create/update/delete)
+
+Acceptance Criteria:
+- All CRUD operations succeed for valid tenants and are blocked across tenants.
+
+### Phase 8 — QA & Observability
+- [ ] Add a QA checklist for institution flows (auth, settings, users CRUD)
+- [ ] Add basic error boundaries/toasts; add Sentry placeholder hooks
+
+Acceptance Criteria:
+- Manual QA passes; meaningful error feedback is shown; hooks are in place for telemetry.

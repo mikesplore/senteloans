@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { getCurrentInstitutionClients } from "@/lib/mock-data"
 import { getSession } from "@/lib/session"
 import {
   ArrowLeft,
@@ -21,6 +20,8 @@ import {
   Users,
   FileText,
   TrendingUp,
+  CheckCircle2,
+  Circle,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -31,16 +32,114 @@ export default function UserProfilePage() {
   const [user, setUser] = useState<any>(null)
   const [session, setSession] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const sessionData = getSession()
-    if (sessionData) {
-      setSession(sessionData)
-      const clients = getCurrentInstitutionClients()
-      const foundUser = clients.find((c) => c.id === userId)
-      setUser(foundUser)
+    setSession(sessionData)
+    let cancelled = false
+    async function load() {
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/institution/clients/${userId}`, { cache: "no-store" })
+        if (!res.ok) {
+          const { error } = await res.json()
+          throw new Error(error || "Failed to load client")
+        }
+        const { client } = (await res.json()) as {
+          client: {
+            id: string
+            client_number: string
+            full_name: string
+            date_of_birth: string
+            gender: string
+            marital_status: string
+            client_type: string
+            phone_number: string
+            email: string | null
+            national_id: string | null
+            district: string | null
+            village: string | null
+            occupation: string | null
+            monthly_income: number | null
+            loan_officer: string | null
+            next_of_kin_name: string | null
+            next_of_kin_relationship: string | null
+            next_of_kin_phone: string | null
+            passport_photo: string | null
+            national_id_front: string | null
+            national_id_back: string | null
+            kyc_status: string
+            status: string
+            join_date: string
+            number_of_shares: number | null
+            share_value: number | null
+            total_share_value: number | null
+            // payout fields on clients table
+            mobile_money_provider?: string | null
+            mobile_money_number?: string | null
+            bank_name?: string | null
+            bank_account_number?: string | null
+            bank_account_name?: string | null
+            bank_branch?: string | null
+          }
+        }
+        if (cancelled) return
+        // Map API client to UI schema without changing UI
+        const mapped = {
+          id: client.id,
+          clientNumber: client.client_number,
+          fullName: client.full_name,
+          dateOfBirth: client.date_of_birth,
+          gender: client.gender,
+          maritalStatus: client.marital_status,
+          clientType: client.client_type,
+          phoneNumber: client.phone_number,
+          email: client.email || "",
+          nationalId: client.national_id || "",
+          district: client.district || "",
+          village: client.village || "",
+          occupation: client.occupation || "",
+          monthlyIncome: client.monthly_income || 0,
+          loanOfficer: client.loan_officer || "",
+          notes: (client as any).notes || "",
+          nextOfKinName: client.next_of_kin_name || "",
+          nextOfKinRelationship: client.next_of_kin_relationship || "",
+          nextOfKinPhone: client.next_of_kin_phone || "",
+          passportPhoto: client.passport_photo || "",
+          nationalIdFront: client.national_id_front || "",
+          nationalIdBack: client.national_id_back || "",
+          kycStatus: client.kyc_status,
+          status: client.status,
+          joinDate: client.join_date,
+          numberOfShares: client.number_of_shares || 0,
+          shareValue: client.share_value || 0,
+          totalShareValue: client.total_share_value || 0,
+          // payout fields
+          mobileMoneyProvider: client.mobile_money_provider || "",
+          mobileMoneyNumber: client.mobile_money_number || "",
+          bankName: client.bank_name || "",
+          bankAccountNumber: client.bank_account_number || "",
+          bankAccountName: client.bank_account_name || "",
+          bankBranch: client.bank_branch || "",
+          // Mock-only fields retained as fallbacks for UI:
+          carLogbook: null,
+          landTitle: null,
+          bankStatement: null,
+          employmentLetter: null,
+        }
+        setUser(mapped)
+      } catch (e: any) {
+        if (!cancelled) setError(e?.message || "Failed to load client")
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
-    setLoading(false)
+    load()
+    return () => {
+      cancelled = true
+    }
   }, [userId])
 
   if (loading) {
@@ -68,6 +167,7 @@ export default function UserProfilePage() {
           <DashboardHeader />
           <main className="flex-1 overflow-y-auto p-6">
             <div className="text-center">
+              {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
               <h1 className="text-2xl font-bold">{clientTerm} Not Found</h1>
               <p className="text-muted-foreground">The requested {clientTerm.toLowerCase()} could not be found.</p>
               <Link href="/users">
@@ -97,7 +197,8 @@ export default function UserProfilePage() {
   }
 
   const clientTerm = session?.institution?.config?.clientTerminology || "User"
-  const hasShares = session?.institution?.config?.modules?.shares
+  const hasSharesFeature = session?.institution?.config?.modules?.shares
+  const showShares = Boolean(hasSharesFeature || (user?.numberOfShares && user.numberOfShares > 0))
   const hasSavings = session?.institution?.config?.modules?.savings
 
   return (
@@ -109,46 +210,114 @@ export default function UserProfilePage() {
 
         <main className="flex-1 overflow-y-auto p-6">
           <div className="max-w-6xl mx-auto space-y-6">
-            {/* Header */}
-            <div className="flex items-center space-x-4">
-              <Link href="/users">
-                <Button variant="ghost" size="icon">
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
-              </Link>
-              <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <User className="h-5 w-5" />
-                    <h1 className="text-3xl font-bold">{user.fullName}</h1>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Link href={`/users/${user.id}/loans`}>
-                      <Button variant="outline" size="sm">
-                        <CreditCard className="h-4 w-4 mr-2" />
-                        View Loans
-                      </Button>
-                    </Link>
-                    {hasSavings && (
-                      <Link href={`/users/${user.id}/savings`}>
-                        <Button variant="outline" size="sm">
-                          <PiggyBank className="h-4 w-4 mr-2" />
-                          View Savings
-                        </Button>
-                      </Link>
-                    )}
-                    <Link href={`/users/${user.id}/edit`}>
-                      <Button variant="outline" size="sm">
-                        <Edit className="h-4 w-4 mr-2" />
-                        Edit Profile
-                      </Button>
-                    </Link>
+            {/* Top: Header only */}
+            <div className="grid gap-6 md:grid-cols-3 items-start">
+              {/* Header (spans two columns) */}
+              <div className="md:col-span-2">
+                <div className="flex items-center space-x-4">
+                  <Link href="/users">
+                    <Button variant="ghost" size="icon">
+                      <ArrowLeft className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <User className="h-5 w-5" />
+                        <h1 className="text-3xl font-bold">{user.fullName}</h1>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Link href={`/users/${user.id}/loans`}>
+                          <Button variant="outline" size="sm">
+                            <CreditCard className="h-4 w-4 mr-2" />
+                            View Loans
+                          </Button>
+                        </Link>
+                        {hasSavings && (
+                          <Link href={`/users/${user.id}/savings`}>
+                            <Button variant="outline" size="sm">
+                              <PiggyBank className="h-4 w-4 mr-2" />
+                              View Savings
+                            </Button>
+                          </Link>
+                        )}
+                        <Link href={`/users/${user.id}/edit`}>
+                          <Button variant="outline" size="sm">
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit Profile
+                          </Button>
+                        </Link>
+                      </div>
+                    </div>
+                    <p className="text-muted-foreground text-pretty">
+                      {clientTerm} ID: {user.clientNumber} • Joined {formatDate(user.joinDate)}
+                    </p>
                   </div>
                 </div>
-                <p className="text-muted-foreground text-pretty">
-                  {clientTerm} ID: {user.clientNumber} • Joined {formatDate(user.joinDate)}
-                </p>
               </div>
+            </div>
+
+            {/* Onboarding Checklist */}
+            <div className="space-y-4">
+              <div className="border-b pb-4">
+                <h2 className="text-xl font-semibold">Onboarding Checklist</h2>
+              </div>
+
+              {(() => {
+                const kycComplete = Boolean(user.passportPhoto && user.nationalIdFront && user.nationalIdBack)
+                const payoutComplete = Boolean(
+                  (user.mobileMoneyProvider && user.mobileMoneyNumber) ||
+                    (user.bankName && user.bankAccountNumber && user.bankAccountName && user.bankBranch)
+                )
+                const notesNokComplete = Boolean(user.notes && user.nextOfKinName && user.nextOfKinPhone)
+                const items = [
+                  {
+                    key: "kyc",
+                    label: "Upload KYC documents (Passport photo, National ID front & back)",
+                    done: kycComplete,
+                    href: `/users/${user.id}/edit#kyc`,
+                  },
+                  {
+                    key: "payout",
+                    label: "Add payout account (Mobile Money or Bank Account)",
+                    done: payoutComplete,
+                    href: `/users/${user.id}/edit#payout`,
+                  },
+                  {
+                    key: "notes",
+                    label: "Add notes and next of kin details",
+                    done: notesNokComplete,
+                    href: `/users/${user.id}/edit#notes`,
+                  },
+                ] as const
+
+                const allDone = items.every((i) => i.done)
+                if (allDone) return null
+
+                return (
+                  <div className="p-4 border border-border rounded-lg bg-muted/30">
+                    <ul className="space-y-3">
+                      {items.map((i) => (
+                        <li key={i.key} className="flex items-center justify-between gap-4">
+                          <div className="flex items-center gap-2">
+                            {i.done ? (
+                              <CheckCircle2 className="h-4 w-4 text-green-600" />
+                            ) : (
+                              <Circle className="h-4 w-4 text-muted-foreground" />
+                            )}
+                            <span className="text-sm">{i.label}</span>
+                          </div>
+                          {!i.done && (
+                            <Link href={i.href}>
+                              <Button size="sm" variant="outline">Complete</Button>
+                            </Link>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })()}
             </div>
 
             {/* Status Overview */}
@@ -193,7 +362,7 @@ export default function UserProfilePage() {
               </div>
 
               <div className="grid md:grid-cols-4 gap-4">
-                {hasShares && (
+                {showShares && (
                   <div className="flex items-center justify-between p-4 border border-border rounded-lg">
                     <div className="flex items-center">
                       <TrendingUp className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -303,6 +472,22 @@ export default function UserProfilePage() {
                 </div>
               </div>
 
+              {/* Notes */}
+              {user.notes && (
+                <div className="space-y-6 md:col-span-2">
+                  <div className="border-b pb-4">
+                    <div className="flex items-center space-x-2 mb-2">
+                      <FileText className="h-4 w-4 text-primary" />
+                      <h2 className="text-xl font-semibold">Notes</h2>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-sm whitespace-pre-wrap text-muted-foreground">{user.notes}</p>
+                  </div>
+                </div>
+              )}
+
               {/* Employment Information */}
               <div className="space-y-6">
                 <div className="border-b pb-4">
@@ -324,31 +509,7 @@ export default function UserProfilePage() {
                 </div>
               </div>
 
-              {hasShares && (
-                <div className="space-y-6">
-                  <div className="border-b pb-4">
-                    <div className="flex items-center space-x-2 mb-2">
-                      <TrendingUp className="h-4 w-4 text-primary" />
-                      <h2 className="text-xl font-semibold">Share Information</h2>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div>
-                      <Label>Number of Shares</Label>
-                      <p className="text-sm font-medium">{user.numberOfShares || 0} shares</p>
-                    </div>
-                    <div>
-                      <Label>Value per Share</Label>
-                      <p className="text-sm font-medium">{formatCurrency(user.shareValue || 0)}</p>
-                    </div>
-                    <div>
-                      <Label>Total Share Value</Label>
-                      <p className="text-sm font-medium text-primary">{formatCurrency(user.totalShareValue || 0)}</p>
-                    </div>
-                  </div>
-                </div>
-              )}
+              {/* Shares section will be rendered later just before Linked Payout Accounts */}
 
               {/* Next of Kin Information */}
               <div className="space-y-6">
@@ -372,6 +533,96 @@ export default function UserProfilePage() {
                     <Label>Phone Number</Label>
                     <p className="text-sm font-medium">{user.nextOfKinPhone}</p>
                   </div>
+                </div>
+              </div>
+
+              {/* Shares Information (moved here before Linked Payout Accounts) */}
+              {showShares && (
+                <div className="space-y-6 md:col-span-2">
+                  <div className="border-b pb-4">
+                    <div className="flex items-center space-x-2 mb-2">
+                      <TrendingUp className="h-4 w-4 text-primary" />
+                      <h2 className="text-xl font-semibold">Share Information</h2>
+                    </div>
+                    <p className="text-sm text-muted-foreground">Member shares overview</p>
+                  </div>
+
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div className="p-4 border border-border rounded-lg">
+                      <div className="text-sm text-muted-foreground">Number of Shares</div>
+                      <div className="text-base font-semibold mt-1">{user.numberOfShares || 0}</div>
+                    </div>
+                    <div className="p-4 border border-border rounded-lg">
+                      <div className="text-sm text-muted-foreground">Value per Share</div>
+                      <div className="text-base font-semibold mt-1">{formatCurrency(user.shareValue || 0)}</div>
+                    </div>
+                    <div className="p-4 border border-border rounded-lg">
+                      <div className="text-sm text-muted-foreground">Total Share Value</div>
+                      <div className="text-base font-semibold mt-1 text-primary">{formatCurrency(user.totalShareValue || 0)}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Linked Payout Accounts */}
+              <div className="space-y-6 md:col-span-2">
+                <div className="border-b pb-4">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <CreditCard className="h-4 w-4 text-primary" />
+                    <h2 className="text-xl font-semibold">Linked Payout Accounts</h2>
+                  </div>
+                  <p className="text-sm text-muted-foreground">Accounts used for disbursements and collections.</p>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  {(user.mobileMoneyProvider || user.mobileMoneyNumber) && (
+                    <div className="p-4 border border-border rounded-lg">
+                      <div className="text-sm font-medium mb-2">Mobile Money</div>
+                      <div className="grid md:grid-cols-2 gap-3 text-sm">
+                        <div>
+                          <Label>Provider</Label>
+                          <p className="font-medium">{user.mobileMoneyProvider || "-"}</p>
+                        </div>
+                        <div>
+                          <Label>Number</Label>
+                          <p className="font-medium">{user.mobileMoneyNumber || "-"}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {(user.bankName || user.bankAccountNumber || user.bankAccountName || user.bankBranch) && (
+                    <div className="p-4 border border-border rounded-lg">
+                      <div className="text-sm font-medium mb-2">Bank Account</div>
+                      <div className="grid md:grid-cols-2 gap-3 text-sm">
+                        <div>
+                          <Label>Bank</Label>
+                          <p className="font-medium">{user.bankName || "-"}</p>
+                        </div>
+                        <div>
+                          <Label>Account Number</Label>
+                          <p className="font-medium">{user.bankAccountNumber || "-"}</p>
+                        </div>
+                        <div>
+                          <Label>Account Name</Label>
+                          <p className="font-medium">{user.bankAccountName || "-"}</p>
+                        </div>
+                        <div>
+                          <Label>Branch</Label>
+                          <p className="font-medium">{user.bankBranch || "-"}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {!user.mobileMoneyProvider &&
+                    !user.mobileMoneyNumber &&
+                    !user.bankName &&
+                    !user.bankAccountNumber &&
+                    !user.bankAccountName &&
+                    !user.bankBranch && (
+                      <p className="text-sm text-muted-foreground">No payout accounts linked.</p>
+                    )}
                 </div>
               </div>
             </div>

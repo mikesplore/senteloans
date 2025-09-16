@@ -8,8 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { mockUsers, mockInstitutions } from "@/lib/config"
+import { useRouter, useSearchParams } from "next/navigation"
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
@@ -17,54 +16,45 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectTo = searchParams.get("redirect") || "/dashboard"
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
     setError("")
-
-    const user = mockUsers.find((u) => u.email.toLowerCase() === email.toLowerCase())
-
-    if (!user) {
-      setError("Invalid email address")
-      setIsLoading(false)
+    // Client-side validation
+    if (!email.trim()) {
+      setError("Email is required")
+      return
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(email)) {
+      setError("Enter a valid email address")
+      return
+    }
+    if (!password || password.length < 6) {
+      setError("Password must be at least 6 characters")
       return
     }
 
-    // Store user session data in localStorage for demo purposes
-    const sessionData = {
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      institutionId: user.institutionId,
-    }
-
-    // If user is institution admin, get institution config
-    if (user.institutionId) {
-      const institution = mockInstitutions.find((i) => i.id === user.institutionId)
-      if (institution) {
-        sessionData.institution = {
-          id: institution.id,
-          name: institution.name,
-          type: institution.type,
-          config: institution.config,
-        }
+    setIsLoading(true)
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      })
+      if (!res.ok) {
+        const { error } = await res.json()
+        throw new Error(error || "Failed to sign in")
       }
-    }
-
-    localStorage.setItem("senteloans_session", JSON.stringify(sessionData))
-
-    // Simulate login process
-    setTimeout(() => {
+      router.push(redirectTo)
+      router.refresh()
+    } catch (err: any) {
+      setError(err?.message || "Failed to sign in")
+    } finally {
       setIsLoading(false)
-      // Redirect based on user role
-      if (user.role === "system-admin") {
-        router.push("/admin")
-      } else {
-        router.push("/dashboard")
-      }
-    }, 1000)
+    }
   }
 
   return (
@@ -80,7 +70,7 @@ export default function LoginPage() {
           <CardDescription>Sign in to your financial management dashboard</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -97,7 +87,7 @@ export default function LoginPage() {
               <Input
                 id="password"
                 type="password"
-                placeholder="Any password (demo mode)"
+                placeholder="Your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -110,21 +100,6 @@ export default function LoginPage() {
               {isLoading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
-
-          <div className="mt-6 p-4 bg-muted/50 rounded-lg">
-            <h4 className="text-sm font-medium mb-2">Demo Login Credentials:</h4>
-            <div className="text-xs space-y-1 text-muted-foreground">
-              <div>
-                <strong>SACCO:</strong> admin@kampalasacco.ug
-              </div>
-              <div>
-                <strong>MFI:</strong> admin@opportunityug.com
-              </div>
-              <div>
-                <strong>Money Lender:</strong> admin@quickcash.ug
-              </div>
-            </div>
-          </div>
 
           <div className="mt-4 text-center">
             <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">

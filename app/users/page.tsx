@@ -8,29 +8,93 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { getCurrentInstitutionClients, type Client } from "@/lib/mock-data"
+// Removed mock-data; we'll fetch from live API
 import { Search, Plus, Eye, Edit } from "lucide-react"
 import Link from "next/link"
 import { getSession } from "@/lib/session"
 
+type UiClient = {
+  id: string
+  fullName: string
+  clientNumber: string
+  phoneNumber: string
+  email: string
+  location: string
+  status: string
+  kycStatus: string
+  loanOfficer: string
+}
+
 export default function UsersPage() {
-  const [users, setUsers] = useState<Client[]>([])
+  const [users, setUsers] = useState<UiClient[]>([])
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [kycFilter, setKycFilter] = useState<string>("all")
   const [session, setSession] = useState<any>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function loadClients() {
+    setLoading(true)
+    setError(null)
+    try {
+      const params = new URLSearchParams()
+      if (searchTerm.trim()) params.set("search", searchTerm.trim())
+      if (statusFilter !== "all") params.set("status", statusFilter)
+      if (kycFilter !== "all") params.set("kyc", kycFilter)
+      params.set("limit", "50")
+      const res = await fetch(`/api/institution/clients?${params.toString()}`, { cache: "no-store" })
+      if (!res.ok) {
+        const { error } = await res.json()
+        throw new Error(error || "Failed to load clients")
+      }
+      const { clients } = (await res.json()) as {
+        clients: Array<{
+          id: string
+          client_number: string
+          full_name: string
+          phone_number: string
+          email: string | null
+          district: string | null
+          status: string
+          kyc_status: string
+          loan_officer: string | null
+        }>
+      }
+      const mapped: UiClient[] = clients.map((c) => ({
+        id: c.id,
+        fullName: c.full_name,
+        clientNumber: c.client_number,
+        phoneNumber: c.phone_number,
+        email: c.email || "",
+        location: c.district || "",
+        status: c.status,
+        kycStatus: c.kyc_status,
+        loanOfficer: c.loan_officer || "",
+      }))
+      setUsers(mapped)
+    } catch (e: any) {
+      setError(e?.message || "Failed to load clients")
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
     const sessionData = getSession()
-    console.log("[v0] Session data:", sessionData)
     setSession(sessionData)
-
-    if (sessionData) {
-      const institutionClients = getCurrentInstitutionClients()
-      console.log("[v0] Institution clients:", institutionClients)
-      setUsers(institutionClients)
-    }
+    loadClients()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    // reload when filters/search change with a small debounce
+    const t = setTimeout(() => {
+      loadClients()
+    }, 250)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm, statusFilter, kycFilter])
 
   const getTerminology = () => {
     if (!session?.institution?.config) {
@@ -206,6 +270,8 @@ export default function UsersPage() {
                 <CardDescription>{terminology.listDescription}</CardDescription>
               </CardHeader>
               <CardContent>
+                {error && <div className="text-sm text-red-600 mb-2">{error}</div>}
+                {loading && <div className="text-sm text-muted-foreground mb-2">Loading...</div>}
                 <Table>
                   <TableHeader>
                     <TableRow>
