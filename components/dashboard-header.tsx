@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { getSession, clearSession } from "@/lib/session"
+import { getSession, clearSession, setSession as persistSession } from "@/lib/session"
 import { useEffect, useState } from "react"
 
 export function DashboardHeader() {
@@ -22,6 +22,60 @@ export function DashboardHeader() {
 
   useEffect(() => {
     setSession(getSession())
+  }, [])
+
+  useEffect(() => {
+    // Ensure institution name/type are present in session for header title
+    const s = getSession()
+    if (s?.institution?.name && s?.institution?.type) return
+    ;(async () => {
+      try {
+        const res = await fetch("/api/institution/organization", { cache: "no-store" })
+        if (!res.ok) return
+        const org = await res.json()
+        const updated = {
+          ...(s || {}),
+          institutionId: s?.institutionId || org?.id || s?.institution?.id,
+          institution: {
+            id: s?.institution?.id || org?.id || s?.institutionId || "",
+            name: org?.name || s?.institution?.name || "",
+            type: org?.type || s?.institution?.type || "",
+            config: s?.institution?.config,
+          },
+        }
+        persistSession(updated as any)
+        setSession((prev: any) => ({ ...prev, ...updated }))
+      } catch {
+        // ignore
+      }
+    })()
+  }, [])
+
+  useEffect(() => {
+    // If there is no local session OR session is missing name/email,
+    // fetch profile and persist to local session for consistency across the app
+    const s = getSession()
+    if (s && s?.name && s?.email) return
+    ;(async () => {
+      try {
+        const res = await fetch("/api/institution/profile", { cache: "no-store" })
+        if (!res.ok) return
+        const prof = await res.json()
+        const updated = {
+          ...(s || {}),
+          userId: s?.userId || "",
+          email: prof.email || s?.email || "",
+          name: prof.name || s?.name || "",
+          role: s?.role || prof.role || "",
+          institutionId: s?.institutionId,
+          institution: s?.institution,
+        }
+        persistSession(updated as any)
+        setSession(updated as any)
+      } catch {
+        // ignore
+      }
+    })()
   }, [])
 
   const handleLogout = async () => {
@@ -53,8 +107,12 @@ export function DashboardHeader() {
               />
             </div>
             <div className="hidden sm:block">
-              <h1 className="text-xl font-bold text-primary">Sente Loan</h1>
-              <p className="text-xs text-muted-foreground">{session?.institution?.name || "SACCO Management System"}</p>
+              <h1 className="text-xl font-bold text-primary">
+                {session?.institution?.name || "SenteLoans"}
+              </h1>
+              {session?.institution && (
+                <p className="text-xs text-muted-foreground">{session.institution.type}</p>
+              )}
             </div>
           </div>
         </div>
@@ -79,7 +137,7 @@ export function DashboardHeader() {
               <DropdownMenuLabel>
                 <div className="flex flex-col space-y-1">
                   <p className="text-sm font-medium">{session?.name || "User"}</p>
-                  <p className="text-xs text-muted-foreground">{session?.email}</p>
+                  <p className="text-xs text-muted-foreground">{session?.email || ""}</p>
                   {session?.institution && (
                     <p className="text-xs text-muted-foreground">
                       {session.institution.name} ({session.institution.type})

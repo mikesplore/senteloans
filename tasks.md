@@ -65,13 +65,16 @@ Acceptance Criteria:
 - Authenticated institution admins can reach `/dashboard`, unauthenticated are redirected to `/login`.
 
 ### Phase 2 — Settings: Institution Profile and Password
-- [ ] `/settings` loads institution profile from DB (name, phone, email optional)
-- [ ] Edit and save institution name, phone (RLS-safe API)
-- [ ] Institution admin can reset their own password
-- [ ] Client-side validation: required and email/phone formats
+- [x] `/settings` loads institution settings and admin profile from DB (admin: name, phone; email read-only)
+- [x] Save institution settings JSON (modules, currency, shares config) via RLS-safe API
+- [x] Institution admin can reset their own password
+- [ ] Edit and save institution entity fields (e.g., institution name/phone) if required for v1
+- [ ] Client-side validation: add explicit phone format; keep required checks
 
 Acceptance Criteria:
-- Profile updates persist and are visible after reload; password reset works (sign-in with new password).
+- Settings persist to `senteloans_institutions.settings` and reflect immediately (session updated client-side)
+- Profile updates persist and are visible after reload; password reset works (sign-in with new password)
+- Toast notifications replace alerts for success/errors
 
 ### Phase 3 — Users Index (Members/Borrowers)
 - [ ] `/users` reads paginated list from DB with basic filters (status, search by name/number)

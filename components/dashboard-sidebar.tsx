@@ -61,7 +61,8 @@ export function DashboardSidebar() {
       ]
     }
 
-    const { config } = session.institution
+    const config = session.institution?.config || {}
+    const modules = config.modules || {}
     const clientTerm = config.clientTerminology || "Member"
 
     // Base navigation items
@@ -76,7 +77,7 @@ export function DashboardSidebar() {
     ]
 
     // Add Savings if enabled
-    if (config.modules.savings) {
+    if (modules.savings) {
       nav.push({ name: "Savings", href: "/savings", icon: PiggyBank })
     }
 
@@ -86,11 +87,11 @@ export function DashboardSidebar() {
     // Build Reports submenu based on enabled modules
     const reportsSubmenu = [{ name: "Loan Reports", href: "/reports/loans" }]
 
-    if (config.modules.savings) {
+    if (modules.savings) {
       reportsSubmenu.push({ name: "Savings Reports", href: "/reports/savings" })
     }
 
-    if (config.modules.shares) {
+    if (modules.shares) {
       reportsSubmenu.push({ name: "Share Reports", href: "/reports/shares" })
     }
 

@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Save, User, SettingsIcon, DollarSign, Lock } from "lucide-react"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
+import { DashboardHeader } from "@/components/dashboard-header"
 import { getSession, updateInstitutionConfig } from "@/lib/session"
 import { useToast } from "@/components/ui/toast"
 
@@ -29,6 +30,19 @@ interface AdminProfile {
   role: string
 }
 
+interface InstitutionOrg {
+  id: string
+  name: string
+  type: string
+  address: string
+  phone_number: string
+  email: string
+  license_number: string
+  registration_number: string
+  website: string
+  established_date: string | null
+}
+
 export default function SettingsPage() {
   const { toast } = useToast()
   const [session, setSession] = useState<any>(null)
@@ -44,17 +58,20 @@ export default function SettingsPage() {
 
   const [isSavingInstitution, setIsSavingInstitution] = useState(false)
   const [isSavingProfile, setIsSavingProfile] = useState(false)
+  const [isSavingOrg, setIsSavingOrg] = useState(false)
   const [pwdSaving, setPwdSaving] = useState(false)
   const [passwords, setPasswords] = useState({ newPassword: "", confirmPassword: "" })
+  const [org, setOrg] = useState<InstitutionOrg | null>(null)
 
   useEffect(() => {
     const sessionData = getSession()
     setSession(sessionData)
     ;(async () => {
       try {
-        const [instRes, profRes] = await Promise.all([
+        const [instRes, profRes, orgRes] = await Promise.all([
           fetch("/api/institution/settings", { cache: "no-store" }),
           fetch("/api/institution/profile", { cache: "no-store" }),
+          fetch("/api/institution/organization", { cache: "no-store" }),
         ])
         if (instRes.ok) {
           const inst = await instRes.json()
@@ -68,6 +85,21 @@ export default function SettingsPage() {
             email: prof.email || "",
             phoneNumber: prof.phone || "",
             role: prof.role || "",
+          })
+        }
+        if (orgRes.ok) {
+          const o = await orgRes.json()
+          setOrg({
+            id: o.id,
+            name: o.name,
+            type: o.type,
+            address: o.address || "",
+            phone_number: o.phone_number || "",
+            email: o.email || "",
+            license_number: o.license_number || "",
+            registration_number: o.registration_number || "",
+            website: o.website || "",
+            established_date: o.established_date || null,
           })
         }
       } catch (_) {
@@ -211,10 +243,70 @@ export default function SettingsPage() {
     )
   }
 
+  const setOrgField = (field: keyof InstitutionOrg, value: string) => {
+    setOrg((prev) => (prev ? { ...prev, [field]: value } as InstitutionOrg : prev))
+  }
+
+  const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  const isValidPhone = (phone: string) => /^[+\d][\d\s-]{6,19}$/.test(phone)
+  const isValidUrl = (url: string) => {
+    try { new URL(url); return true } catch { return false }
+  }
+
+  const handleSaveOrg = async () => {
+    if (!org) return
+    // client-side validation
+    if (org.email && !isValidEmail(org.email)) {
+      toast({ title: "Validation", description: "Enter a valid email address", variant: "warning" })
+      return
+    }
+    if (org.phone_number && !isValidPhone(org.phone_number)) {
+      toast({ title: "Validation", description: "Enter a valid phone number", variant: "warning" })
+      return
+    }
+    if (org.website && !isValidUrl(org.website)) {
+      toast({ title: "Validation", description: "Enter a valid website URL (include http/https)", variant: "warning" })
+      return
+    }
+    if (org.established_date) {
+      const d = new Date(org.established_date)
+      if (Number.isNaN(d.getTime())) {
+        toast({ title: "Validation", description: "Established date is invalid", variant: "warning" })
+        return
+      }
+    }
+
+    setIsSavingOrg(true)
+    try {
+      const res = await fetch("/api/institution/organization", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          address: org.address,
+          phone_number: org.phone_number,
+          email: org.email,
+          license_number: org.license_number,
+          registration_number: org.registration_number,
+          website: org.website,
+          established_date: org.established_date,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Failed to save institution profile")
+      setOrg((prev) => (prev ? { ...prev, ...data } : prev))
+      toast({ title: "Saved", description: "Institution profile updated.", variant: "success" })
+    } catch (e: any) {
+      toast({ title: "Error", description: e?.message || "Failed to save institution profile", variant: "destructive" })
+    } finally {
+      setIsSavingOrg(false)
+    }
+  }
+
   return (
     <div className="flex h-screen bg-background">
       <DashboardSidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
+        <DashboardHeader />
         <main className="flex-1 overflow-y-auto">
           <div className="container mx-auto p-6 max-w-6xl">
             <div className="space-y-6">
@@ -339,6 +431,72 @@ export default function SettingsPage() {
                   </CardContent>
                 </Card>
 
+                {/* Institution Profile (Organization) */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <User className="h-5 w-5" />
+                      {terminology.name} Profile
+                    </CardTitle>
+                    <CardDescription>Update your institution's official details</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>{terminology.name} Name</Label>
+                        <Input value={org?.name || ""} readOnly />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Institution Type</Label>
+                        <Input value={org?.type || ""} readOnly />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="regNo">Registration Number</Label>
+                      <Input id="regNo" value={org?.registration_number || ""} onChange={(e) => setOrgField("registration_number", e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="licenseNo">License Number</Label>
+                      <Input id="licenseNo" value={org?.license_number || ""} onChange={(e) => setOrgField("license_number", e.target.value)} />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="address">Address</Label>
+                      <Input id="address" value={org?.address || ""} onChange={(e) => setOrgField("address", e.target.value)} />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="orgPhone">Phone Number</Label>
+                        <Input id="orgPhone" value={org?.phone_number || ""} onChange={(e) => setOrgField("phone_number", e.target.value)} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="orgEmail">Email</Label>
+                        <Input id="orgEmail" type="email" value={org?.email || ""} onChange={(e) => setOrgField("email", e.target.value)} />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="website">Website</Label>
+                        <Input id="website" value={org?.website || ""} onChange={(e) => setOrgField("website", e.target.value)} placeholder="https://example.com" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="established">Established Date</Label>
+                        <Input id="established" type="date" value={(org?.established_date ?? "") as string} onChange={(e) => setOrgField("established_date", e.target.value)} />
+                      </div>
+                    </div>
+
+                    <div className="pt-2">
+                      <Button onClick={handleSaveOrg} disabled={isSavingOrg}>
+                        <Save className="mr-2 h-4 w-4" />
+                        {isSavingOrg ? "Saving..." : "Save Institution Profile"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
                 {/* Admin Profile */}
                 <Card>
                   <CardHeader>
@@ -433,58 +591,7 @@ export default function SettingsPage() {
                 </Card>
               </div>
 
-              {/* Additional Settings */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>System Preferences</CardTitle>
-                  <CardDescription>Configure system-wide preferences and notifications</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <div className="space-y-2">
-                      <Label>Date Format</Label>
-                      <Select defaultValue="dd/mm/yyyy">
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="dd/mm/yyyy">DD/MM/YYYY</SelectItem>
-                          <SelectItem value="mm/dd/yyyy">MM/DD/YYYY</SelectItem>
-                          <SelectItem value="yyyy-mm-dd">YYYY-MM-DD</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Time Zone</Label>
-                      <Select defaultValue="eat">
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="eat">East Africa Time (EAT)</SelectItem>
-                          <SelectItem value="utc">UTC</SelectItem>
-                          <SelectItem value="cat">Central Africa Time (CAT)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Language</Label>
-                      <Select defaultValue="en">
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="en">English</SelectItem>
-                          <SelectItem value="sw">Swahili</SelectItem>
-                          <SelectItem value="lg">Luganda</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              
             </div>
           </div>
         </main>
