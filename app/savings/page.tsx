@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,26 +9,51 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockSavingsAccounts, mockTransactions, type SavingsAccount, type Transaction } from "@/lib/mock-data"
 import { Search, Plus, Eye, ArrowUpDown, PiggyBank, TrendingUp, Users, DollarSign } from "lucide-react"
 import Link from "next/link"
 
 export default function SavingsPage() {
-  const [accounts] = useState<SavingsAccount[]>(mockSavingsAccounts)
-  const [transactions] = useState<Transaction[]>(mockTransactions)
+  const [accounts, setAccounts] = useState<Array<any>>([])
+  const [transactions, setTransactions] = useState<Array<any>>([])
   const [searchTerm, setSearchTerm] = useState("")
   const [accountTypeFilter, setAccountTypeFilter] = useState<string>("all")
   const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [page, setPage] = useState<number>(1)
+  const [pageSize, setPageSize] = useState<number>(10)
+  const [total, setTotal] = useState<number>(0)
+  const [loading, setLoading] = useState<boolean>(true)
+  const [error, setError] = useState<string>("")
 
-  const filteredAccounts = accounts.filter((account) => {
-    const matchesSearch =
-      (account.memberName?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
-      (account.accountNumber?.toLowerCase() || "").includes(searchTerm.toLowerCase())
-    const matchesType = accountTypeFilter === "all" || account.accountType === accountTypeFilter
-    const matchesStatus = statusFilter === "all" || account.status === statusFilter
+  useEffect(() => {
+    let abort = false
+    const load = async () => {
+      setLoading(true)
+      setError("")
+      try {
+        const params = new URLSearchParams()
+        if (searchTerm) params.set("search", searchTerm)
+        if (accountTypeFilter !== "all") params.set("account_type", accountTypeFilter)
+        if (statusFilter !== "all") params.set("status", statusFilter)
+        params.set("page", String(page))
+        params.set("pageSize", String(pageSize))
+        const res = await fetch(`/api/institution/savings?${params.toString()}`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Failed to load savings")
+        if (abort) return
+        setAccounts(data.items || [])
+        setTransactions(data.recentTransactions || [])
+        setTotal(data.total || 0)
+      } catch (e: any) {
+        if (!abort) setError(e?.message || "Failed to load savings")
+      } finally {
+        if (!abort) setLoading(false)
+      }
+    }
+    load()
+    return () => { abort = true }
+  }, [searchTerm, accountTypeFilter, statusFilter, page, pageSize])
 
-    return matchesSearch && matchesType && matchesStatus
-  })
+  const filteredAccounts = useMemo(() => accounts, [accounts])
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-UG", {
@@ -52,11 +77,11 @@ export default function SavingsPage() {
   }
 
   // Calculate statistics
-  const totalAccounts = accounts.length
+  const totalAccounts = total
   const activeAccounts = accounts.filter((a) => a.status === "Active").length
-  const totalSavings = accounts.reduce((sum, account) => sum + account.totalBalance, 0)
-  const averageBalance = totalSavings / totalAccounts
-  const recentTransactions = transactions.slice(0, 5)
+  const totalSavings = accounts.reduce((sum, account) => sum + Number(account.total_balance || 0), 0)
+  const averageBalance = totalAccounts > 0 ? totalSavings / totalAccounts : 0
+  const recentTransactions = transactions
 
   return (
     <div className="flex h-screen bg-background">
@@ -164,7 +189,8 @@ export default function SavingsPage() {
                         <SelectContent>
                           <SelectItem value="all">All Status</SelectItem>
                           <SelectItem value="Active">Active</SelectItem>
-                          <SelectItem value="Dormant">Dormant</SelectItem>
+                          <SelectItem value="Inactive">Inactive</SelectItem>
+                          <SelectItem value="Suspended">Suspended</SelectItem>
                           <SelectItem value="Closed">Closed</SelectItem>
                         </SelectContent>
                       </Select>
@@ -175,10 +201,11 @@ export default function SavingsPage() {
                 {/* Accounts Table */}
                 <Card>
                   <CardHeader>
-                    <CardTitle>Savings Accounts ({filteredAccounts.length})</CardTitle>
+                    <CardTitle>Savings Accounts ({total})</CardTitle>
                     <CardDescription>Member savings accounts and current balances.</CardDescription>
                   </CardHeader>
                   <CardContent>
+                    {error && <div className="text-red-600 text-sm mb-2">{error}</div>}
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -192,27 +219,39 @@ export default function SavingsPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {filteredAccounts.map((account) => (
+                        {loading ? (
+                          <TableRow>
+                            <TableCell colSpan={7}>
+                              <div className="py-6 text-center text-muted-foreground">Loading savings accounts...</div>
+                            </TableCell>
+                          </TableRow>
+                        ) : filteredAccounts.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={7}>
+                              <div className="py-6 text-center text-muted-foreground">No accounts found.</div>
+                            </TableCell>
+                          </TableRow>
+                        ) : filteredAccounts.map((account: any) => (
                           <TableRow key={account.id}>
                             <TableCell>
                               <div>
-                                <div className="font-medium">{account.accountNumber}</div>
+                                <div className="font-medium">{account.account_number}</div>
                                 <div className="text-sm text-muted-foreground">
-                                  Opened {new Date(account.openDate).toLocaleDateString()}
+                                  Opened {new Date(account.open_date).toLocaleDateString()}
                                 </div>
                               </div>
                             </TableCell>
                             <TableCell>
-                              <div className="font-medium">{account.memberName}</div>
+                              <div className="font-medium">{account.client_name}</div>
                             </TableCell>
                             <TableCell>
-                              <Badge variant={getAccountTypeColor(account.accountType)}>{account.accountType}</Badge>
+                              <Badge variant={getAccountTypeColor(account.account_type)}>{account.account_type}</Badge>
                             </TableCell>
                             <TableCell>
-                              <div className="font-medium">{formatCurrency(account.availableBalance)}</div>
+                              <div className="font-medium">{formatCurrency(Number(account.available_balance || 0))}</div>
                             </TableCell>
                             <TableCell>
-                              <div className="font-medium">{formatCurrency(account.totalBalance)}</div>
+                              <div className="font-medium">{formatCurrency(Number(account.total_balance || 0))}</div>
                             </TableCell>
                             <TableCell>
                               <Badge variant={account.status === "Active" ? "default" : "secondary"}>
@@ -237,6 +276,24 @@ export default function SavingsPage() {
                         ))}
                       </TableBody>
                     </Table>
+                    <div className="flex items-center justify-between mt-4">
+                      <div className="text-sm text-muted-foreground">
+                        Page {page} of {Math.max(1, Math.ceil(total / pageSize))}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                          Previous
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={page >= Math.ceil(total / pageSize)}
+                          onClick={() => setPage((p) => p + 1)}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -250,7 +307,7 @@ export default function SavingsPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
-                      {recentTransactions.map((transaction) => (
+                      {recentTransactions.map((transaction: any) => (
                         <div key={transaction.id} className="flex items-center justify-between">
                           <div>
                             <p className="text-sm font-medium">{transaction.memberName}</p>
@@ -270,9 +327,9 @@ export default function SavingsPage() {
                               }`}
                             >
                               {transaction.type === "Deposit" || transaction.type === "Loan Disbursement" ? "+" : "-"}
-                              {formatCurrency(transaction.amount)}
+                              {formatCurrency(Number(transaction.amount || 0))}
                             </p>
-                            <p className="text-xs text-muted-foreground">Bal: {formatCurrency(transaction.balance)}</p>
+                            <p className="text-xs text-muted-foreground">Bal: {formatCurrency(Number(transaction.balance || 0))}</p>
                           </div>
                         </div>
                       ))}

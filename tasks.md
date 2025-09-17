@@ -127,3 +127,25 @@ Acceptance Criteria:
 
 Acceptance Criteria:
 - Manual QA passes; meaningful error feedback is shown; hooks are in place for telemetry.
+
+---
+
+### Phase 9 — Savings (Accounts) Migration
+- [ ] `/savings` reads live accounts from DB with columns aligned to `senteloans_savings_accounts`
+- [ ] Basic filters: status, account type; server-side pagination
+- [ ] `/savings/[id]` reads a single account and shows recent transactions
+- [ ] Edit account fields where appropriate (e.g., status); RLS-safe API
+- [ ] Client-side validation for all edits (required fields, sensible constraints)
+
+APIs:
+- [ ] `GET /api/institution/savings` list with pagination, filters (institution-scoped)
+- [ ] `GET /api/institution/savings/[id]` detail
+- [ ] `PUT /api/institution/savings/[id]` update editable fields
+  
+RLS & Schema References:
+- Schema: `scripts/01-create-schema.sql` — table `senteloans_savings_accounts`
+- RLS: `scripts/02-row-level-security.sql` — `savings_accounts_access_policy` (institution_id = get_current_institution_id())
+
+Acceptance Criteria:
+- Savings list and detail pages read live data with no mock usage
+- Updates persist and are blocked across tenants by RLS

@@ -2,42 +2,50 @@
 
 import type React from "react"
 import { useParams } from "next/navigation"
+import { useEffect, useMemo, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockSavingsAccounts } from "@/lib/mock-data"
-import { ArrowLeft, PiggyBank, User, Calendar, ArrowUpDown, TrendingUp, Edit } from "lucide-react"
+import { ArrowLeft, PiggyBank, User, Calendar, ArrowUpDown, TrendingUp, Edit, X } from "lucide-react"
 import Link from "next/link"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useToast } from "@/components/ui/toast"
 
 export default function AccountDetailsPage() {
   const params = useParams()
   const accountId = params.id as string
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string>("")
+  const [account, setAccount] = useState<any>(null)
+  const [transactions, setTransactions] = useState<any[]>([])
+  const [editing, setEditing] = useState(false)
+  const [statusDraft, setStatusDraft] = useState<string>("")
+  const { toast } = useToast()
 
-  // Find the account by ID
-  const account = mockSavingsAccounts.find((a) => a.id === accountId)
-
-  if (!account) {
-    return (
-      <div className="flex h-screen bg-background">
-        <DashboardSidebar />
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <DashboardHeader />
-          <main className="flex-1 overflow-y-auto p-6">
-            <div className="text-center">
-              <h1 className="text-2xl font-bold">Account Not Found</h1>
-              <p className="text-muted-foreground">The requested savings account could not be found.</p>
-              <Link href="/savings">
-                <Button className="mt-4">Back to Savings</Button>
-              </Link>
-            </div>
-          </main>
-        </div>
-      </div>
-    )
-  }
+  useEffect(() => {
+    let abort = false
+    ;(async () => {
+      setLoading(true)
+      setError("")
+      try {
+        const res = await fetch(`/api/institution/savings/${accountId}`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Failed to load account")
+        if (abort) return
+        setAccount(data.account)
+        setStatusDraft(data.account?.status || "")
+        setTransactions(data.transactions || [])
+      } catch (e: any) {
+        if (!abort) setError(e?.message || "Failed to load account")
+      } finally {
+        if (!abort) setLoading(false)
+      }
+    })()
+    return () => { abort = true }
+  }, [accountId])
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-UG", {
@@ -54,60 +62,7 @@ export default function AccountDetailsPage() {
       day: "numeric",
     })
   }
-
-  // Generate mock transaction history
-  const generateTransactionHistory = () => {
-    const history = [
-      {
-        id: "t1",
-        date: "2023-12-20",
-        type: "Deposit",
-        amount: 100000,
-        mode: "Mobile Money",
-        description: "Monthly savings deposit",
-        balance: 850000,
-      },
-      {
-        id: "t2",
-        date: "2023-12-15",
-        type: "Withdrawal",
-        amount: 50000,
-        mode: "Cash",
-        description: "Emergency withdrawal",
-        balance: 750000,
-      },
-      {
-        id: "t3",
-        date: "2023-12-10",
-        type: "Deposit",
-        amount: 200000,
-        mode: "Bank Transfer",
-        description: "Salary deposit",
-        balance: 800000,
-      },
-      {
-        id: "t4",
-        date: "2023-12-05",
-        type: "Deposit",
-        amount: 75000,
-        mode: "Cash",
-        description: "Weekly savings",
-        balance: 600000,
-      },
-      {
-        id: "t5",
-        date: "2023-12-01",
-        type: "Deposit",
-        amount: 150000,
-        mode: "Mobile Money",
-        description: "Business proceeds",
-        balance: 525000,
-      },
-    ]
-    return history
-  }
-
-  const transactionHistory = generateTransactionHistory()
+  const transactionHistory = useMemo(() => transactions, [transactions])
 
   const getAccountTypeColor = (type: string) => {
     switch (type) {
@@ -120,6 +75,40 @@ export default function AccountDetailsPage() {
       default:
         return "outline"
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-screen bg-background">
+        <DashboardSidebar />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <DashboardHeader />
+          <main className="flex-1 overflow-y-auto p-6">
+            <div className="text-center text-muted-foreground">Loading account...</div>
+          </main>
+        </div>
+      </div>
+    )
+  }
+
+  if (error || !account) {
+    return (
+      <div className="flex h-screen bg-background">
+        <DashboardSidebar />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <DashboardHeader />
+          <main className="flex-1 overflow-y-auto p-6">
+            <div className="text-center">
+              <h1 className="text-2xl font-bold">Account Not Found</h1>
+              <p className="text-muted-foreground">{error || "The requested savings account could not be found."}</p>
+              <Link href="/savings">
+                <Button className="mt-4">Back to Savings</Button>
+              </Link>
+            </div>
+          </main>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -142,16 +131,23 @@ export default function AccountDetailsPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <PiggyBank className="h-5 w-5" />
-                    <h1 className="text-3xl font-bold">Account Details - {account.accountNumber}</h1>
+                    <h1 className="text-3xl font-bold">Account Details - {account.account_number}</h1>
                   </div>
-                  <Button variant="outline" size="sm">
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit Account
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    {editing ? (
+                      <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+                        <X className="h-4 w-4 mr-2" />
+                        Cancel
+                      </Button>
+                    ) : (
+                      <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit Account
+                      </Button>
+                    )}
+                  </div>
                 </div>
-                <p className="text-muted-foreground text-pretty">
-                  Complete account information and transaction history for {account.memberName}
-                </p>
+                <p className="text-muted-foreground text-pretty">Complete account information and transaction history for {account.client_name}</p>
               </div>
             </div>
 
@@ -162,7 +158,7 @@ export default function AccountDetailsPage() {
                   <CardTitle className="text-sm font-medium">Available Balance</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{formatCurrency(account.availableBalance)}</div>
+                  <div className="text-2xl font-bold">{formatCurrency(Number(account.available_balance || 0))}</div>
                 </CardContent>
               </Card>
               <Card>
@@ -170,7 +166,7 @@ export default function AccountDetailsPage() {
                   <CardTitle className="text-sm font-medium">Total Balance</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{formatCurrency(account.totalBalance)}</div>
+                  <div className="text-2xl font-bold">{formatCurrency(Number(account.total_balance || 0))}</div>
                 </CardContent>
               </Card>
               <Card>
@@ -179,7 +175,7 @@ export default function AccountDetailsPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">
-                    {Math.floor((Date.now() - new Date(account.openDate).getTime()) / (1000 * 60 * 60 * 24 * 30))}{" "}
+                    {Math.floor((Date.now() - new Date(account.open_date).getTime()) / (1000 * 60 * 60 * 24 * 30))}{" "}
                     months
                   </div>
                 </CardContent>
@@ -199,23 +195,70 @@ export default function AccountDetailsPage() {
                 <div className="space-y-4">
                   <div>
                     <Label>Account Number</Label>
-                    <p className="text-sm font-medium">{account.accountNumber}</p>
+                    <p className="text-sm font-medium">{account.account_number}</p>
                   </div>
                   <div>
                     <Label>Account Type</Label>
                     <div className="flex items-center space-x-2">
-                      <Badge variant={getAccountTypeColor(account.accountType)}>{account.accountType}</Badge>
+                      <Badge variant={getAccountTypeColor(account.account_type)}>{account.account_type}</Badge>
                     </div>
                   </div>
                   <div>
                     <Label>Status</Label>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={account.status === "Active" ? "default" : "secondary"}>{account.status}</Badge>
-                    </div>
+                    {editing ? (
+                      <div className="flex items-center gap-3">
+                        <Select value={statusDraft} onValueChange={setStatusDraft}>
+                          <SelectTrigger className="w-48">
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Active" disabled={account.status === "Closed"}>Active</SelectItem>
+                            <SelectItem value="Inactive">Inactive</SelectItem>
+                            <SelectItem value="Suspended">Suspended</SelectItem>
+                            <SelectItem value="Closed">Closed</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          size="sm"
+                          onClick={async () => {
+                            // Client-side validation
+                            const allowed = ["Active", "Inactive", "Suspended", "Closed"]
+                            if (!allowed.includes(statusDraft)) {
+                              toast({ variant: "warning", title: "Invalid status", description: "Choose Active, Inactive, Suspended, or Closed." })
+                              return
+                            }
+                            if (account.status === "Closed" && statusDraft === "Active") {
+                              toast({ variant: "warning", title: "Not allowed", description: "Closed accounts cannot be re-activated here." })
+                              return
+                            }
+                            try {
+                              const res = await fetch(`/api/institution/savings/${accountId}`, {
+                                method: "PUT",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ status: statusDraft }),
+                              })
+                              const data = await res.json()
+                              if (!res.ok) throw new Error(data.error || "Failed to update")
+                              setAccount((prev: any) => ({ ...(prev || {}), status: data.account?.status || statusDraft }))
+                              setEditing(false)
+                              toast({ variant: "success", title: "Saved", description: "Account status updated." })
+                            } catch (e: any) {
+                              toast({ variant: "destructive", title: "Update failed", description: e?.message || "Try again" })
+                            }
+                          }}
+                        >
+                          Save
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center space-x-2">
+                        <Badge variant={account.status === "Active" ? "default" : "secondary"}>{account.status}</Badge>
+                      </div>
+                    )}
                   </div>
                   <div>
                     <Label>Opening Date</Label>
-                    <p className="text-sm font-medium">{formatDate(account.openDate)}</p>
+                    <p className="text-sm font-medium">{formatDate(account.open_date)}</p>
                   </div>
                 </div>
               </div>
@@ -232,17 +275,17 @@ export default function AccountDetailsPage() {
                 <div className="space-y-4">
                   <div>
                     <Label>Member Name</Label>
-                    <p className="text-sm font-medium">{account.memberName}</p>
+                    <p className="text-sm font-medium">{account.client_name}</p>
                   </div>
                   <div>
                     <Label>Member ID</Label>
-                    <p className="text-sm font-medium">{account.memberId}</p>
+                    <p className="text-sm font-medium">{account.client_id}</p>
                   </div>
                   <div>
                     <Label>Account Summary</Label>
                     <div className="text-sm space-y-1">
-                      <p>Available: {formatCurrency(account.availableBalance)}</p>
-                      <p>Reserved: {formatCurrency(account.totalBalance - account.availableBalance)}</p>
+                      <p>Available: {formatCurrency(Number(account.available_balance || 0))}</p>
+                      <p>Reserved: {formatCurrency(Number(account.total_balance || 0) - Number(account.available_balance || 0))}</p>
                     </div>
                   </div>
                 </div>
@@ -271,7 +314,7 @@ export default function AccountDetailsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {transactionHistory.map((transaction) => (
+                    {transactionHistory.map((transaction: any) => (
                       <TableRow key={transaction.id}>
                         <TableCell>{formatDate(transaction.date)}</TableCell>
                         <TableCell>
@@ -293,12 +336,12 @@ export default function AccountDetailsPage() {
                             }`}
                           >
                             {transaction.type === "Deposit" ? "+" : "-"}
-                            {formatCurrency(transaction.amount)}
+                            {formatCurrency(Number(transaction.amount || 0))}
                           </span>
                         </TableCell>
                         <TableCell>{transaction.mode}</TableCell>
                         <TableCell className="max-w-xs truncate">{transaction.description}</TableCell>
-                        <TableCell className="font-medium">{formatCurrency(transaction.balance)}</TableCell>
+                        <TableCell className="font-medium">{formatCurrency(Number(transaction.balance || 0))}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

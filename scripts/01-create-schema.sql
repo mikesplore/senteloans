@@ -115,7 +115,9 @@ CREATE TABLE IF NOT EXISTS senteloans_clients (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     
     CONSTRAINT uk_clients_number UNIQUE (institution_id, client_number),
-    CONSTRAINT uk_clients_national_id UNIQUE (institution_id, national_id)
+    CONSTRAINT uk_clients_national_id UNIQUE (institution_id, national_id),
+    -- Added to support composite FK from savings (client_id, institution_id)
+    CONSTRAINT uk_clients_id_institution UNIQUE (id, institution_id)
 );
 
 -- 4. CLIENT SHARES TABLE (For SACCO institutions only)
@@ -214,8 +216,6 @@ CREATE TABLE IF NOT EXISTS senteloans_savings_accounts (
     account_type account_type NOT NULL,
     available_balance DECIMAL(15,2) DEFAULT 0 CHECK (available_balance >= 0),
     total_balance DECIMAL(15,2) DEFAULT 0 CHECK (total_balance >= 0),
-    minimum_balance DECIMAL(15,2) DEFAULT 0 CHECK (minimum_balance >= 0),
-    interest_rate DECIMAL(5,2) DEFAULT 0 CHECK (interest_rate >= 0),
     status status_type DEFAULT 'Active',
     open_date DATE NOT NULL,
     last_transaction_date DATE,
@@ -225,6 +225,13 @@ CREATE TABLE IF NOT EXISTS senteloans_savings_accounts (
     CONSTRAINT uk_accounts_number UNIQUE (institution_id, account_number),
     
     CONSTRAINT chk_accounts_balance CHECK (available_balance <= total_balance)
+    ,
+    -- Enforce that savings.client_id and savings.institution_id match the client's institution
+    CONSTRAINT fk_savings_client_institution
+      FOREIGN KEY (client_id, institution_id)
+      REFERENCES senteloans_clients (id, institution_id)
+      ON UPDATE CASCADE
+      ON DELETE RESTRICT
 );
 
 -- 8. TRANSACTIONS TABLE (All financial transactions)
