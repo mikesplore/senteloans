@@ -61,6 +61,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
     bankAccountNumber: "",
     bankAccountName: "",
     bankBranch: "",
+    sharesToBuy: "",
   })
 
   useEffect(() => {
@@ -101,6 +102,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
           bankAccountNumber: client.bank_account_number || "",
           bankAccountName: client.bank_account_name || "",
           bankBranch: client.bank_branch || "",
+          sharesToBuy: "",
         })
         setDocs({
           passportPhoto: client.passport_photo || "",
@@ -276,6 +278,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
 
     setSaving(true)
     try {
+      // Update client information
       const payload = {
         fullName: formData.fullName,
         email,
@@ -310,6 +313,20 @@ export default function UserEditPage({ params }: UserEditPageProps) {
         const { error } = await res.json()
         throw new Error(error || "Failed to update client")
       }
+
+      if (formData.sharesToBuy && Number(formData.sharesToBuy) > 0) {
+        const sharesToBuy = Number(formData.sharesToBuy)
+        const sharesRes = await fetch(`/api/institution/clients/${params.id}/shares`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ numberOfShares: sharesToBuy }),
+        })
+        if (!sharesRes.ok) {
+          const { error } = await sharesRes.json()
+          throw new Error(error || "Failed to purchase shares")
+        }
+      }
+
       setSuccess("Saved successfully")
       router.push(`/users/${params.id}`)
       router.refresh()
@@ -320,18 +337,18 @@ export default function UserEditPage({ params }: UserEditPageProps) {
     }
   }
 
-  const handleSharePurchase = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setSuccess(null)
-
-    const sharesToBuy = Number((e.target as any).sharesToBuy.value)
-    if (Number.isNaN(sharesToBuy) || sharesToBuy <= 0) {
+  const handleSharesPurchaseOnly = async () => {
+    if (!formData.sharesToBuy || Number(formData.sharesToBuy) <= 0) {
       setError("Please enter a valid number of shares to buy")
       return
     }
 
+    setError(null)
+    setSuccess(null)
+    setSaving(true)
+
     try {
+      const sharesToBuy = Number(formData.sharesToBuy)
       const res = await fetch(`/api/institution/clients/${params.id}/shares`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -342,10 +359,19 @@ export default function UserEditPage({ params }: UserEditPageProps) {
         throw new Error(error || "Failed to purchase shares")
       }
       setSuccess("Shares purchased successfully")
-      router.push(`/users/${params.id}`)
-      router.refresh()
+      setFormData((prev) => ({ ...prev, sharesToBuy: "" }))
+      // Reload shares data
+      if (hasShares) {
+        const sharesRes = await fetch(`/api/institution/clients/${params.id}/shares`, { cache: "no-store" })
+        if (sharesRes.ok) {
+          const { shares } = await sharesRes.json()
+          setShares(shares)
+        }
+      }
     } catch (err: any) {
       setError(err?.message || "Failed to purchase shares")
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -587,7 +613,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
               <Card id="payout">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="h-5 w-5" />
+                    <CreditCard className="h-5 w-5 text-primary" />
                     Linked Payout Accounts
                   </CardTitle>
                   <CardDescription>
@@ -741,11 +767,17 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                               </div>
 
                               <div className="border-t pt-4">
-                                <form onSubmit={handleSharePurchase} className="space-y-4">
+                                <div className="space-y-4">
                                   <div className="grid gap-4 md:grid-cols-3 items-end">
                                     <div className="space-y-2">
                                       <Label htmlFor="sharesToBuy">Shares to Purchase</Label>
-                                      <Input id="sharesToBuy" type="number" min={1} required />
+                                      <Input
+                                        id="sharesToBuy"
+                                        type="number"
+                                        min={1}
+                                        value={formData.sharesToBuy}
+                                        onChange={(e) => handleInputChange("sharesToBuy", e.target.value)}
+                                      />
                                     </div>
                                     <div className="space-y-2">
                                       <Label>Value per Share</Label>
@@ -753,12 +785,20 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                                     </div>
                                     <div className="flex items-center gap-2">
                                       <Calculator className="h-4 w-4 text-muted-foreground" />
-                                      <Button type="submit" disabled={!configuredShareValue} className="flex-1">
-                                        Purchase Shares
+                                      <Button
+                                        type="button"
+                                        onClick={handleSharesPurchaseOnly}
+                                        disabled={!configuredShareValue || saving}
+                                        className="flex-1"
+                                      >
+                                        {saving ? "Processing..." : "Purchase Shares"}
                                       </Button>
                                     </div>
                                   </div>
-                                </form>
+                                  <p className="text-xs text-muted-foreground">
+                                    You can purchase shares separately or include them when saving all changes.
+                                  </p>
+                                </div>
                               </div>
                             </>
                           )
