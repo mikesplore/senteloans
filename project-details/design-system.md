@@ -210,7 +210,7 @@ Complete dark mode implementation with:
 
 ### **Example (Email Field)**
 
-```tsx
+\`\`\`tsx
 <Label htmlFor="email">Email *</Label>
 <Input
   id="email"

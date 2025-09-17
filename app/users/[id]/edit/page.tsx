@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import type React from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { updateInstitutionConfig } from "@/lib/session"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -11,8 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
+import { FileUpload } from "@/components/ui/file-upload"
 // Removed mock-data; use live API
-import { ArrowLeft, Save, CreditCard, Smartphone } from "lucide-react"
+import { ArrowLeft, Save, CreditCard, Smartphone, Share, Calculator } from "lucide-react"
 import { upload } from "@vercel/blob/client"
 import Link from "next/link"
 import { getSession } from "@/lib/session"
@@ -122,11 +124,13 @@ export default function UserEditPage({ params }: UserEditPageProps) {
   const [instType, setInstType] = useState<string | null>(null)
   const hasShares = Boolean(
     (session?.institution?.config?.modules?.shares ?? instConfig?.modules?.shares) &&
-      (["SACCO", "MFI"].includes((session?.institution?.type as string) || instType || ""))
+      ["SACCO", "MFI"].includes((session?.institution?.type as string) || instType || ""),
   )
   const hasSavings = session?.institution?.config?.modules?.savings
   const [shares, setShares] = useState<any[] | null>(null)
-  const configuredShareValue = (session?.institution?.config?.shareValue ?? instConfig?.shareValue) as number | undefined
+  const configuredShareValue = (session?.institution?.config?.shareValue ?? instConfig?.shareValue) as
+    | number
+    | undefined
 
   useEffect(() => {
     if (hasShares) {
@@ -214,11 +218,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
     }))
   }
 
-  // Upload a single KYC document to Vercel Blob and let the server persist URL
-  const handleDocUpload = async (
-    docType: "passport_photo" | "national_id_front" | "national_id_back",
-    file: File
-  ) => {
+  const handleDocUpload = async (docType: "passport_photo" | "national_id_front" | "national_id_back", file: File) => {
     try {
       setDocUploading((p) => ({ ...p, [docType]: true }))
       const name = `client-kyc/${params.id}/${docType}-${Date.now()}-${file.name}`
@@ -243,6 +243,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
       setSuccess("Document uploaded successfully")
     } catch (e: any) {
       setError(e?.message || "Failed to upload document")
+      throw e // Re-throw for FileUpload component to handle
     } finally {
       setDocUploading((p) => ({ ...p, [docType]: false }))
     }
@@ -391,66 +392,12 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                   Update {terminology.singular.toLowerCase()} information and settings.
                 </p>
               </div>
-
-              {/* Shares Management (for SACCO/MFI with shares enabled) */}
-              {hasShares && (
-                <Card id="shares">
-                  <CardHeader>
-                    <CardTitle>Shares Management</CardTitle>
-                    <CardDescription>
-                      Purchase and manage shares for this {terminology.singular.toLowerCase()}.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {!configuredShareValue && (
-                      <div className="bg-yellow-50 border border-yellow-200 p-2 rounded">
-                        <p className="text-sm text-yellow-600">
-                          Share value is not configured. Please configure it in the institution settings.
-                        </p>
-                      </div>
-                    )}
-                    {shares && (
-                      <div className="space-y-2">
-                        {(() => {
-                          const totalShares = Array.isArray(shares)
-                            ? shares.reduce((acc, r: any) => acc + (r.number_of_shares || 0), 0)
-                            : 0
-                          const lastShareValue = Array.isArray(shares) && shares[0]?.share_value
-                          const totalValue = Array.isArray(shares)
-                            ? shares.reduce((acc, r: any) => acc + (r.total_value || 0), 0)
-                            : 0
-                          return (
-                            <div className="text-sm text-muted-foreground">
-                              <div>Current total shares: <span className="font-medium">{totalShares}</span></div>
-                              <div>Value per share: <span className="font-medium">{lastShareValue ?? configuredShareValue ?? "-"}</span></div>
-                              <div>Total share value: <span className="font-medium">UGX {Number(totalValue || 0).toLocaleString("en-UG")}</span></div>
-                            </div>
-                          )
-                        })()}
-                        <div className="pt-2">
-                          <form onSubmit={handleSharePurchase} className="grid gap-4 md:grid-cols-3 items-end">
-                            <div className="space-y-2">
-                              <Label htmlFor="sharesToBuy">Shares to buy</Label>
-                              <Input id="sharesToBuy" type="number" min={1} required />
-                            </div>
-                            <div className="space-y-2">
-                              <Label>Value per share</Label>
-                              <Input value={configuredShareValue ?? "-"} readOnly />
-                            </div>
-                            <div>
-                              <Button type="submit" disabled={!configuredShareValue}>Purchase shares</Button>
-                            </div>
-                          </form>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
             </div>
 
             {error && <div className="text-sm text-red-600 bg-red-50 border border-red-200 p-2 rounded">{error}</div>}
-            {success && <div className="text-sm text-green-700 bg-green-50 border border-green-200 p-2 rounded">{success}</div>}
+            {success && (
+              <div className="text-sm text-green-700 bg-green-50 border border-green-200 p-2 rounded">{success}</div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Basic Information */}
@@ -532,81 +479,43 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                 </CardContent>
               </Card>
 
-              {/* KYC Documents */}
               <Card id="kyc">
                 <CardHeader>
                   <CardTitle>KYC Documents</CardTitle>
-                  <CardDescription>Upload identification documents. Files are stored in Vercel Blob.</CardDescription>
+                  <CardDescription>
+                    Upload identification documents for verification. Drag and drop files or click to browse.
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Passport Photo */}
-                  <div className="space-y-2">
-                    <Label htmlFor="passportPhoto">Passport Photo</Label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        id="passportPhoto"
-                        type="file"
-                        accept="image/*,application/pdf"
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0]
-                          if (f) await handleDocUpload("passport_photo", f)
-                        }}
-                        disabled={!!docUploading["passport_photo"]}
-                      />
-                      {docUploading["passport_photo"] && <span className="text-sm text-muted-foreground">Uploading...</span>}
-                      {docs.passportPhoto && (
-                        <a href={docs.passportPhoto} target="_blank" rel="noreferrer" className="text-sm underline">
-                          View current
-                        </a>
-                      )}
-                    </div>
-                  </div>
+                <CardContent className="space-y-6">
+                  <FileUpload
+                    label="Passport Photo"
+                    description="Upload a clear passport-style photo (JPG, PNG, or PDF)"
+                    currentUrl={docs.passportPhoto}
+                    uploading={docUploading["passport_photo"]}
+                    onUpload={(file) => handleDocUpload("passport_photo", file)}
+                    accept="image/*,application/pdf"
+                    maxSize={5}
+                  />
 
-                  {/* National ID Front */}
-                  <div className="space-y-2">
-                    <Label htmlFor="nidFront">National ID (Front)</Label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        id="nidFront"
-                        type="file"
-                        accept="image/*,application/pdf"
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0]
-                          if (f) await handleDocUpload("national_id_front", f)
-                        }}
-                        disabled={!!docUploading["national_id_front"]}
-                      />
-                      {docUploading["national_id_front"] && <span className="text-sm text-muted-foreground">Uploading...</span>}
-                      {docs.nationalIdFront && (
-                        <a href={docs.nationalIdFront} target="_blank" rel="noreferrer" className="text-sm underline">
-                          View current
-                        </a>
-                      )}
-                    </div>
-                  </div>
+                  <FileUpload
+                    label="National ID (Front)"
+                    description="Upload the front side of your national ID card"
+                    currentUrl={docs.nationalIdFront}
+                    uploading={docUploading["national_id_front"]}
+                    onUpload={(file) => handleDocUpload("national_id_front", file)}
+                    accept="image/*,application/pdf"
+                    maxSize={5}
+                  />
 
-                  {/* National ID Back */}
-                  <div className="space-y-2">
-                    <Label htmlFor="nidBack">National ID (Back)</Label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        id="nidBack"
-                        type="file"
-                        accept="image/*,application/pdf"
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0]
-                          if (f) await handleDocUpload("national_id_back", f)
-                        }}
-                        disabled={!!docUploading["national_id_back"]}
-                      />
-                      {docUploading["national_id_back"] && <span className="text-sm text-muted-foreground">Uploading...</span>}
-                      {docs.nationalIdBack && (
-                        <a href={docs.nationalIdBack} target="_blank" rel="noreferrer" className="text-sm underline">
-                          View current
-                        </a>
-                      )}
-                    </div>
-                  </div>
+                  <FileUpload
+                    label="National ID (Back)"
+                    description="Upload the back side of your national ID card"
+                    currentUrl={docs.nationalIdBack}
+                    uploading={docUploading["national_id_back"]}
+                    onUpload={(file) => handleDocUpload("national_id_back", file)}
+                    accept="image/*,application/pdf"
+                    maxSize={5}
+                  />
                 </CardContent>
               </Card>
 
@@ -781,6 +690,85 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                 </CardContent>
               </Card>
 
+              {hasShares && (
+                <Card id="shares">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Share className="h-5 w-5" />
+                      Shares Management
+                    </CardTitle>
+                    <CardDescription>
+                      Purchase and manage shares for this {terminology.singular.toLowerCase()}.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {!configuredShareValue && (
+                      <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg">
+                        <p className="text-sm text-yellow-700 font-medium">
+                          Share value is not configured. Please configure it in the institution settings.
+                        </p>
+                      </div>
+                    )}
+                    {shares && (
+                      <div className="space-y-4">
+                        {(() => {
+                          const totalShares = Array.isArray(shares)
+                            ? shares.reduce((acc, r: any) => acc + (r.number_of_shares || 0), 0)
+                            : 0
+                          const lastShareValue = Array.isArray(shares) && shares[0]?.share_value
+                          const totalValue = Array.isArray(shares)
+                            ? shares.reduce((acc, r: any) => acc + (r.total_value || 0), 0)
+                            : 0
+                          return (
+                            <>
+                              <div className="grid grid-cols-3 gap-4 p-4 bg-muted/50 rounded-lg">
+                                <div className="text-center">
+                                  <div className="text-2xl font-bold text-primary">{totalShares}</div>
+                                  <div className="text-sm text-muted-foreground">Total Shares</div>
+                                </div>
+                                <div className="text-center">
+                                  <div className="text-2xl font-bold text-primary">
+                                    {lastShareValue ?? configuredShareValue ?? "-"}
+                                  </div>
+                                  <div className="text-sm text-muted-foreground">Value per Share</div>
+                                </div>
+                                <div className="text-center">
+                                  <div className="text-2xl font-bold text-primary">
+                                    UGX {Number(totalValue || 0).toLocaleString("en-UG")}
+                                  </div>
+                                  <div className="text-sm text-muted-foreground">Total Value</div>
+                                </div>
+                              </div>
+
+                              <div className="border-t pt-4">
+                                <form onSubmit={handleSharePurchase} className="space-y-4">
+                                  <div className="grid gap-4 md:grid-cols-3 items-end">
+                                    <div className="space-y-2">
+                                      <Label htmlFor="sharesToBuy">Shares to Purchase</Label>
+                                      <Input id="sharesToBuy" type="number" min={1} required />
+                                    </div>
+                                    <div className="space-y-2">
+                                      <Label>Value per Share</Label>
+                                      <Input value={`UGX ${configuredShareValue ?? "-"}`} readOnly />
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <Calculator className="h-4 w-4 text-muted-foreground" />
+                                      <Button type="submit" disabled={!configuredShareValue} className="flex-1">
+                                        Purchase Shares
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </form>
+                              </div>
+                            </>
+                          )
+                        })()}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Status & Management */}
               <Card>
                 <CardHeader>
@@ -788,43 +776,40 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                   <CardDescription>Account status and administrative information.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4" id="notes">
-                    <div className="space-y-2">
-                      <Label htmlFor="status">Status</Label>
-                      <Select value={formData.status} onValueChange={(value) => handleInputChange("status", value)}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Active">Active</SelectItem>
-                          <SelectItem value="Inactive">Inactive</SelectItem>
-                          <SelectItem value="Suspended">Suspended</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="kycStatus">KYC Status</Label>
-                      <Select
-                        value={formData.kycStatus}
-                        onValueChange={(value) => handleInputChange("kycStatus", value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select KYC status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Verified">Verified</SelectItem>
-                          <SelectItem value="Pending">Pending</SelectItem>
-                          <SelectItem value="Rejected">Rejected</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="loanOfficer">Loan Officer</Label>
-                      <Input
-                        id="loanOfficer"
-                        value={formData.loanOfficer}
-                        onChange={(e) => handleInputChange("loanOfficer", e.target.value)}
-                      />
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="status">Status</Label>
+                    <Select value={formData.status} onValueChange={(value) => handleInputChange("status", value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Active">Active</SelectItem>
+                        <SelectItem value="Inactive">Inactive</SelectItem>
+                        <SelectItem value="Suspended">Suspended</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="kycStatus">KYC Status</Label>
+                    <Select value={formData.kycStatus} onValueChange={(value) => handleInputChange("kycStatus", value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select KYC status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Verified">Verified</SelectItem>
+                        <SelectItem value="Pending">Pending</SelectItem>
+                        <SelectItem value="Rejected">Rejected</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="loanOfficer">Loan Officer</Label>
+                    <Input
+                      id="loanOfficer"
+                      value={formData.loanOfficer}
+                      onChange={(e) => handleInputChange("loanOfficer", e.target.value)}
+                    />
+                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="notes">Notes</Label>
                     <Textarea
