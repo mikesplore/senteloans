@@ -131,20 +131,25 @@ Acceptance Criteria:
 ---
 
 ### Phase 9 — Savings (Accounts) Migration
-- [ ] `/savings` reads live accounts from DB with columns aligned to `senteloans_savings_accounts`
-- [ ] Basic filters: status, account type; server-side pagination
-- [ ] `/savings/[id]` reads a single account and shows recent transactions
-- [ ] Edit account fields where appropriate (e.g., status); RLS-safe API
-- [ ] Client-side validation for all edits (required fields, sensible constraints)
+- [x] `/savings` reads live accounts from DB with columns aligned to `senteloans_savings_accounts`
+- [x] Basic filters: status, account type; server-side pagination
+- [x] `/savings/[id]` reads a single account and shows recent transactions
+- [x] Edit account fields where appropriate (Status only); RLS-safe API
+- [x] Client-side validation for edits (required fields, sensible constraints)
 
 APIs:
-- [ ] `GET /api/institution/savings` list with pagination, filters (institution-scoped)
-- [ ] `GET /api/institution/savings/[id]` detail
-- [ ] `PUT /api/institution/savings/[id]` update editable fields
+- [x] `GET /api/institution/savings` list with pagination, filters (institution-scoped)
+- [x] `GET /api/institution/savings/[id]` detail
+- [x] `PUT /api/institution/savings/[id]` update editable fields (Status)
   
 RLS & Schema References:
 - Schema: `scripts/01-create-schema.sql` — table `senteloans_savings_accounts`
 - RLS: `scripts/02-row-level-security.sql` — `savings_accounts_access_policy` (institution_id = get_current_institution_id())
+
+Notes:
+- Removed `interest_rate` and `minimum_balance` from `senteloans_savings_accounts` (managed at institution/product level).
+- Added composite key on clients and composite FK on savings to enforce `(client_id, institution_id)` consistency.
+- Disallowed Closed -> Active status transition in API and UI.
 
 Acceptance Criteria:
 - Savings list and detail pages read live data with no mock usage
