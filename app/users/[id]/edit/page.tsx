@@ -50,6 +50,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
     occupation: "",
     monthlyIncome: "",
     nextOfKin: "",
+    nextOfKinRelationship: "",
     nextOfKinPhone: "",
     status: "",
     kycStatus: "",
@@ -91,6 +92,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
           occupation: client.occupation || "",
           monthlyIncome: (client.monthly_income ?? "").toString(),
           nextOfKin: client.next_of_kin_name || "",
+          nextOfKinRelationship: client.next_of_kin_relationship || "",
           nextOfKinPhone: client.next_of_kin_phone || "",
           status: client.status || "",
           kycStatus: client.kyc_status || "",
@@ -242,7 +244,6 @@ export default function UserEditPage({ params }: UserEditPageProps) {
         if (docType === "national_id_back") next.nationalIdBack = res.url
         return next
       })
-      setSuccess("Document uploaded successfully")
     } catch (e: any) {
       setError(e?.message || "Failed to upload document")
       throw e // Re-throw for FileUpload component to handle
@@ -521,6 +522,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                     onUpload={(file) => handleDocUpload("passport_photo", file)}
                     accept="image/*,application/pdf"
                     maxSize={5}
+                    layout="inline"
                   />
 
                   <FileUpload
@@ -531,6 +533,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                     onUpload={(file) => handleDocUpload("national_id_front", file)}
                     accept="image/*,application/pdf"
                     maxSize={5}
+                    layout="inline"
                   />
 
                   <FileUpload
@@ -541,6 +544,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
                     onUpload={(file) => handleDocUpload("national_id_back", file)}
                     accept="image/*,application/pdf"
                     maxSize={5}
+                    layout="inline"
                   />
                 </CardContent>
               </Card>
