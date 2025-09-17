@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,26 +10,52 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Progress } from "@/components/ui/progress"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockTransactions, type Transaction } from "@/lib/mock-data"
+// Live data: fetched from /api/institution/transactions
 import { Search, Plus, Eye, TrendingUp, TrendingDown, ArrowUpDown } from "lucide-react"
 import Link from "next/link"
 
 export default function TransactionsPage() {
-  const [transactions] = useState<Transaction[]>(mockTransactions)
+  const [transactions, setTransactions] = useState<any[]>([])
+  const [recentTransactions, setRecentTransactions] = useState<any[]>([])
+  const [total, setTotal] = useState<number>(0)
+  const [page, setPage] = useState<number>(1)
+  const [pageSize, setPageSize] = useState<number>(10)
+  const [loading, setLoading] = useState<boolean>(false)
+  const [error, setError] = useState<string>("")
+
   const [searchTerm, setSearchTerm] = useState("")
   const [typeFilter, setTypeFilter] = useState<string>("all")
   const [modeFilter, setModeFilter] = useState<string>("all")
 
-  const filteredTransactions = transactions.filter((transaction) => {
-    const matchesSearch =
-      (transaction.memberName?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
-      (transaction.description?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
-      (transaction.id?.toLowerCase() || "").includes(searchTerm.toLowerCase())
-    const matchesType = typeFilter === "all" || transaction.type === typeFilter
-    const matchesMode = modeFilter === "all" || transaction.mode === modeFilter
-
-    return matchesSearch && matchesType && matchesMode
-  })
+  useEffect(() => {
+    let abort = false
+    ;(async () => {
+      setLoading(true)
+      setError("")
+      try {
+        const params = new URLSearchParams()
+        params.set("page", String(page))
+        params.set("pageSize", String(pageSize))
+        if (typeFilter !== "all") params.set("type", typeFilter)
+        if (modeFilter !== "all") params.set("mode", modeFilter)
+        if (searchTerm.trim()) params.set("search", searchTerm.trim())
+        const res = await fetch(`/api/institution/transactions?${params.toString()}`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Failed to load transactions")
+        if (abort) return
+        setTransactions(data.items || [])
+        setRecentTransactions(data.recentTransactions || [])
+        setTotal(data.total || 0)
+      } catch (e: any) {
+        if (!abort) setError(e?.message || "Failed to load transactions")
+      } finally {
+        if (!abort) setLoading(false)
+      }
+    })()
+    return () => {
+      abort = true
+    }
+  }, [page, pageSize, typeFilter, modeFilter, searchTerm])
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-UG", {
@@ -66,7 +92,7 @@ export default function TransactionsPage() {
     }
   }
 
-  // Calculate statistics
+  // Calculate statistics (based on current page data)
   const totalTransactions = transactions.length
   const totalDeposits = transactions.filter((t) => t.type === "Deposit").length
   const totalWithdrawals = transactions.filter((t) => t.type === "Withdrawal").length
@@ -80,10 +106,7 @@ export default function TransactionsPage() {
     .reduce((sum, t) => sum + t.amount, 0)
   const netCashFlow = totalDepositAmount - totalWithdrawalAmount
 
-  // Recent transactions (last 30 days)
-  const thirtyDaysAgo = new Date()
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-  const recentTransactions = transactions.filter((t) => new Date(t.date) >= thirtyDaysAgo).slice(0, 10)
+  // Recent transactions loaded from API
 
   return (
     <div className="flex h-screen bg-background">
@@ -197,6 +220,16 @@ export default function TransactionsPage() {
               </CardContent>
             </Card>
 
+            {/* Errors / Loading */}
+            {error && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Error</CardTitle>
+                  <CardDescription className="text-destructive">{error}</CardDescription>
+                </CardHeader>
+              </Card>
+            )}
+
             {/* Recent Transactions Summary */}
             <Card>
               <CardHeader>
@@ -205,7 +238,7 @@ export default function TransactionsPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {recentTransactions.map((transaction) => (
+                  {recentTransactions.map((transaction: any) => (
                     <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-lg">
                       <div className="flex items-center space-x-3">
                         {getTransactionIcon(transaction.type)}
@@ -229,7 +262,7 @@ export default function TransactionsPage() {
             {/* Transactions Table */}
             <Card>
               <CardHeader>
-                <CardTitle>All Transactions ({filteredTransactions.length})</CardTitle>
+                <CardTitle>All Transactions ({transactions.length}{total ? ` of ${total}` : ""})</CardTitle>
                 <CardDescription>Complete list of all financial transactions.</CardDescription>
               </CardHeader>
               <CardContent>
@@ -247,10 +280,10 @@ export default function TransactionsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredTransactions.map((transaction) => (
+                    {transactions.map((transaction: any) => (
                       <TableRow key={transaction.id}>
                         <TableCell>
-                          <div className="font-medium">TXN-{transaction.id.padStart(3, "0")}</div>
+                          <div className="font-medium">{transaction.transaction_number || transaction.id}</div>
                         </TableCell>
                         <TableCell>
                           <div className="font-medium">{transaction.memberName}</div>
@@ -274,14 +307,35 @@ export default function TransactionsPage() {
                           <div className="font-medium">{formatCurrency(transaction.balance)}</div>
                         </TableCell>
                         <TableCell>
-                          <Button variant="ghost" size="icon">
-                            <Eye className="h-4 w-4" />
-                          </Button>
+                          <Link href={`/transactions/${transaction.id}`}>
+                            <Button variant="ghost" size="icon" aria-label="View details">
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </Link>
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
+
+                {/* Pagination */}
+                <div className="flex items-center justify-between pt-4">
+                  <div className="text-sm text-muted-foreground">
+                    Page {page} • Showing {transactions.length} of {total}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                      Previous
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={loading || page * pageSize >= total}
+                      onClick={() => setPage((p) => p + 1)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>

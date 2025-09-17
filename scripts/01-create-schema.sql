@@ -187,6 +187,9 @@ CREATE TABLE IF NOT EXISTS senteloans_loans (
     
     CONSTRAINT uk_loans_application UNIQUE (institution_id, application_id),
     
+    -- Composite unique key to support institution-scoped FKs
+    CONSTRAINT uk_loans_id_institution UNIQUE (id, institution_id),
+
     CONSTRAINT chk_loans_dates CHECK (
         (approval_date IS NULL OR approval_date >= application_date) AND
         (disbursement_date IS NULL OR disbursement_date >= approval_date) AND
@@ -223,6 +226,8 @@ CREATE TABLE IF NOT EXISTS senteloans_savings_accounts (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     
     CONSTRAINT uk_accounts_number UNIQUE (institution_id, account_number),
+    -- Composite unique key to support institution-scoped FKs
+    CONSTRAINT uk_savings_id_institution UNIQUE (id, institution_id),
     
     CONSTRAINT chk_accounts_balance CHECK (available_balance <= total_balance)
     ,
@@ -257,6 +262,18 @@ CREATE TABLE IF NOT EXISTS senteloans_transactions (
     
     CONSTRAINT uk_transactions_number UNIQUE (institution_id, transaction_number),
     
+    -- Enforce tenant consistency via composite FKs (client/account only for now; loans to be added later)
+    CONSTRAINT fk_transactions_client_institution
+      FOREIGN KEY (client_id, institution_id)
+      REFERENCES senteloans_clients (id, institution_id)
+      ON UPDATE CASCADE
+      ON DELETE RESTRICT,
+    CONSTRAINT fk_transactions_account_institution
+      FOREIGN KEY (account_id, institution_id)
+      REFERENCES senteloans_savings_accounts (id, institution_id)
+      ON UPDATE CASCADE
+      ON DELETE RESTRICT,
+
     CONSTRAINT chk_transactions_reference CHECK (
         (account_id IS NOT NULL AND loan_id IS NULL) OR
         (account_id IS NULL AND loan_id IS NOT NULL) OR
@@ -317,6 +334,9 @@ CREATE INDEX IF NOT EXISTS idx_transactions_client_id ON senteloans_transactions
 CREATE INDEX IF NOT EXISTS idx_transactions_date ON senteloans_transactions(institution_id, transaction_date DESC);
 CREATE INDEX IF NOT EXISTS idx_transactions_account_id ON senteloans_transactions(account_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_loan_id ON senteloans_transactions(loan_id);
+-- Additional indexes for common filters on transactions
+CREATE INDEX IF NOT EXISTS idx_transactions_institution_type ON senteloans_transactions(institution_id, type);
+CREATE INDEX IF NOT EXISTS idx_transactions_institution_mode ON senteloans_transactions(institution_id, mode);
 CREATE INDEX IF NOT EXISTS idx_repayments_loan_id ON senteloans_loan_repayments(loan_id);
 CREATE INDEX IF NOT EXISTS idx_repayments_due_date ON senteloans_loan_repayments(due_date);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_institution_id ON senteloans_audit_logs(institution_id);
