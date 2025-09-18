@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 
 // GET /api/institution/savings
-// Query params: page (1-based), pageSize, status, account_type, search
+// Query params: page (1-based), pageSize, status, account_type, search, client_id, limit
 export async function GET(req: Request) {
   try {
     const supabase = await createClient()
@@ -11,10 +11,18 @@ export async function GET(req: Request) {
 
     const url = new URL(req.url)
     const page = Math.max(parseInt(url.searchParams.get("page") || "1", 10), 1)
-    const pageSize = Math.min(Math.max(parseInt(url.searchParams.get("pageSize") || "10", 10), 1), 100)
+    let pageSize = Math.min(Math.max(parseInt(url.searchParams.get("pageSize") || "10", 10), 1), 100)
     const status = url.searchParams.get("status") || ""
     const accountType = url.searchParams.get("account_type") || ""
     const search = url.searchParams.get("search") || ""
+    const clientId = url.searchParams.get("client_id") || ""
+    const limit = url.searchParams.get("limit") || ""
+
+    // If limit is provided, prefer it over pagination
+    if (limit) {
+      const n = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 200)
+      pageSize = n
+    }
 
     // Build base query (no joins to avoid RLS/relationship issues)
     let query = supabase
@@ -27,6 +35,7 @@ export async function GET(req: Request) {
 
     if (status) query = query.eq("status", status)
     if (accountType) query = query.eq("account_type", accountType)
+    if (clientId) query = query.eq("client_id", clientId)
     if (search) {
       // For now, search only account_number to keep query simple and RLS-friendly
       query = query.ilike("account_number", `%${search}%`)
@@ -53,13 +62,19 @@ export async function GET(req: Request) {
       }, {})
     }
 
-    // Recent transactions (fetch base fields, then enrich)
-    const { data: recentTx, error: txErr } = await supabase
-      .from("senteloans_transactions")
-      .select(`id, type, amount, mode, balance_after, transaction_date, account_id:account_id, client_id:client_id`)
-      .order("transaction_date", { ascending: false })
-      .limit(5)
-    if (txErr) return NextResponse.json({ error: txErr.message }, { status: 400 })
+    // Recent transactions scoped to the fetched accounts
+    let recentTx: any[] = []
+    if ((data || []).length > 0) {
+      const ids = (data || []).map((r: any) => r.id)
+      const { data: txRows, error: txErr } = await supabase
+        .from("senteloans_transactions")
+        .select(`id, type, amount, mode, balance_after, transaction_date, account_id, client_id`)
+        .in("account_id", ids)
+        .order("transaction_date", { ascending: false })
+        .limit(5)
+      if (txErr) return NextResponse.json({ error: txErr.message }, { status: 400 })
+      recentTx = txRows || []
+    }
 
     // Map account ids to numbers
     const accountIds = Array.from(new Set((recentTx || []).map((t: any) => t.account_id).filter(Boolean)))

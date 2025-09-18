@@ -32,6 +32,8 @@ export default function UserProfilePage() {
   const [user, setUser] = useState<any>(null)
   const [session, setSession] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [loadingSavings, setLoadingSavings] = useState(false)
+  const [primarySavingsId, setPrimarySavingsId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -142,6 +144,28 @@ export default function UserProfilePage() {
     }
   }, [userId])
 
+  // Fetch client's primary savings account id to power the "View Savings" link
+  useEffect(() => {
+    let cancelled = false
+    async function loadSavings() {
+      if (!user?.id) return
+      setLoadingSavings(true)
+      try {
+        const res = await fetch(`/api/institution/savings?client_id=${encodeURIComponent(user.id)}&limit=1`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || "Failed to load savings")
+        const first = (data.items || [])[0]
+        if (!cancelled) setPrimarySavingsId(first?.id || null)
+      } catch (_e) {
+        if (!cancelled) setPrimarySavingsId(null)
+      } finally {
+        if (!cancelled) setLoadingSavings(false)
+      }
+    }
+    loadSavings()
+    return () => { cancelled = true }
+  }, [user?.id])
+
   if (loading) {
     return (
       <div className="flex h-screen bg-background">
@@ -234,12 +258,19 @@ export default function UserProfilePage() {
                           </Button>
                         </Link>
                         {hasSavings && (
-                          <Link href={`/users/${user.id}/savings`}>
-                            <Button variant="outline" size="sm">
+                          primarySavingsId ? (
+                            <Link href={`/savings/${primarySavingsId}`}>
+                              <Button variant="outline" size="sm">
+                                <PiggyBank className="h-4 w-4 mr-2" />
+                                View Savings
+                              </Button>
+                            </Link>
+                          ) : (
+                            <Button variant="outline" size="sm" disabled title={loadingSavings ? "Loading..." : "No savings account found"}>
                               <PiggyBank className="h-4 w-4 mr-2" />
                               View Savings
                             </Button>
-                          </Link>
+                          )
                         )}
                         <Link href={`/users/${user.id}/edit`}>
                           <Button variant="outline" size="sm">

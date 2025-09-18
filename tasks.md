@@ -156,29 +156,36 @@ Acceptance Criteria:
 - Updates persist and are blocked across tenants by RLS
 
 ### Phase 10 — Transactions Migration
-- [ ] `/transactions` reads live transactions from DB (`senteloans_transactions`) with columns aligned to schema
-- [ ] Filters: type, mode, date range, member/client search; server-side pagination (institution-scoped)
-- [ ] Replace all mock imports in `/transactions` with API calls; remove dependency on `mockTransactions`
-- [ ] Transaction detail view (read-only): `/transactions/[id]` or drawer/modal with full fields (client, account/loan, processed_by, reference_number, status)
-- [ ] Update Account Details page `/savings/[id]` Transaction History to load live transactions (map `transaction_date` -> displayed date, `balance_after` -> displayed balance)
-- [ ] Creation: Wire `/transactions/new` to live DB (Deposit/Withdrawal initially; Loan Repayment/Disbursement optional follow-up)
-- [ ] Client-side validation on creation form (amount > 0, required fields, sufficient balance on withdrawals, active account status)
-- [ ] Backend: `POST /api/institution/transactions` executes DB transaction to insert row and update balances:
+- [x] `/transactions` reads live transactions from DB (`senteloans_transactions`) with columns aligned to schema
+- [x] Filters: type, mode, member/client search; server-side pagination (institution-scoped)
+  - [ ] Date range filter (follow-up)
+- [x] Replace all mock imports in `/transactions` with API calls; remove dependency on `mockTransactions`
+- [x] Transaction detail view (read-only): dedicated route `/transactions/[id]` with full fields (client, account, processed_by, reference_number, status)
+- [x] Update Account Details page `/savings/[id]` Transaction History to load live transactions (map `transaction_date` -> displayed date, `balance_after` -> displayed balance)
+- [x] `/transactions/new` successfully creates a transaction and updates balances atomically; errors are validated client-side and server-side with clear toasts
+- [x] Client-side validation on creation form:
+  - [x] Required fields and amount > 0
+  - [ ] Sufficient balance on withdrawals
+  - [ ] Active account status guard
+- [x] Backend: `POST /api/institution/transactions` executes DB transaction to insert row and update balances:
   - Savings: update `senteloans_savings_accounts.available_balance/total_balance` and `last_transaction_date`
   - Loans (if implemented): update `senteloans_loans.outstanding_balance` and optionally create/update repayment schedule rows
   - Insert `senteloans_transactions` with `transaction_number`, `type`, `mode`, `description`, `balance_before`, `balance_after`, `processed_by`, `transaction_date`, `status`
   - Append audit log entry to `senteloans_audit_logs`
 - [ ] APIs:
-  - [ ] `GET /api/institution/transactions` list with pagination, filters (institution-scoped)
-  - [ ] `GET /api/institution/transactions/[id]` detail
-  - [ ] `POST /api/institution/transactions` create deposit/withdrawal (and optionally loan repayment/disbursement)
+  - [x] `GET /api/institution/transactions` list with pagination, filters (institution-scoped)
+  - [x] `GET /api/institution/transactions/[id]` detail
+  - [x] `POST /api/institution/transactions` create deposit/withdrawal (and optionally loan repayment/disbursement)
   - [ ] Convenience (optional): `GET /api/institution/clients/[id]/transactions`, `GET /api/institution/savings/[id]/transactions`
 - [ ] RLS & Schema References:
   - Schema: `scripts/01-create-schema.sql` — table `senteloans_transactions` and related `senteloans_savings_accounts`, `senteloans_loans`
   - RLS: `scripts/02-row-level-security.sql` — ensure `transactions_access_policy` includes `WITH CHECK (institution_id = get_current_institution_id())` for INSERT/UPDATE
-  - Indexes available: `idx_transactions_institution_id`, `idx_transactions_date`, `idx_transactions_account_id`, `idx_transactions_loan_id`
-- [ ] Cleanup: Remove `mockTransactions`, `mockSavingsAccounts`, `mockMembers` usage from `/transactions` and `/transactions/new`
+  - Indexes available: `idx_transactions_institution_id`, `idx_transactions_date`, `idx_transactions_account_id`, `idx_transactions_loan_id`, `idx_transactions_institution_type`, `idx_transactions_institution_mode`
+- [x] Cleanup: Remove `mockTransactions`, `mockSavingsAccounts`, `mockMembers` usage from `/transactions` and `/transactions/new`
 - [ ] Reports (follow-up): Align `/reports/transactions` to live data and filters
+
+Notes (Phase 10):
+- Composite FKs added and applied for transactions → client/account to enforce tenant consistency; loan FK deferred until loan migration.
 
 Acceptance Criteria:
 - `/transactions` renders live institution-scoped data with filters and server-side pagination; no mock usage

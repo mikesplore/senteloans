@@ -8,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockSavingsAccounts, mockMembers } from "@/lib/mock-data"
 import {
   ArrowLeft,
   Search,
@@ -22,6 +21,8 @@ import {
   ArrowRight,
 } from "lucide-react"
 import Link from "next/link"
+import { useToast } from "@/components/ui/toast"
+import { useEffect } from "react"
 
 type TransactionStep = "member-search" | "account-selection" | "transaction-details" | "confirmation"
 
@@ -51,6 +52,7 @@ interface TransactionData {
 
 export default function NewTransactionPage() {
   const router = useRouter()
+  const { toast } = useToast()
 
   const [currentStep, setCurrentStep] = useState<TransactionStep>("member-search")
   const [searchQuery, setSearchQuery] = useState("")
@@ -62,45 +64,85 @@ export default function NewTransactionPage() {
     paymentMode: "Cash",
     notes: "",
   })
+  const [submitting, setSubmitting] = useState(false)
+  const [memberResults, setMemberResults] = useState<any[]>([])
+  const [loadingMembers, setLoadingMembers] = useState(false)
+  const [accounts, setAccounts] = useState<MemberAccount[]>([])
+  const [loadingAccounts, setLoadingAccounts] = useState(false)
+  const [expandedMemberId, setExpandedMemberId] = useState<string | null>(null)
+  const [accountsByMember, setAccountsByMember] = useState<Record<string, MemberAccount[]>>({})
+  const [loadingAccountsFor, setLoadingAccountsFor] = useState<string | null>(null)
 
-  const searchMembers = () => {
-    if (!searchQuery.trim()) return []
+  // Live search members using API
+  useEffect(() => {
+    let timer: any
+    let abort = false
+    const doSearch = async () => {
+      const q = searchQuery.trim()
+      if (q.length < 2) {
+        setMemberResults([])
+        return
+      }
+      setLoadingMembers(true)
+      try {
+        const res = await fetch(`/api/institution/clients?search=${encodeURIComponent(q)}&limit=10`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || "Failed to search members")
+        if (!abort) setMemberResults(data.clients || [])
+      } catch (e) {
+        if (!abort) setMemberResults([])
+      } finally {
+        if (!abort) setLoadingMembers(false)
+      }
+    }
+    timer = setTimeout(doSearch, 300)
+    return () => {
+      abort = true
+      clearTimeout(timer)
+    }
+  }, [searchQuery])
 
-    return mockMembers
-      .filter(
-        (member) =>
-          member.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          member.memberNumber.toLowerCase().includes(searchQuery.toLowerCase()),
-      )
-      .slice(0, 5) // Limit to 5 results for better UX
+  const fetchMemberAccounts = async (memberId: string) => {
+    setLoadingAccounts(true)
+    try {
+      const res = await fetch(`/api/institution/savings?client_id=${encodeURIComponent(memberId)}&limit=50`, { cache: "no-store" })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.error || "Failed to load accounts")
+      const mapped: MemberAccount[] = (data.items || data.accounts || []).map((a: any) => ({
+        id: a.id,
+        type: "Savings",
+        accountNumber: a.account_number || a.accountNumber,
+        balance: Number(a.available_balance ?? a.availableBalance ?? 0),
+        accountType: a.account_type || a.accountType,
+      }))
+      setAccounts(mapped)
+      return mapped
+    } catch (e) {
+      setAccounts([])
+      return [] as MemberAccount[]
+    } finally {
+      setLoadingAccounts(false)
+    }
   }
 
-  const getMemberAccounts = (memberId: string): MemberAccount[] => {
-    const accounts: MemberAccount[] = []
-
-    // Add savings accounts
-    const savingsAccounts = mockSavingsAccounts.filter((account) => account.memberId === memberId)
-    savingsAccounts.forEach((account) => {
-      accounts.push({
-        id: account.id,
+  // Load accounts for a member in the search results (expand preview)
+  const loadAccountsForMember = async (memberId: string) => {
+    setLoadingAccountsFor(memberId)
+    try {
+      // Use same endpoint but don't overwrite main accounts selection state
+      const res = await fetch(`/api/institution/savings?client_id=${encodeURIComponent(memberId)}&limit=50`, { cache: "no-store" })
+      const data = await res.json()
+      const mapped: MemberAccount[] = (data.items || data.accounts || []).map((a: any) => ({
+        id: a.id,
         type: "Savings",
-        accountNumber: account.accountNumber,
-        balance: account.availableBalance,
-        accountType: account.accountType,
-      })
-    })
-
-    // Add shares account
-    const member = mockMembers.find((m) => m.id === memberId)
-    if (member && member.numberOfShares > 0) {
-      accounts.push({
-        id: `${memberId}-shares`,
-        type: "Shares",
-        balance: member.totalShareValue,
-      })
+        accountNumber: a.account_number || a.accountNumber,
+        balance: Number(a.available_balance ?? a.availableBalance ?? 0),
+        accountType: a.account_type || a.accountType,
+      }))
+      setAccountsByMember((prev) => ({ ...prev, [memberId]: mapped }))
+    } finally {
+      setLoadingAccountsFor(null)
     }
-
-    return accounts
   }
 
   const selectMember = (member: any) => {
@@ -108,12 +150,13 @@ export default function NewTransactionPage() {
       ...prev,
       member: {
         id: member.id,
-        fullName: member.fullName,
-        memberNumber: member.memberNumber,
-        kycStatus: member.kycStatus,
+        fullName: member.full_name || member.fullName,
+        memberNumber: member.client_number || member.clientNumber,
+        kycStatus: member.kyc_status || member.kycStatus,
       },
     }))
     setCurrentStep("account-selection")
+    fetchMemberAccounts(member.id)
   }
 
   const selectAccountAndTransaction = (account: MemberAccount, transactionType: "Deposit" | "Withdrawal") => {
@@ -126,8 +169,47 @@ export default function NewTransactionPage() {
   }
 
   const completeTransaction = () => {
-    console.log("Processing transaction:", transactionData)
+    // Move to confirmation step; actual persistence happens after final confirm
     setCurrentStep("confirmation")
+  }
+
+  const confirmAndSubmit = async () => {
+    if (!transactionData.member || !transactionData.account || !transactionData.transactionType || !transactionData.amount) {
+      toast({ title: "Missing information", description: "Select member, account, type and enter amount.", variant: "destructive" })
+      return
+    }
+    const amountNum = Number(transactionData.amount)
+    if (!Number.isFinite(amountNum) || amountNum <= 0) {
+      toast({ title: "Invalid amount", description: "Amount must be greater than zero.", variant: "destructive" })
+      return
+    }
+    // Map UI payment mode to DB enum
+    const mode = transactionData.paymentMode === "Bank" ? "Bank Transfer" : transactionData.paymentMode
+    const payload = {
+      client_id: transactionData.member.id,
+      account_id: transactionData.account.id,
+      type: transactionData.transactionType,
+      amount: amountNum,
+      mode,
+      description: transactionData.notes || "",
+    }
+    setSubmitting(true)
+    try {
+      const res = await fetch("/api/institution/transactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.error || "Failed to create transaction")
+
+      toast({ title: "Transaction created", description: `Transaction ${data.transaction_number} completed.` })
+      router.push(`/transactions/${data.id}`)
+    } catch (e: any) {
+      toast({ title: "Create failed", description: e?.message || "Unexpected error", variant: "destructive" })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const startNewTransaction = () => {
@@ -292,7 +374,7 @@ export default function NewTransactionPage() {
 
                     {searchQuery && (
                       <div className="space-y-2">
-                        {searchMembers().map((member) => (
+                        {memberResults.map((member) => (
                           <div
                             key={member.id}
                             className="p-4 border border-border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
@@ -300,25 +382,91 @@ export default function NewTransactionPage() {
                           >
                             <div className="flex items-center justify-between">
                               <div>
-                                <div className="font-medium">{member.fullName}</div>
-                                <div className="text-sm text-muted-foreground">ID: {member.memberNumber}</div>
+                                <div className="font-medium">{member.full_name || member.fullName}</div>
+                                        <div className="text-sm text-muted-foreground">
+                                  Client No: {member.client_number || member.clientNumber}
+                                </div>
+                                {(member.phone_number || member.phoneNumber || member.email) && (
+                                  <div className="text-xs text-muted-foreground">
+                                    {(member.phone_number || member.phoneNumber) ?? ""}
+                                    {((member.phone_number || member.phoneNumber) && member.email) ? " • " : ""}
+                                    {member.email ?? ""}
+                                  </div>
+                                )}
                               </div>
                               <div className="flex items-center space-x-2">
-                                {member.kycStatus === "Verified" && (
+                                {(member.kyc_status || member.kycStatus) === "Verified" && (
                                   <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">
                                     Verified
                                   </span>
                                 )}
-                                <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                                <button
+                                  type="button"
+                                  className="text-xs underline text-primary"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    const next = expandedMemberId === member.id ? null : member.id
+                                    setExpandedMemberId(next)
+                                    if (next && !accountsByMember[member.id]) {
+                                      loadAccountsForMember(member.id)
+                                    }
+                                  }}
+                                >
+                                  {expandedMemberId === member.id ? "Hide accounts" : "View accounts"}
+                                </button>
                               </div>
                             </div>
+
+                            {expandedMemberId === member.id && (
+                              <div className="mt-3 space-y-2">
+                                {loadingAccountsFor === member.id && (
+                                  <div className="text-xs text-muted-foreground">Loading accounts…</div>
+                                )}
+                                {(accountsByMember[member.id] || []).map((acc) => (
+                                  <div
+                                    key={acc.id}
+                                    className="flex items-center justify-between border rounded p-2 bg-background hover:bg-muted/50 cursor-pointer"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      // Proceed to account-selection with ONLY the clicked account
+                                      setTransactionData((prev) => ({
+                                        ...prev,
+                                        member: {
+                                          id: member.id,
+                                          fullName: member.full_name || member.fullName,
+                                          memberNumber: member.client_number || member.clientNumber,
+                                          kycStatus: member.kyc_status || member.kycStatus,
+                                        },
+                                        account: null,
+                                        transactionType: "",
+                                      }))
+                                      setAccounts([acc])
+                                      setExpandedMemberId(null)
+                                      setCurrentStep("account-selection")
+                                    }}
+                                  >
+                                    <div>
+                                      <div className="text-sm font-medium">{acc.type} {acc.accountNumber ? `• ${acc.accountNumber}` : ""}</div>
+                                      <div className="text-xs text-muted-foreground">Balance: {formatCurrency(acc.balance)}</div>
+                                    </div>
+                                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                                  </div>
+                                ))}
+                                {(accountsByMember[member.id] || []).length === 0 && loadingAccountsFor !== member.id && (
+                                  <div className="text-xs text-muted-foreground">No active accounts for this member</div>
+                                )}
+                              </div>
+                            )}
                           </div>
                         ))}
 
-                        {searchMembers().length === 0 && (
+                        {memberResults.length === 0 && !loadingMembers && (
                           <div className="text-center py-8 text-muted-foreground">
                             No members found matching "{searchQuery}"
                           </div>
+                        )}
+                        {loadingMembers && (
+                          <div className="text-center py-4 text-muted-foreground">Searching…</div>
                         )}
                       </div>
                     )}
@@ -339,8 +487,7 @@ export default function NewTransactionPage() {
 
                   <div className="space-y-4">
                     <h3 className="text-base font-medium">Select Account & Transaction Type</h3>
-
-                    {getMemberAccounts(transactionData.member.id).map((account) => (
+                    {accounts.map((account) => (
                       <div key={account.id} className="border border-border rounded-lg p-4">
                         <div className="flex items-center justify-between mb-4">
                           <div>
@@ -376,10 +523,13 @@ export default function NewTransactionPage() {
                       </div>
                     ))}
 
-                    {getMemberAccounts(transactionData.member.id).length === 0 && (
+                    {accounts.length === 0 && !loadingAccounts && (
                       <div className="text-center py-8 text-muted-foreground">
                         No active accounts found for this member
                       </div>
+                    )}
+                    {loadingAccounts && (
+                      <div className="text-center py-4 text-muted-foreground">Loading accounts…</div>
                     )}
                   </div>
 
@@ -505,12 +655,9 @@ export default function NewTransactionPage() {
               {/* Step 4: Confirmation */}
               {currentStep === "confirmation" && transactionData.member && transactionData.account && (
                 <div className="space-y-6">
-                  <div className="text-center py-8">
-                    <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                      <CheckCircle className="h-8 w-8 text-green-600" />
-                    </div>
-                    <h2 className="text-2xl font-semibold mb-2 text-green-600">Transaction Successful!</h2>
-                    <p className="text-muted-foreground">The transaction has been processed successfully</p>
+                  <div className="text-center py-2">
+                    <h2 className="text-2xl font-semibold">Confirm Transaction</h2>
+                    <p className="text-muted-foreground">Review the details below, then confirm to save.</p>
                   </div>
 
                   <div className="max-w-md mx-auto bg-muted/50 border border-border rounded-lg p-6 space-y-3">
@@ -522,7 +669,7 @@ export default function NewTransactionPage() {
                       </div>
                       <div className="flex justify-between">
                         <span>Account:</span>
-                        <span className="font-medium">{transactionData.account.type}</span>
+                        <span className="font-medium">{transactionData.account.type}{transactionData.account.accountNumber && ` • ${transactionData.account.accountNumber}`}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Type:</span>
@@ -536,27 +683,16 @@ export default function NewTransactionPage() {
                         <span>Mode:</span>
                         <span className="font-medium">{transactionData.paymentMode}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>New Balance:</span>
-                        <span className="font-medium">
-                          {formatCurrency(
-                            transactionData.transactionType === "Deposit"
-                              ? transactionData.account.balance + Number.parseFloat(transactionData.amount)
-                              : transactionData.account.balance - Number.parseFloat(transactionData.amount),
-                          )}
-                        </span>
-                      </div>
                     </div>
                   </div>
 
-                  <div className="flex justify-center space-x-4">
-                    <Button variant="outline">
-                      <Printer className="h-4 w-4 mr-2" />
-                      Print Receipt
+                  <div className="flex justify-between">
+                    <Button variant="ghost" onClick={() => setCurrentStep("transaction-details")}>
+                      <ArrowLeft className="h-4 w-4 mr-2" />
+                      Back
                     </Button>
-                    <Button onClick={startNewTransaction}>
-                      <Plus className="h-4 w-4 mr-2" />
-                      New Transaction
+                    <Button onClick={confirmAndSubmit} disabled={submitting} className="min-w-[200px]">
+                      {submitting ? "Saving..." : "Confirm & Submit"}
                     </Button>
                   </div>
                 </div>

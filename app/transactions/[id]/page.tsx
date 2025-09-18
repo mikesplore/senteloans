@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ArrowLeft, Calendar, CreditCard, User, Receipt, Hash, CheckCircle2, AlertTriangle } from "lucide-react"
+import { ArrowLeft, Calendar, CreditCard, User, Receipt, Hash, CheckCircle2, AlertTriangle, Download } from "lucide-react"
 
 export default function TransactionDetailPage() {
   const params = useParams()
@@ -43,6 +43,104 @@ export default function TransactionDetailPage() {
 
   const formatDateTime = (dateString: string) =>
     new Date(dateString).toLocaleString("en-UG", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })
+
+  const downloadAsCSV = () => {
+    if (!tx) return
+    const headers = [
+      "Transaction Number",
+      "Type",
+      "Amount",
+      "Mode",
+      "Description",
+      "Reference",
+      "Balance Before",
+      "Balance After",
+      "Date",
+      "Status",
+      "Client Name",
+      "Client ID",
+      "Account Number",
+      "Processed By",
+    ]
+    const values = [
+      tx.transaction_number || "",
+      tx.type || "",
+      String(tx.amount ?? ""),
+      tx.mode || "",
+      (tx.description || "").replace(/\r?\n|\r/g, " "),
+      tx.reference_number || "",
+      String(tx.balance_before ?? ""),
+      String(tx.balance_after ?? ""),
+      tx.transaction_date ? new Date(tx.transaction_date).toISOString() : "",
+      tx.status || "",
+      tx.client_name || "",
+      tx.client_id || "",
+      tx.account_number || "",
+      tx.processed_by_name || "",
+    ]
+    const csv = [headers.join(","), values.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")].join("\n")
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `transaction_${tx.transaction_number || tx.id}.csv`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  const downloadAsPDF = () => {
+    if (!tx) return
+    const win = window.open("", "_blank")
+    if (!win) return
+    const styles = `
+      <style>
+        body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; padding: 24px; }
+        h1 { font-size: 20px; margin: 0 0 8px; }
+        .muted { color: #6b7280; font-size: 12px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; font-size: 12px; }
+        .amount { font-weight: 700; }
+      </style>
+    `
+    const html = `
+      <!doctype html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>Transaction ${tx.transaction_number || tx.id}</title>
+          ${styles}
+        </head>
+        <body>
+          <h1>Transaction Receipt</h1>
+          <div class="muted">Transaction #${tx.transaction_number || tx.id}</div>
+          <table>
+            <tbody>
+              <tr><th>Type</th><td>${tx.type || ""}</td></tr>
+              <tr><th>Amount</th><td class="amount">${formatCurrency(Number(tx.amount || 0))}</td></tr>
+              <tr><th>Mode</th><td>${tx.mode || ""}</td></tr>
+              <tr><th>Date</th><td>${formatDateTime(tx.transaction_date)}</td></tr>
+              <tr><th>Status</th><td>${tx.status || ""}</td></tr>
+              <tr><th>Description</th><td>${(tx.description || "").replace(/</g, "&lt;")}</td></tr>
+              <tr><th>Reference</th><td>${tx.reference_number || ""}</td></tr>
+              <tr><th>Balance Before</th><td>${formatCurrency(Number(tx.balance_before || 0))}</td></tr>
+              <tr><th>Balance After</th><td>${formatCurrency(Number(tx.balance_after || 0))}</td></tr>
+              <tr><th>Client</th><td>${tx.client_name || ""} (${tx.client_id || ""})</td></tr>
+              <tr><th>Account</th><td>${tx.account_number || ""}</td></tr>
+              <tr><th>Processed By</th><td>${tx.processed_by_name || ""}</td></tr>
+            </tbody>
+          </table>
+          <script>
+            window.onload = () => { window.print(); }
+          </script>
+        </body>
+      </html>
+    `
+    win.document.open()
+    win.document.write(html)
+    win.document.close()
+  }
 
   const statusVariant = (status?: string) => {
     switch (status) {
@@ -114,7 +212,15 @@ export default function TransactionDetailPage() {
                     <Receipt className="h-5 w-5" />
                     <h1 className="text-3xl font-bold">Transaction #{tx.transaction_number || tx.id}</h1>
                   </div>
-                  <Badge variant={statusVariant(tx.status)}>{tx.status}</Badge>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={downloadAsPDF} title="Download PDF Receipt">
+                      <Download className="h-4 w-4 mr-2" /> PDF
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={downloadAsCSV} title="Download Excel (CSV)">
+                      <Download className="h-4 w-4 mr-2" /> Excel
+                    </Button>
+                    <Badge variant={statusVariant(tx.status)}>{tx.status}</Badge>
+                  </div>
                 </div>
                 <p className="text-muted-foreground">Read-only view with full details</p>
               </div>
