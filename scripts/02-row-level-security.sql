@@ -227,6 +227,10 @@ CREATE POLICY loan_products_access_policy ON senteloans_loan_products
     USING (
         is_system_admin() OR 
         institution_id = get_current_institution_id()
+    )
+    WITH CHECK (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
     );
 
 -- LOANS TABLE POLICIES
@@ -235,6 +239,10 @@ DROP POLICY IF EXISTS loans_access_policy ON senteloans_loans;
 CREATE POLICY loans_access_policy ON senteloans_loans
     FOR ALL
     USING (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
+    )
+    WITH CHECK (
         is_system_admin() OR 
         institution_id = get_current_institution_id()
     );
@@ -247,6 +255,10 @@ CREATE POLICY savings_accounts_access_policy ON senteloans_savings_accounts
     USING (
         is_system_admin() OR 
         institution_id = get_current_institution_id()
+    )
+    WITH CHECK (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
     );
 
 -- TRANSACTIONS TABLE POLICIES
@@ -257,6 +269,10 @@ CREATE POLICY transactions_access_policy ON senteloans_transactions
     USING (
         is_system_admin() OR 
         institution_id = get_current_institution_id()
+    )
+    WITH CHECK (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
     );
 
 -- LOAN REPAYMENTS TABLE POLICIES
@@ -265,6 +281,14 @@ DROP POLICY IF EXISTS loan_repayments_access_policy ON senteloans_loan_repayment
 CREATE POLICY loan_repayments_access_policy ON senteloans_loan_repayments
     FOR ALL
     USING (
+        is_system_admin() OR 
+        EXISTS (
+            SELECT 1 FROM senteloans_loans l 
+            WHERE l.id = loan_id 
+            AND l.institution_id = get_current_institution_id()
+        )
+    )
+    WITH CHECK (
         is_system_admin() OR 
         EXISTS (
             SELECT 1 FROM senteloans_loans l 
@@ -285,6 +309,14 @@ CREATE POLICY loan_guarantors_access_policy ON senteloans_loan_guarantors
             WHERE l.id = loan_id 
             AND l.institution_id = get_current_institution_id()
         )
+    )
+    WITH CHECK (
+        is_system_admin() OR 
+        EXISTS (
+            SELECT 1 FROM senteloans_loans l 
+            WHERE l.id = loan_id 
+            AND l.institution_id = get_current_institution_id()
+        )
     );
 
 -- AUDIT LOGS TABLE POLICIES
@@ -294,6 +326,10 @@ DROP POLICY IF EXISTS audit_logs_access_policy ON senteloans_audit_logs;
 CREATE POLICY audit_logs_access_policy ON senteloans_audit_logs
     FOR ALL
     USING (
+        is_system_admin() OR 
+        institution_id = get_current_institution_id()
+    )
+    WITH CHECK (
         is_system_admin() OR 
         institution_id = get_current_institution_id()
     );

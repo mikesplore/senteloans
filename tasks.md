@@ -193,3 +193,69 @@ Acceptance Criteria:
 - `/transactions/new` successfully creates a transaction and updates balances atomically; errors are validated client-side and server-side with clear toasts
 - RLS enforces tenant isolation; attempts across tenants are blocked
 - Account Details page shows live transaction history data consistent with the created transactions
+
+### Phase 11 — Loans Migration
+- [x] `/loans` reads live loans from DB (`senteloans_loans`) joined with client and product context; server-side pagination
+- [x] Filters: status, product, member/client search; institution-scoped
+- [x] Replace all mock imports/usages in loans UI with API calls; keep UI design and flows unchanged
+- [ ] `/loans/[id]` detail view (read-only): full loan fields with joined client and product, guarantors, and repayment schedule summary (API implemented; UI shows schedule table; guarantors list and summary display pending)
+- [x] `/loans/new` creates a loan application using live members and loan products; maintain the current stepper UI design
+- [x] Client-side validation on creation form:
+  - [x] Required fields: member, product, principal_amount (> 0), tenure_months (> 0), purpose
+  - [x] Principal within product min/max; tenure <= product maximum_tenure_months
+  - [x] If product requires guarantors, enforce required count; ensure guarantors ≠ borrower and distinct from each other
+  - [x] Sensible constraints (numeric fields, no negatives, string lengths) with clear inline errors/toasts
+  
+APIs:
+- [x] `GET /api/institution/loans` list with pagination and filters (status, product_id, q for client name/number/phone)
+- [x] `GET /api/institution/loans/[id]` detail (includes client, product, guarantors, schedule summary)
+- [x] `POST /api/institution/loans` create loan application (generates `application_id`; sets status = 'Applied')
+- [x] `PUT /api/institution/loans/[id]` update editable fields (e.g. status transitions Applied → Under Review → Approved/Rejected; Disbursed handled with transactions in a later phase)
+- [x] `GET /api/institution/loan-products` list active loan products for the current institution (for `/loans/new`)
+- [x] Reuse: `GET /api/institution/clients` for borrower and guarantor selection with search
+- [ ] Optional: `GET /api/institution/loans/[id]/repayments`, `GET /api/institution/loans/[id]/transactions` convenience endpoints for detail view (Repayments implemented; Transactions endpoint pending)
+  
+  Backend:
+  - [ ] On `POST /api/institution/loans` and `PUT /api/institution/loans/[id]`:
+    - Validate borrower (`client_id`) and loan product (`loan_product_id`) belong to current institution; reject cross-tenant IDs
+    - If guarantors provided, validate they belong to the same institution and are not the borrower; ensure uniqueness
+    - Generate unique `application_id` and set `created_by = get_current_user_id()`
+    - Append audit log entry to `senteloans_audit_logs` with `operation = 'INSERT' | 'UPDATE'`
+    - Return created/updated record with joined client and product for immediate UI state update
+  
+RLS & Schema References:
+- Schema: `scripts/01-create-schema.sql`
+  - Tables: `senteloans_loans`, `senteloans_loan_products`, `senteloans_loan_guarantors`, `senteloans_loan_repayments`
+  - Useful indexes: `idx_loans_institution_id`, `idx_loans_status`, `idx_loans_client_id`
+- RLS: `scripts/02-row-level-security.sql`
+  - Ensure policies include `WITH CHECK (institution_id = get_current_institution_id())` for INSERT/UPDATE where applicable:
+    - `loans_access_policy` (INSERT/UPDATE)
+    - `loan_repayments_access_policy` (INSERT/UPDATE)
+    - `loan_guarantors_access_policy` (INSERT/UPDATE)
+  - Continue to rely on auth helpers: `get_current_institution_id()`, `get_current_user_id()`, `is_system_admin()`
+  
+Data Mapping & Behavior:
+- `/loans` list columns aligned to DB: `application_id`, `client.full_name`, `product.product_name`, `principal_amount`, `interest_rate`, `tenure_months`, `status`, `disbursement_date`, `outstanding_balance`
+- `/loans/[id]` loads joined client and product, shows `purpose`, `collateral_description`, dates (application/approval/disbursement/maturity), and a summary of `loan_repayments` (totals due/paid/overdue)
+- `/loans/new`:
+  - Borrower search uses clients API; filter to institution-scoped, optionally `status = Active` and `kyc_status <> Rejected`
+  - Loan products come from DB; show product rate and limits; remove static `loanProducts` array
+  - On submit, POST creates loan with fields: `client_id`, `loan_product_id`, `principal_amount`, `interest_rate` (from product), `tenure_months`, `purpose`, `collateral_description`, `created_by`
+  - Server computes: `application_id`, optional `monthly_payment` and `total_amount` (for display), sets `status = 'Applied'`
+  - If guarantors provided, create `senteloans_loan_guarantors` rows in same request transaction
+  
+Cleanup:
+- [x] Remove `mockMembers` and any `mockLoans` usage from loans pages, including `app/loans/new/page.tsx`
+- [x] Replace local static `loanProducts` with API-backed list
+- [ ] Align UI enums with DB enums (`loan_status_type`) where referenced in filters/badges
+  
+Notes:
+- Do not change design or layout; only switch data source from mock to live Supabase
+- Keep calculations client-side for UI previews, but trust server for persisted values
+- Disbursement and repayment posting will be integrated with Transactions in a follow-up phase (atomic updates to `senteloans_loans.outstanding_balance` and `senteloans_transactions`)
+  
+Acceptance Criteria:
+- `/loans` renders live institution-scoped data with filters and server-side pagination; no mock usage
+- Loan detail view shows accurate, read-only fields joined with client, product, guarantors, and repayment summary
+- `/loans/new` successfully creates a loan application and persists guarantors when provided; client-side validation prevents avoidable API errors
+- RLS enforces tenant isolation; attempts across tenants are blocked; inserts/updates are `WITH CHECK`-guarded

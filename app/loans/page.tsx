@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,25 +10,42 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Progress } from "@/components/ui/progress"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockLoans, type Loan } from "@/lib/mock-data"
+// Live data: fetched from /api/institution/loans and /api/institution/loan-products
 import { Search, Plus, Eye, CheckCircle, XCircle, Clock, AlertTriangle, DollarSign } from "lucide-react"
 import Link from "next/link"
 
 export default function LoansPage() {
-  const [loans] = useState<Loan[]>(mockLoans)
+  type LoanUI = {
+    id: string
+    applicationId: string
+    memberName: string
+    memberNumber?: string
+    loanProduct: string
+    interestRate: number
+    tenure: number
+    principalAmount: number
+    status: string
+    outstandingBalance: number
+    applicationDate: string
+    disbursementDate?: string | null
+    nextPaymentDate?: string | null
+    overdueDays?: number
+  }
+
+  const [loans, setLoans] = useState<LoanUI[]>([])
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [productFilter, setProductFilter] = useState<string>("all")
+  const [products, setProducts] = useState<{ id: string; name: string }[]>([])
+  const [loading, setLoading] = useState<boolean>(false)
 
   const filteredLoans = loans.filter((loan) => {
     const matchesSearch =
       (loan.memberName?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
       (loan.applicationId?.toLowerCase() || "").includes(searchTerm.toLowerCase()) ||
       (loan.loanProduct?.toLowerCase() || "").includes(searchTerm.toLowerCase())
-    const matchesStatus = statusFilter === "all" || loan.status === statusFilter
-    const matchesProduct = productFilter === "all" || loan.loanProduct === productFilter
-
-    return matchesSearch && matchesStatus && matchesProduct
+    // Server applies status/product filters; we only apply search locally for UX consistency
+    return matchesSearch
   })
 
   const formatCurrency = (amount: number) => {
@@ -53,6 +70,75 @@ export default function LoansPage() {
         return <Clock className="h-4 w-4 text-yellow-600" />
     }
   }
+
+  // Load products for filter
+  useEffect(() => {
+    let ignore = false
+    async function loadProducts() {
+      try {
+        const res = await fetch(`/api/institution/loan-products?status=Active&limit=200`)
+        if (!res.ok) return
+        const json = await res.json()
+        if (ignore) return
+        const items = Array.isArray(json.items) ? json.items : []
+        setProducts(items.map((p: any) => ({ id: p.id, name: p.product_name })))
+      } catch {}
+    }
+    loadProducts()
+    return () => {
+      ignore = true
+    }
+  }, [])
+
+  // Load loans whenever filters/search change
+  useEffect(() => {
+    let ignore = false
+    async function loadLoans() {
+      try {
+        setLoading(true)
+        const params = new URLSearchParams()
+        params.set("page", "1")
+        params.set("pageSize", "50")
+        if (searchTerm.trim()) params.set("q", searchTerm.trim())
+        if (statusFilter !== "all") params.set("status", statusFilter)
+        if (productFilter !== "all") {
+          const prod = products.find((p) => p.name === productFilter)
+          if (prod?.id) params.set("product_id", prod.id)
+        }
+        const url = `/api/institution/loans?${params.toString()}`
+        const res = await fetch(url)
+        if (!res.ok) throw new Error(`failed_to_load: ${res.status}`)
+        const json = await res.json()
+        if (ignore) return
+        const items = Array.isArray(json.items) ? json.items : []
+        const mapped: LoanUI[] = items.map((row: any) => ({
+          id: row.id,
+          applicationId: row.application_id,
+          memberName: row.memberName || "",
+          memberNumber: row.memberNumber || "",
+          loanProduct: row.productName || "",
+          interestRate: Number(row.interest_rate || 0),
+          tenure: Number(row.tenure_months || 0),
+          principalAmount: Number(row.principal_amount || 0),
+          status: String(row.status || "Applied"),
+          outstandingBalance: Number(row.outstanding_balance || 0),
+          applicationDate: row.application_date,
+          disbursementDate: row.disbursement_date || null,
+          nextPaymentDate: null,
+          overdueDays: 0,
+        }))
+        setLoans(mapped)
+      } catch {
+        setLoans([])
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadLoans()
+    return () => {
+      ignore = true
+    }
+  }, [searchTerm, statusFilter, productFilter, products])
 
   const getStatusVariant = (status: string) => {
     switch (status) {
@@ -178,10 +264,11 @@ export default function LoansPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Products</SelectItem>
-                      <SelectItem value="Personal Loan">Personal Loan</SelectItem>
-                      <SelectItem value="Agricultural Loan">Agricultural Loan</SelectItem>
-                      <SelectItem value="Emergency Loan">Emergency Loan</SelectItem>
-                      <SelectItem value="Business Loan">Business Loan</SelectItem>
+                      {products.map((p) => (
+                        <SelectItem key={p.id} value={p.name}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -241,7 +328,7 @@ export default function LoansPage() {
                         </TableCell>
                         <TableCell>
                           <div className="font-medium">{formatCurrency(loan.outstandingBalance)}</div>
-                          {loan.overdueDays > 0 && (
+                          {(loan.overdueDays ?? 0) > 0 && (
                             <div className="text-sm text-red-600">{loan.overdueDays} days overdue</div>
                           )}
                         </TableCell>

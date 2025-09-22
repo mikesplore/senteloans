@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -9,16 +10,110 @@ import { Progress } from "@/components/ui/progress"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockLoans } from "@/lib/mock-data"
 import { ArrowLeft, CreditCard, User, Calendar, DollarSign, CheckCircle, XCircle, AlertTriangle } from "lucide-react"
 import Link from "next/link"
+import { useToast } from "@/components/ui/toast"
 
 export default function LoanDetailsPage() {
   const params = useParams()
   const loanId = params.id as string
 
-  // Find the loan by ID
-  const loan = mockLoans.find((l) => l.id === loanId)
+  type LoanUI = {
+    id: string
+    applicationId: string
+    memberName: string
+    memberId?: string
+    memberNumber?: string
+    loanProduct: string
+    interestRate: number
+    tenure: number
+    principalAmount: number
+    outstandingBalance: number
+    status: string
+    purpose?: string
+    applicationDate: string
+    disbursementDate?: string | null
+    maturityDate?: string | null
+    nextPaymentDate?: string | null
+    overdueDays?: number
+  }
+
+  const [loan, setLoan] = useState<LoanUI | null>(null)
+  const [repaymentSchedule, setRepaymentSchedule] = useState<
+    { installment: number; dueDate: string; principal: number; interest: number; totalPayment: number; status: string }[]
+  >([])
+  const [loading, setLoading] = useState<boolean>(true)
+  const [actionLoading, setActionLoading] = useState<boolean>(false)
+  const { toast } = useToast()
+
+  useEffect(() => {
+    let ignore = false
+    async function load() {
+      try {
+        setLoading(true)
+        const [detailRes, repRes] = await Promise.all([
+          fetch(`/api/institution/loans/${loanId}`),
+          fetch(`/api/institution/loans/${loanId}/repayments`),
+        ])
+        if (!detailRes.ok) throw new Error(`loan_detail_failed:${detailRes.status}`)
+        const detailJson = await detailRes.json()
+        if (!ignore) {
+          const l = detailJson?.loan
+          if (l) {
+            const mapped: LoanUI = {
+              id: l.id,
+              applicationId: l.application_id,
+              memberName: l.client_name || "",
+              memberId: l.client_id,
+              memberNumber: l.client_number || "",
+              loanProduct: l.product_name || "",
+              interestRate: Number(l.interest_rate || 0),
+              tenure: Number(l.tenure_months || 0),
+              principalAmount: Number(l.principal_amount || 0),
+              outstandingBalance: Number(l.outstanding_balance || 0),
+              status: String(l.status || "Applied"),
+              purpose: l.purpose || "",
+              applicationDate: l.application_date,
+              disbursementDate: l.disbursement_date || null,
+              maturityDate: l.maturity_date || null,
+              nextPaymentDate: l.next_payment_date || null,
+              overdueDays: Number(l.overdue_days || 0),
+            }
+            setLoan(mapped)
+          } else {
+            setLoan(null)
+          }
+        }
+
+        if (repRes.ok && !ignore) {
+          const repJson = await repRes.json()
+          const reps = Array.isArray(repJson.repayments) ? repJson.repayments : []
+          const mappedReps = reps.map((r: any) => ({
+            installment: Number(r.installment || 0),
+            dueDate: r.due_date,
+            principal: Number(r.principal || r.principal_amount || 0),
+            interest: Number(r.interest || r.interest_amount || 0),
+            totalPayment: Number(r.total || r.total_amount || 0),
+            status: String(r.status || "Pending"),
+          }))
+          setRepaymentSchedule(mappedReps)
+        } else if (!ignore) {
+          setRepaymentSchedule([])
+        }
+      } catch {
+        if (!ignore) {
+          setLoan(null)
+          setRepaymentSchedule([])
+        }
+      } finally {
+        if (!ignore) setLoading(false)
+      }
+    }
+    if (loanId) load()
+    return () => {
+      ignore = true
+    }
+  }, [loanId])
 
   if (!loan) {
     return (
@@ -28,11 +123,20 @@ export default function LoanDetailsPage() {
           <DashboardHeader />
           <main className="flex-1 overflow-y-auto p-6">
             <div className="text-center">
-              <h1 className="text-2xl font-bold">Loan Not Found</h1>
-              <p className="text-muted-foreground">The requested loan could not be found.</p>
-              <Link href="/loans">
-                <Button className="mt-4">Back to Loans</Button>
-              </Link>
+              {loading ? (
+                <>
+                  <h1 className="text-2xl font-bold">Loading loan…</h1>
+                  <p className="text-muted-foreground">Please wait while we fetch the loan details.</p>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-2xl font-bold">Loan Not Found</h1>
+                  <p className="text-muted-foreground">The requested loan could not be found.</p>
+                  <Link href="/loans">
+                    <Button className="mt-4">Back to Loans</Button>
+                  </Link>
+                </>
+              )}
             </div>
           </main>
         </div>
@@ -86,32 +190,9 @@ export default function LoanDetailsPage() {
   }
 
   // Calculate repayment progress
-  const repaymentProgress = ((loan.principalAmount - loan.outstandingBalance) / loan.principalAmount) * 100
-
-  // Generate mock repayment schedule
-  const generateRepaymentSchedule = () => {
-    const schedule = []
-    const monthlyPayment = loan.principalAmount / loan.tenure
-    const monthlyInterest = (loan.principalAmount * loan.interestRate) / 100 / 12
-    const totalMonthlyPayment = monthlyPayment + monthlyInterest
-
-    for (let i = 1; i <= loan.tenure; i++) {
-      const dueDate = new Date(loan.disbursementDate || loan.applicationDate)
-      dueDate.setMonth(dueDate.getMonth() + i)
-
-      schedule.push({
-        installment: i,
-        dueDate: dueDate.toISOString().split("T")[0],
-        principal: monthlyPayment,
-        interest: monthlyInterest,
-        totalPayment: totalMonthlyPayment,
-        status: i <= 3 ? "Paid" : i === 4 ? "Due" : "Pending",
-      })
-    }
-    return schedule
-  }
-
-  const repaymentSchedule = generateRepaymentSchedule()
+  const repaymentProgress = loan
+    ? Math.max(0, Math.min(100, ((loan.principalAmount - loan.outstandingBalance) / Math.max(loan.principalAmount, 1)) * 100))
+    : 0
 
   return (
     <div className="flex h-screen bg-background">
@@ -172,9 +253,15 @@ export default function LoanDetailsPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">
-                    {formatCurrency((loan.principalAmount * (1 + loan.interestRate / 100)) / loan.tenure)}
+                    {formatCurrency(
+                      Number.isFinite((loan.principalAmount * (1 + loan.interestRate / 100)) / Math.max(loan.tenure, 1))
+                        ? (loan.principalAmount * (1 + loan.interestRate / 100)) / Math.max(loan.tenure, 1)
+                        : 0
+                    )}
                   </div>
-                  {loan.overdueDays > 0 && <p className="text-xs text-red-600 mt-1">{loan.overdueDays} days overdue</p>}
+                  {(loan.overdueDays ?? 0) > 0 && (
+                    <p className="text-xs text-red-600 mt-1">{loan.overdueDays} days overdue</p>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -311,11 +398,52 @@ export default function LoanDetailsPage() {
             <div className="flex justify-end space-x-4 pt-6 border-t">
               {loan.status === "Applied" && (
                 <>
-                  <Button variant="outline">
+                  <Button
+                    variant="outline"
+                    disabled={actionLoading}
+                    onClick={async () => {
+                      try {
+                        setActionLoading(true)
+                        const res = await fetch(`/api/institution/loans/${loan.id}`, {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ status: "Rejected" }),
+                        })
+                        const data = await res.json()
+                        if (!res.ok) throw new Error(data?.error || "Failed to reject application")
+                        setLoan((prev) => (prev ? { ...prev, status: "Rejected" } : prev))
+                        toast({ variant: "success", title: "Application Rejected" })
+                      } catch (e: any) {
+                        toast({ variant: "destructive", title: "Action failed", description: e?.message || "Please try again" })
+                      } finally {
+                        setActionLoading(false)
+                      }
+                    }}
+                  >
                     <XCircle className="h-4 w-4 mr-2" />
                     Reject Application
                   </Button>
-                  <Button>
+                  <Button
+                    disabled={actionLoading}
+                    onClick={async () => {
+                      try {
+                        setActionLoading(true)
+                        const res = await fetch(`/api/institution/loans/${loan.id}`, {
+                          method: "PUT",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ status: "Approved" }),
+                        })
+                        const data = await res.json()
+                        if (!res.ok) throw new Error(data?.error || "Failed to approve loan")
+                        setLoan((prev) => (prev ? { ...prev, status: "Approved" } : prev))
+                        toast({ variant: "success", title: "Loan Approved" })
+                      } catch (e: any) {
+                        toast({ variant: "destructive", title: "Action failed", description: e?.message || "Please try again" })
+                      } finally {
+                        setActionLoading(false)
+                      }
+                    }}
+                  >
                     <CheckCircle className="h-4 w-4 mr-2" />
                     Approve Loan
                   </Button>

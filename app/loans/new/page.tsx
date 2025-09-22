@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,21 +12,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { mockMembers } from "@/lib/mock-data"
 import { ArrowLeft, Search, CreditCard, DollarSign, FileText, CheckCircle, ArrowRight } from "lucide-react"
 import Link from "next/link"
+import { useToast } from "@/components/ui/toast"
 
 type Step = "search" | "product" | "details" | "confirmation"
 
 export default function NewLoanApplicationPage() {
   const router = useRouter()
+  const { toast } = useToast()
   const [currentStep, setCurrentStep] = useState<Step>("search")
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedMember, setSelectedMember] = useState<any>(null)
+  const [memberResults, setMemberResults] = useState<any[]>([])
+  const [loadingMembers, setLoadingMembers] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   const [formData, setFormData] = useState({
     memberId: "",
-    loanProduct: "",
+    loanProduct: "", // product ID
     principalAmount: "",
     tenure: "",
     purpose: "",
@@ -35,38 +39,186 @@ export default function NewLoanApplicationPage() {
     guarantor2: "",
   })
 
-  const loanProducts = [
-    { name: "Personal Loan", rate: 15, maxTenure: 24, description: "For personal expenses and emergencies" },
-    { name: "Agricultural Loan", rate: 12, maxTenure: 36, description: "For farming activities and equipment" },
-    { name: "Business Loan", rate: 18, maxTenure: 18, description: "For business expansion and working capital" },
-    { name: "Emergency Loan", rate: 20, maxTenure: 6, description: "Quick loans for urgent needs" },
-    { name: "Education Loan", rate: 10, maxTenure: 48, description: "For school fees and educational expenses" },
-  ]
+  // Live data: products and clients for guarantor dropdowns
+  const [products, setProducts] = useState<any[]>([])
+  const [loadingProducts, setLoadingProducts] = useState<boolean>(false)
+  const [clientOptions, setClientOptions] = useState<any[]>([])
+  const [loadingClients, setLoadingClients] = useState<boolean>(false)
 
-  const selectedProduct = loanProducts.find((p) => p.name === formData.loanProduct)
+  // Selected product from live list
+  const selectedProduct = products.find((p) => p.id === formData.loanProduct)
 
-  const filteredMembers = mockMembers.filter(
-    (member) =>
-      member.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      member.memberNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      member.phoneNumber.includes(searchQuery),
-  )
+  // Live member search (debounced)
+  useEffect(() => {
+    let timer: any
+    let abort = false
+    const doSearch = async () => {
+      const q = searchQuery.trim()
+      if (q.length < 2) {
+        setMemberResults([])
+        return
+      }
+      setLoadingMembers(true)
+      try {
+        const res = await fetch(`/api/institution/clients?search=${encodeURIComponent(q)}&limit=10`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || "Failed to search members")
+        if (!abort) setMemberResults(data.clients || [])
+      } catch {
+        if (!abort) setMemberResults([])
+      } finally {
+        if (!abort) setLoadingMembers(false)
+      }
+    }
+    timer = setTimeout(doSearch, 300)
+    return () => {
+      abort = true
+      clearTimeout(timer)
+    }
+  }, [searchQuery])
+
+  // Load loan products
+  useEffect(() => {
+    let abort = false
+    ;(async () => {
+      setLoadingProducts(true)
+      try {
+        const res = await fetch(`/api/institution/loan-products?status=Active&limit=200`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || "Failed to load products")
+        if (!abort) setProducts(Array.isArray(data.items) ? data.items : [])
+      } catch (e: any) {
+        if (!abort) {
+          setProducts([])
+          toast({ variant: "warning", title: "Products unavailable", description: e?.message || "Try again later" })
+        }
+      } finally {
+        if (!abort) setLoadingProducts(false)
+      }
+    })()
+    return () => { abort = true }
+  }, [toast])
+
+  // Preload some clients for guarantor selector
+  useEffect(() => {
+    let abort = false
+    ;(async () => {
+      setLoadingClients(true)
+      try {
+        const res = await fetch(`/api/institution/clients?limit=50`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || "Failed to load clients")
+        if (!abort) setClientOptions(data.clients || [])
+      } catch {
+        if (!abort) setClientOptions([])
+      } finally {
+        if (!abort) setLoadingClients(false)
+      }
+    })()
+    return () => { abort = true }
+  }, [])
 
   const handleMemberSelect = (member: any) => {
-    setSelectedMember(member)
-    setFormData((prev) => ({ ...prev, memberId: member.id }))
+    const normalized = {
+      id: member.id,
+      fullName: member.full_name || member.fullName,
+      memberNumber: member.client_number || member.memberNumber,
+      phoneNumber: member.phone_number || member.phoneNumber,
+      email: member.email,
+      status: member.status,
+    }
+    setSelectedMember(normalized)
+    setFormData((prev) => ({ ...prev, memberId: normalized.id }))
     setCurrentStep("product")
   }
 
-  const handleProductSelect = (productName: string) => {
-    setFormData((prev) => ({ ...prev, loanProduct: productName }))
+  const handleProductSelect = (productId: string) => {
+    setFormData((prev) => ({ ...prev, loanProduct: productId }))
     setCurrentStep("details")
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    console.log("New loan application:", formData)
-    router.push("/loans")
+  const handleSubmit = async (e?: React.FormEvent) => {
+    if (e && typeof (e as any).preventDefault === "function") (e as any).preventDefault()
+    // Client-side validation
+    if (!selectedMember || !formData.memberId) {
+      toast({ variant: "destructive", title: "Select member", description: "Please select a member first." })
+      return
+    }
+    const product = selectedProduct
+    if (!product) {
+      toast({ variant: "destructive", title: "Select product", description: "Please choose a loan product." })
+      return
+    }
+    const principal = Number(formData.principalAmount)
+    const tenure = Number.parseInt(formData.tenure || "0", 10)
+    if (!Number.isFinite(principal) || principal <= 0) {
+      toast({ variant: "warning", title: "Invalid amount", description: "Enter a principal amount greater than zero." })
+      return
+    }
+    if (!Number.isInteger(tenure) || tenure <= 0) {
+      toast({ variant: "warning", title: "Invalid tenure", description: "Enter a valid number of months." })
+      return
+    }
+    const minAmt = Number(product.minimum_amount ?? 0)
+    const maxAmt = Number(product.maximum_amount ?? Number.MAX_SAFE_INTEGER)
+    if (principal < minAmt) {
+      toast({ variant: "warning", title: "Below minimum", description: `Minimum amount is UGX ${minAmt.toLocaleString()}.` })
+      return
+    }
+    if (principal > maxAmt) {
+      toast({ variant: "warning", title: "Above maximum", description: `Maximum amount is UGX ${maxAmt.toLocaleString()}.` })
+      return
+    }
+    const maxTen = Number(product.maximum_tenure_months ?? 0)
+    const minTen = Number(product.minimum_tenure_months ?? 1)
+    if (tenure < minTen || (maxTen > 0 && tenure > maxTen)) {
+      toast({ variant: "warning", title: "Invalid tenure", description: `Tenure must be between ${minTen} and ${maxTen} months.` })
+      return
+    }
+    const purpose = String(formData.purpose || "").trim()
+    if (!purpose) {
+      toast({ variant: "warning", title: "Purpose required", description: "Please provide the loan purpose." })
+      return
+    }
+    if (product.collateral_required && !String(formData.collateral || "").trim()) {
+      toast({ variant: "warning", title: "Collateral required", description: "This product requires collateral." })
+      return
+    }
+    const gReq = Number(product.guarantors_required || 0)
+    const guarIds = [formData.guarantor1, formData.guarantor2].filter(Boolean)
+    const uniqueGuars = Array.from(new Set(guarIds)).filter((id) => id !== formData.memberId)
+    if (gReq > 0 && uniqueGuars.length < gReq) {
+      toast({ variant: "warning", title: "Guarantors required", description: `Select at least ${gReq} guarantor(s).` })
+      return
+    }
+
+    const payload: any = {
+      client_id: formData.memberId,
+      loan_product_id: formData.loanProduct,
+      principal_amount: principal,
+      tenure_months: tenure,
+      purpose,
+    }
+    if (String(formData.collateral || "").trim()) payload.collateral_description = String(formData.collateral).trim()
+    if (uniqueGuars.length > 0) payload.guarantor_ids = uniqueGuars
+
+    setSubmitting(true)
+    try {
+      const res = await fetch("/api/institution/loans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.error || "Failed to submit application")
+      toast({ variant: "success", title: "Application submitted", description: `Application ${data.application_id} created.` })
+      if (data?.id) router.push(`/loans/${data.id}`)
+      else router.push("/loans")
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Submit failed", description: e?.message || "Unexpected error" })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleInputChange = (field: string, value: string) => {
@@ -76,10 +228,10 @@ export default function NewLoanApplicationPage() {
   const calculateMonthlyPayment = () => {
     if (!formData.principalAmount || !formData.tenure || !selectedProduct) return 0
     const principal = Number.parseFloat(formData.principalAmount)
-    const rate = selectedProduct.rate / 100 / 12
+    const rate = Number(selectedProduct.interest_rate || 0) / 100 / 12
     const tenure = Number.parseInt(formData.tenure)
-    const monthlyPayment = (principal * rate * Math.pow(1 + rate, tenure)) / (Math.pow(1 + rate, tenure) - 1)
-    return monthlyPayment
+    const monthlyPayment = rate > 0 && tenure > 0 ? (principal * rate * Math.pow(1 + rate, tenure)) / (Math.pow(1 + rate, tenure) - 1) : 0
+    return Number.isFinite(monthlyPayment) ? monthlyPayment : 0
   }
 
   const canProceedToConfirmation = () => {
@@ -110,16 +262,18 @@ export default function NewLoanApplicationPage() {
 
             {/* Progress Steps */}
             <div className="flex items-center space-x-4 mb-8">
-              <div
-                className={`flex items-center space-x-2 ${currentStep === "search" ? "text-primary" : currentStep !== "search" ? "text-green-600" : "text-muted-foreground"}`}
-              >
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${currentStep === "search" ? "bg-primary text-white" : currentStep !== "search" ? "bg-green-600 text-white" : "bg-muted text-muted-foreground"}`}
-                >
-                  {currentStep !== "search" ? <CheckCircle className="h-4 w-4" /> : "1"}
-                </div>
-                <span className="font-medium">Find Member</span>
-              </div>
+              {(() => {
+                const step1Active = currentStep === "search"
+                const step1Done = (["product", "details", "confirmation"] as Step[]).includes(currentStep)
+                return (
+                  <div className={`flex items-center space-x-2 ${step1Active ? "text-primary" : step1Done ? "text-green-600" : "text-muted-foreground"}`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${step1Active ? "bg-primary text-white" : step1Done ? "bg-green-600 text-white" : "bg-muted text-muted-foreground"}`}>
+                      {step1Done ? <CheckCircle className="h-4 w-4" /> : "1"}
+                    </div>
+                    <span className="font-medium">Find Member</span>
+                  </div>
+                )
+              })()}
               <ArrowRight className="h-4 w-4 text-muted-foreground" />
               <div
                 className={`flex items-center space-x-2 ${currentStep === "product" ? "text-primary" : ["details", "confirmation"].includes(currentStep) ? "text-green-600" : "text-muted-foreground"}`}
@@ -181,8 +335,8 @@ export default function NewLoanApplicationPage() {
 
                   {searchQuery && (
                     <div className="space-y-3 max-h-96 overflow-y-auto">
-                      {filteredMembers.length > 0 ? (
-                        filteredMembers.map((member) => (
+                      {memberResults.length > 0 ? (
+                        memberResults.map((member) => (
                           <Card
                             key={member.id}
                             className="cursor-pointer hover:bg-accent/50 transition-colors"
@@ -191,9 +345,9 @@ export default function NewLoanApplicationPage() {
                             <CardContent className="p-4">
                               <div className="flex items-center justify-between">
                                 <div>
-                                  <h3 className="font-semibold">{member.fullName}</h3>
+                                  <h3 className="font-semibold">{member.full_name || member.fullName}</h3>
                                   <p className="text-sm text-muted-foreground">
-                                    {member.memberNumber} • {member.phoneNumber}
+                                    {(member.client_number || member.memberNumber) ?? ""} • {(member.phone_number || member.phoneNumber) ?? ""}
                                   </p>
                                   <p className="text-sm text-muted-foreground">{member.email}</p>
                                 </div>
@@ -203,7 +357,7 @@ export default function NewLoanApplicationPage() {
                           </Card>
                         ))
                       ) : (
-                        <p className="text-center text-muted-foreground py-8">No members found matching your search.</p>
+                        <p className="text-center text-muted-foreground py-8">{loadingMembers ? "Searching…" : "No members found matching your search."}</p>
                       )}
                     </div>
                   )}
@@ -243,23 +397,23 @@ export default function NewLoanApplicationPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="grid gap-4">
-                      {loanProducts.map((product) => (
+                      {products.map((product) => (
                         <Card
-                          key={product.name}
+                          key={product.id}
                           className="cursor-pointer hover:bg-accent/50 transition-colors"
-                          onClick={() => handleProductSelect(product.name)}
+                          onClick={() => handleProductSelect(product.id)}
                         >
                           <CardContent className="p-4">
                             <div className="flex items-center justify-between">
                               <div className="flex-1">
-                                <h3 className="font-semibold">{product.name}</h3>
+                                <h3 className="font-semibold">{product.product_name}</h3>
                                 <p className="text-sm text-muted-foreground mb-2">{product.description}</p>
                                 <div className="flex space-x-4 text-sm">
                                   <span>
-                                    <strong>Rate:</strong> {product.rate}%
+                                    <strong>Rate:</strong> {Number(product.interest_rate)}%
                                   </span>
                                   <span>
-                                    <strong>Max Tenure:</strong> {product.maxTenure} months
+                                    <strong>Max Tenure:</strong> {Number(product.maximum_tenure_months || 0)} months
                                   </span>
                                 </div>
                               </div>
@@ -287,7 +441,7 @@ export default function NewLoanApplicationPage() {
                         <span className="font-medium">Member:</span> {selectedMember.fullName}
                       </div>
                       <div>
-                        <span className="font-medium">Product:</span> {selectedProduct.name}
+                        <span className="font-medium">Product:</span> {selectedProduct.product_name}
                       </div>
                     </div>
                   </CardContent>
@@ -329,7 +483,7 @@ export default function NewLoanApplicationPage() {
                             value={formData.tenure}
                             onChange={(e) => handleInputChange("tenure", e.target.value)}
                             placeholder="12"
-                            max={selectedProduct.maxTenure}
+                            max={Number(selectedProduct.maximum_tenure_months || 0)}
                             className="text-lg p-4"
                             required
                           />
@@ -407,11 +561,11 @@ export default function NewLoanApplicationPage() {
                               <SelectValue placeholder="Select guarantor" />
                             </SelectTrigger>
                             <SelectContent>
-                              {mockMembers
-                                .filter((member) => member.id !== formData.memberId)
-                                .map((member) => (
-                                  <SelectItem key={member.id} value={member.id}>
-                                    {member.fullName} ({member.memberNumber})
+                              {clientOptions
+                                .filter((m: any) => m.id !== formData.memberId)
+                                .map((m: any) => (
+                                  <SelectItem key={m.id} value={m.id}>
+                                    {(m.full_name || m.fullName)} ({m.client_number || m.memberNumber})
                                   </SelectItem>
                                 ))}
                             </SelectContent>
@@ -427,13 +581,11 @@ export default function NewLoanApplicationPage() {
                               <SelectValue placeholder="Select guarantor" />
                             </SelectTrigger>
                             <SelectContent>
-                              {mockMembers
-                                .filter(
-                                  (member) => member.id !== formData.memberId && member.id !== formData.guarantor1,
-                                )
-                                .map((member) => (
-                                  <SelectItem key={member.id} value={member.id}>
-                                    {member.fullName} ({member.memberNumber})
+                              {clientOptions
+                                .filter((m: any) => m.id !== formData.memberId && m.id !== formData.guarantor1)
+                                .map((m: any) => (
+                                  <SelectItem key={m.id} value={m.id}>
+                                    {(m.full_name || m.fullName)} ({m.client_number || m.memberNumber})
                                   </SelectItem>
                                 ))}
                             </SelectContent>
@@ -477,8 +629,8 @@ export default function NewLoanApplicationPage() {
                         </div>
                         <div>
                           <h4 className="font-medium text-sm text-muted-foreground">LOAN PRODUCT</h4>
-                          <p className="font-semibold">{selectedProduct.name}</p>
-                          <p className="text-sm text-muted-foreground">{selectedProduct.rate}% interest rate</p>
+                          <p className="font-semibold">{selectedProduct.product_name}</p>
+                          <p className="text-sm text-muted-foreground">{Number(selectedProduct.interest_rate)}% interest rate</p>
                         </div>
                       </div>
                       <div className="space-y-4">
@@ -518,8 +670,8 @@ export default function NewLoanApplicationPage() {
                       <Button type="button" variant="outline" onClick={() => setCurrentStep("details")}>
                         Edit Details
                       </Button>
-                      <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700">
-                        Submit Application
+                      <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700" disabled={submitting}>
+                        {submitting ? "Submitting..." : "Submit Application"}
                       </Button>
                     </div>
                   </CardContent>
