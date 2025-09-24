@@ -124,6 +124,19 @@ CREATE POLICY institutions_select_policy ON senteloans_institutions
     is_system_admin() OR id = get_current_institution_id()
   );
 
+-- Clients can read their own institution
+DROP POLICY IF EXISTS institutions_client_self_access ON senteloans_institutions;
+CREATE POLICY institutions_client_self_access ON senteloans_institutions
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM senteloans_clients c
+      WHERE c.institution_id = senteloans_institutions.id
+        AND c.supabase_user_id = auth.uid()
+    )
+  );
+
 CREATE POLICY institutions_update_policy ON senteloans_institutions
   FOR UPDATE
   USING (
@@ -233,6 +246,19 @@ CREATE POLICY loan_products_access_policy ON senteloans_loan_products
         institution_id = get_current_institution_id()
     );
 
+-- Allow clients to SELECT loan products within their institution
+DROP POLICY IF EXISTS client_loan_products_self_access_policy ON senteloans_loan_products;
+CREATE POLICY client_loan_products_self_access_policy ON senteloans_loan_products
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM senteloans_clients c
+      WHERE c.supabase_user_id = auth.uid()
+        AND c.institution_id = senteloans_loan_products.institution_id
+    )
+  );
+
 -- LOANS TABLE POLICIES
 -- Users can only access loans from their own institution
 DROP POLICY IF EXISTS loans_access_policy ON senteloans_loans;
@@ -338,34 +364,79 @@ CREATE POLICY audit_logs_access_policy ON senteloans_audit_logs
 -- These will be used in conjunction with application-level permission checks
 
 -- CLIENT ACCESS POLICIES (for client portal users)
--- Clients can only see their own data
+-- Clients can only see their own data using Supabase Auth mapping
 DROP POLICY IF EXISTS clients_self_access_policy ON senteloans_clients;
 CREATE POLICY clients_self_access_policy ON senteloans_clients
-    FOR SELECT
-    USING (
-        id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
-    );
+  FOR SELECT
+  USING (
+    supabase_user_id = auth.uid()
+  );
 
 DROP POLICY IF EXISTS client_loans_self_access_policy ON senteloans_loans;
 CREATE POLICY client_loans_self_access_policy ON senteloans_loans
-    FOR SELECT
-    USING (
-        client_id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
-    );
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM senteloans_clients c
+      WHERE c.id = client_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
 
 DROP POLICY IF EXISTS client_accounts_self_access_policy ON senteloans_savings_accounts;
 CREATE POLICY client_accounts_self_access_policy ON senteloans_savings_accounts
-    FOR SELECT
-    USING (
-        client_id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
-    );
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM senteloans_clients c
+      WHERE c.id = client_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
 
 DROP POLICY IF EXISTS client_transactions_self_access_policy ON senteloans_transactions;
 CREATE POLICY client_transactions_self_access_policy ON senteloans_transactions
-    FOR SELECT
-    USING (
-        client_id = COALESCE(current_setting('app.current_client_id', true)::UUID, NULL)
-    );
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM senteloans_clients c
+      WHERE c.id = client_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
+
+-- Client shares: allow clients to read their own share records
+DROP POLICY IF EXISTS client_shares_self_access_policy ON senteloans_client_shares;
+CREATE POLICY client_shares_self_access_policy ON senteloans_client_shares
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM senteloans_clients c
+      WHERE c.id = client_id
+        AND c.supabase_user_id = auth.uid()
+    )
+  );
+
+-- Loan repayments: allow clients to read repayments for their loans
+DROP POLICY IF EXISTS client_loan_repayments_self_access_policy ON senteloans_loan_repayments;
+CREATE POLICY client_loan_repayments_self_access_policy ON senteloans_loan_repayments
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM senteloans_loans l
+      JOIN senteloans_clients c ON c.id = l.client_id AND c.institution_id = l.institution_id
+      WHERE l.id = loan_id
+        AND c.supabase_user_id = auth.uid()
+    )
+  );
 
 -- Create function to set session variables (to be called by application)
 CREATE OR REPLACE FUNCTION set_session_context(

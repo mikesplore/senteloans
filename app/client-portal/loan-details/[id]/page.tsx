@@ -9,65 +9,57 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ArrowLeft, AlertCircle, CheckCircle, Download, CreditCard, Phone, FileText } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { getSession } from "@/lib/session"
-import { getCurrentInstitutionLoans } from "@/lib/mock-data"
 
 export default function LoanDetailsPage({ params }) {
-  const [session, setSession] = useState(null)
-  const [loan, setLoan] = useState(null)
-  const [repaymentSchedule, setRepaymentSchedule] = useState([])
+  const [loan, setLoan] = useState<any>(null)
+  const [repaymentSchedule, setRepaymentSchedule] = useState<any[]>([])
   const router = useRouter()
 
   useEffect(() => {
-    const sessionData = getSession()
-    if (!sessionData) {
-      router.push("/client-login")
-      return
+    let cancelled = false
+    const load = async () => {
+      try {
+        const res = await fetch(`/api/client/loans/${params.id}`, { cache: "no-store" })
+        if (!res.ok) {
+          router.push(`/client-login?redirect=${encodeURIComponent(`/client-portal/loan-details/${params.id}`)}`)
+          return
+        }
+        const data = await res.json()
+        if (cancelled) return
+        const l = data.loan
+        setLoan(l)
+        // Compute schedule with remaining balance derived from principal minus cumulative principal
+        const schedule = (l.repayments || []).map((r: any) => ({ ...r }))
+        let balance = Number(l.principalAmount || 0)
+        const enriched = schedule.map((r: any) => {
+          const interest = Number(r.interestAmount || 0)
+          const principal = Number(r.principalAmount || 0)
+          balance = Math.max(0, balance - principal)
+          let status = String(r.status || "Pending")
+          if (status === "Overdue") status = "Due"
+          if (status === "Partial") status = "Due"
+          return {
+            installment: r.installment,
+            dueDate: r.dueDate,
+            principalAmount: principal,
+            interestAmount: interest,
+            totalAmount: Number(r.totalAmount || principal + interest),
+            remainingBalance: balance,
+            status,
+          }
+        })
+        setRepaymentSchedule(enriched)
+      } finally {
+        // no-op
+      }
     }
-    setSession(sessionData)
-
-    // Get loan details
-    const loans = getCurrentInstitutionLoans()
-    const foundLoan = loans.find((l) => l.id === params.id)
-
-    if (foundLoan) {
-      setLoan(foundLoan)
-      generateRepaymentSchedule(foundLoan)
+    load()
+    return () => {
+      cancelled = true
     }
   }, [params.id, router])
 
-  const generateRepaymentSchedule = (loanData) => {
-    const { principalAmount, interestRate, tenure } = loanData
-    const monthlyRate = interestRate / 100 / 12
-    const monthlyPayment =
-      (principalAmount * monthlyRate * Math.pow(1 + monthlyRate, tenure)) / (Math.pow(1 + monthlyRate, tenure) - 1)
-
-    let balance = principalAmount
-    const schedule = []
-
-    for (let i = 1; i <= tenure; i++) {
-      const interestPayment = balance * monthlyRate
-      const principalPayment = monthlyPayment - interestPayment
-      balance -= principalPayment
-
-      const dueDate = new Date()
-      dueDate.setMonth(dueDate.getMonth() + i)
-
-      schedule.push({
-        installment: i,
-        dueDate: dueDate.toLocaleDateString(),
-        principalAmount: Math.round(principalPayment),
-        interestAmount: Math.round(interestPayment),
-        totalAmount: Math.round(monthlyPayment),
-        remainingBalance: Math.round(Math.max(0, balance)),
-        status: i <= 3 ? "Paid" : i === 4 ? "Due" : "Pending", // Mock payment status
-      })
-    }
-
-    setRepaymentSchedule(schedule)
-  }
-
-  if (!session || !loan) {
+  if (!loan) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
@@ -78,9 +70,11 @@ export default function LoanDetailsPage({ params }) {
     )
   }
 
-  const repaymentProgress = ((loan.principalAmount - loan.outstandingBalance) / loan.principalAmount) * 100
+  const repaymentProgress =
+    loan.principalAmount > 0 ? ((loan.principalAmount - loan.outstandingBalance) / loan.principalAmount) * 100 : 0
   const paidInstallments = repaymentSchedule.filter((r) => r.status === "Paid").length
-  const nextPayment = repaymentSchedule.find((r) => r.status === "Due")
+  const nextPayment = repaymentSchedule.find((r) => r.status === "Due") ||
+    repaymentSchedule.find((r) => r.status === "Pending")
 
   return (
     <div className="min-h-screen bg-background">

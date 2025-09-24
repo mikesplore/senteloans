@@ -6,37 +6,34 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import Link from "next/link"
-import { getCurrentInstitutionClients, getCurrentInstitutionLoans } from "@/lib/mock-data"
-import { getSession } from "@/lib/session"
 import { CreditCard, Plus } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 export default function ClientLoansPage() {
-  const [session, setSession] = useState(null)
-  const [currentClient, setCurrentClient] = useState(null)
-  const [clientLoans, setClientLoans] = useState([])
+  const [clientLoans, setClientLoans] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
-    const sessionData = getSession()
-    if (!sessionData) {
-      router.push("/client-login")
-      return
+    let cancelled = false
+    const load = async () => {
+      try {
+        const res = await fetch("/api/client/loans", { cache: "no-store" })
+        if (!res.ok) {
+          router.push(`/client-login?redirect=${encodeURIComponent("/client-portal/loans")}`)
+          return
+        }
+        const data = await res.json()
+        if (cancelled) return
+        setClientLoans(data.loans || [])
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
     }
-
-    setSession(sessionData)
-
-    const clients = getCurrentInstitutionClients()
-    const client = clients[0]
-    setCurrentClient(client)
-
-    if (client) {
-      const loans = getCurrentInstitutionLoans().filter((loan) => loan.clientId === client.id)
-      setClientLoans(loans)
+    load()
+    return () => {
+      cancelled = true
     }
-
-    setIsLoading(false)
   }, [router])
 
   if (isLoading) {

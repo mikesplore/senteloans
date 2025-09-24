@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS senteloans_clients (
     client_type client_type NOT NULL,
     phone_number VARCHAR(20) NOT NULL,
     email VARCHAR(255),
+    supabase_user_id UUID UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
     national_id VARCHAR(50) NOT NULL,
     district VARCHAR(100),
     village VARCHAR(100),

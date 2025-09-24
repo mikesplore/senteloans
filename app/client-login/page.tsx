@@ -8,8 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { mockUsers, mockInstitutions } from "@/lib/config"
+import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Smartphone, Shield, Clock } from "lucide-react"
 
 export default function ClientLoginPage() {
@@ -18,82 +17,53 @@ export default function ClientLoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
     setError("")
-
-    // First try to find in admin users (for institution admins)
-    let user = mockUsers.find((u) => u.email.toLowerCase() === phoneOrEmail.toLowerCase() || u.phone === phoneOrEmail)
-
-    // If not found in admin users, try to find in client data
-    if (!user) {
-      // Import client data functions
-      const { getCurrentInstitutionClients } = await import("@/lib/mock-data")
-
-      // Check all institutions for this client
-      const allInstitutions = mockInstitutions
-      for (const institution of allInstitutions) {
-        // Temporarily set session to check each institution's clients
-        const tempSession = { institution: { id: institution.id } }
-        localStorage.setItem("senteloans_session", JSON.stringify(tempSession))
-
-        const clients = getCurrentInstitutionClients()
-        const client = clients.find(
-          (c) => c.email?.toLowerCase() === phoneOrEmail.toLowerCase() || c.phone === phoneOrEmail,
-        )
-
-        if (client) {
-          user = {
-            id: client.id,
-            email: client.email || "",
-            name: client.name,
-            phone: client.phone || "",
-            role: "client",
-            institutionId: institution.id,
-          }
-          break
-        }
-      }
+    // v1: Email-only sign in (phone OTP later)
+    const trimmed = phoneOrEmail.trim()
+    const isEmail = /@/.test(trimmed)
+    if (!trimmed || !isEmail) {
+      setError("Please enter a valid email address (phone OTP coming soon)")
+      setIsLoading(false)
+      return
     }
-
-    if (!user || user.role === "system-admin") {
-      setError("Invalid login credentials")
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(trimmed)) {
+      setError("Please enter a valid email address")
+      setIsLoading(false)
+      return
+    }
+    if (typeof password !== "string" || password.length < 6) {
+      setError("Password must be at least 6 characters")
       setIsLoading(false)
       return
     }
 
-    // Store client session data
-    const sessionData = {
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      phone: user.phone,
-      role: "client",
-      institutionId: user.institutionId,
-    }
-
-    // Get institution config
-    if (user.institutionId) {
-      const institution = mockInstitutions.find((i) => i.id === user.institutionId)
-      if (institution) {
-        sessionData.institution = {
-          id: institution.id,
-          name: institution.name,
-          type: institution.type,
-          config: institution.config,
-        }
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmed, password }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data?.error || "Invalid credentials")
       }
-    }
-
-    localStorage.setItem("senteloans_session", JSON.stringify(sessionData))
-
-    // Simulate login process
-    setTimeout(() => {
+      // Only allow redirects within the client portal
+      let redirect = searchParams?.get("redirect") || "/client-portal"
+      if (typeof redirect !== "string" || !redirect.startsWith("/client-portal")) {
+        redirect = "/client-portal"
+      }
+      router.push(redirect)
+    } catch (err: any) {
+      setError(err?.message || "Login failed")
+    } finally {
       setIsLoading(false)
-      router.push("/client-portal")
-    }, 1000)
+    }
   }
 
   return (
@@ -121,11 +91,11 @@ export default function ClientLoginPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="phoneOrEmail">Phone Number or Email</Label>
+                <Label htmlFor="phoneOrEmail">Email</Label>
                 <Input
                   id="phoneOrEmail"
                   type="text"
-                  placeholder="0700123456 or email@example.com"
+                  placeholder="email@example.com"
                   value={phoneOrEmail}
                   onChange={(e) => setPhoneOrEmail(e.target.value)}
                   required
@@ -137,7 +107,7 @@ export default function ClientLoginPage() {
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Any password (demo mode)"
+                  placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required

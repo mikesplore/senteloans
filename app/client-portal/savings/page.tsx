@@ -5,48 +5,61 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { getCurrentInstitutionClients, getCurrentInstitutionTransactions } from "@/lib/mock-data"
-import { getSession } from "@/lib/session"
 import { Plus, Download, TrendingUp, ArrowUpRight, ArrowDownRight, History } from "lucide-react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 export default function ClientSavingsPage() {
-  const [session, setSession] = useState(null)
-  const [currentClient, setCurrentClient] = useState(null)
-  const [clientTransactions, setClientTransactions] = useState([])
+  const [session, setSession] = useState<any>(null)
+  const [currentClient, setCurrentClient] = useState<any>(null)
+  const [accounts, setAccounts] = useState<any[]>([])
+  const [clientTransactions, setClientTransactions] = useState<any[]>([])
   const [transactionFilter, setTransactionFilter] = useState("all")
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
-    const sessionData = getSession()
-    if (!sessionData) {
-      router.push("/client-login")
-      return
+    let cancelled = false
+    const load = async () => {
+      try {
+        const [meRes, savRes, txRes] = await Promise.all([
+          fetch("/api/client/me", { cache: "no-store" }),
+          fetch("/api/client/savings", { cache: "no-store" }),
+          fetch("/api/client/transactions", { cache: "no-store" }),
+        ])
+        if (!meRes.ok) {
+          router.push(`/client-login?redirect=${encodeURIComponent("/client-portal/savings")}`)
+          return
+        }
+        const me = await meRes.json()
+        const sav = savRes.ok ? await savRes.json() : { accounts: [] }
+        const tx = txRes.ok ? await txRes.json() : { transactions: [] }
+        if (cancelled) return
+        setSession({ institution: me.institution })
+        setCurrentClient(me.client)
+        setAccounts(sav.accounts || [])
+        setClientTransactions(tx.transactions || [])
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
     }
-
-    setSession(sessionData)
-
-    const clients = getCurrentInstitutionClients()
-    const client = clients[0]
-    setCurrentClient(client)
-
-    if (client) {
-      const transactions = getCurrentInstitutionTransactions().filter((tx) => tx.clientId === client.id)
-      setClientTransactions(transactions)
-    }
-
-    setIsLoading(false)
+    load()
+    return () => { cancelled = true }
   }, [router])
 
   const getFilteredTransactions = () => {
-    let filtered = [...clientTransactions]
-
-    if (transactionFilter !== "all") {
-      filtered = filtered.filter((tx) => tx.type.toLowerCase() === transactionFilter)
+    const normalizeType = (t: string) => {
+      const s = String(t || "").toLowerCase()
+      if (s.includes("deposit")) return "deposit"
+      if (s.includes("withdraw")) return "withdrawal"
+      return "other"
     }
-
-    return filtered.sort((a, b) => new Date(b.date) - new Date(a.date))
+    // Savings-related transactions: those linked to an account_id
+    let filtered = clientTransactions.filter((tx: any) => !!tx.account_id)
+    if (transactionFilter !== "all") {
+      filtered = filtered.filter((tx: any) => normalizeType(tx.type) === transactionFilter)
+    }
+    return filtered.sort((a: any, b: any) => new Date(b.date) as any - (new Date(a.date) as any))
   }
 
   if (isLoading) {
@@ -54,6 +67,19 @@ export default function ClientSavingsPage() {
   }
 
   const filteredTransactions = getFilteredTransactions()
+  const totalAvailable = accounts.reduce((s, a) => s + Number(a.available_balance || 0), 0)
+  // This month net movement (deposits - withdrawals) from savings transactions
+  const now = new Date()
+  const thisMonth = now.getMonth()
+  const thisYear = now.getFullYear()
+  const monthlyGrowth = filteredTransactions.reduce((acc: number, t: any) => {
+    const dt = new Date(t.date)
+    if (dt.getFullYear() !== thisYear || dt.getMonth() !== thisMonth) return acc
+    const k = String(t.type || "").toLowerCase()
+    if (k.includes("deposit")) return acc + Number(t.amount || 0)
+    if (k.includes("withdraw")) return acc - Number(t.amount || 0)
+    return acc
+  }, 0)
 
   return (
     <div className="space-y-6">
@@ -82,20 +108,20 @@ export default function ClientSavingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Savings Account</CardTitle>
-          <CardDescription>Primary savings account</CardDescription>
+          <CardTitle className="text-base">Savings Accounts</CardTitle>
+          <CardDescription>Summary across your savings accounts</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="text-muted-foreground text-sm">Available Balance</p>
-              <p className="text-2xl font-bold text-primary">UGX 2,500K</p>
+              <p className="text-2xl font-bold text-primary">UGX {(totalAvailable / 1000).toFixed(0)}K</p>
             </div>
             <div>
               <p className="text-muted-foreground text-sm">This Month</p>
               <p className="text-lg font-semibold text-green-600 flex items-center">
                 <TrendingUp className="h-4 w-4 mr-1" />
-                +UGX 150K
+                {monthlyGrowth >= 0 ? "+" : "-"}UGX {(Math.abs(monthlyGrowth) / 1000).toFixed(0)}K
               </p>
             </div>
           </div>
@@ -110,14 +136,41 @@ export default function ClientSavingsPage() {
           </div>
 
           <div className="flex space-x-2">
-            <Button size="sm" className="flex-1">
+            <Button size="sm" className="flex-1" disabled>
               <Plus className="h-4 w-4 mr-2" />
               Deposit
             </Button>
-            <Button size="sm" variant="outline" className="flex-1 bg-transparent">
+            <Button size="sm" variant="outline" className="flex-1 bg-transparent" disabled>
               <Download className="h-4 w-4 mr-2" />
               Withdraw
             </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Accounts List */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Accounts</CardTitle>
+          <CardDescription>Your savings accounts</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="divide-y">
+            {accounts.map((a) => (
+              <Link key={a.id} href={`/client-portal/savings/${a.id}`} className="flex items-center justify-between py-3 hover:bg-muted/50 rounded">
+                <div>
+                  <div className="text-sm font-medium">{a.account_number}</div>
+                  <div className="text-xs text-muted-foreground">{a.account_type} • Opened {new Date(a.open_date).toLocaleDateString()}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-semibold">UGX {(Number(a.available_balance || 0)/1000).toFixed(0)}K</div>
+                  <div className="text-xs text-muted-foreground">Available</div>
+                </div>
+              </Link>
+            ))}
+            {accounts.length === 0 && (
+              <div className="text-center py-8 text-muted-foreground">No savings accounts found</div>
+            )}
           </div>
         </CardContent>
       </Card>

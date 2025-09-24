@@ -259,3 +259,72 @@ Acceptance Criteria:
 - Loan detail view shows accurate, read-only fields joined with client, product, guarantors, and repayment summary
 - `/loans/new` successfully creates a loan application and persists guarantors when provided; client-side validation prevents avoidable API errors
 - RLS enforces tenant isolation; attempts across tenants are blocked; inserts/updates are `WITH CHECK`-guarded
+
+### Phase 12 — Client Portal Migration
+- [x] `/client-login` uses Supabase Auth for clients (members/borrowers) and persists session (client role)
+- [x] Role-based routing hardening in `middleware.ts`: clients are blocked from institution routes (e.g., `/dashboard`), and staff/admin are blocked from client routes (`/client-portal`); login redirects sanitized
+- [x] Client portal guard: `app/client-portal/layout.tsx` uses `GET /api/client/me` and redirects unauthenticated users to `/client-login`
+- [ ] `/client-portal` dashboard reads live, institution-scoped data (no mocks): savings summary, active loans summary, shares value, recent transactions
+- [ ] Replace all mock imports/usages across client portal with API calls; keep UI/UX and flows unchanged
+- Progress: Dashboard + Loans live; Savings, Shares, and Transactions pages migrated to live data; Profile read-only migrated. Remaining: profile edits/KYC uploads, linked accounts, statements, pagination enhancements.
+- [x] Savings: `/client-portal/savings` list and `/client-portal/savings/[id]` detail show only the current client's accounts; server-side pagination (follow-up)
+- [x] Loans: `/client-portal/loans` list and `/client-portal/loans/[id]` detail show only the current client's loans (RLS-safe)
+- [ ] Allow "Apply for Loan" using existing form (client-scoped) — deferred for v1 (button disabled in UI)
+- [x] Shares: `/client-portal/shares` shows current client's total shares and history
+- [x] Transactions: `/client-portal/transactions` shows recent transactions (client accounts/loans) with filters; server-side pagination (follow-up)
+- [ ] Profile & KYC: `/client-portal/profile` shows/edit core fields and KYC progress (read-only or editable per PRD); upload/view KYC docs
+  - Progress: Read-only profile migrated to live using `GET /api/client/me`; edit endpoints and KYC uploads pending
+- [ ] Linked Payment Accounts: list and manage client's payment methods (Mobile Money/Bank) if supported by schema
+- [ ] Security: reset password (Supabase), setup notification preferences (email/SMS/push) if supported by schema/settings
+- [ ] Statements: allow statement download (savings or loans) for a selected date range
+- [ ] Client-side validation across forms: required fields, email/phone formats, numeric constraints (> 0), lengths; show toasts/errors
+
+Admin support (for client login lifecycle)
+- [x] Endpoint: `POST /api/institution/clients/[id]/auth` to create/link client Supabase Auth user (email confirmed in dev) and reset password when already linked
+- [x] UI: Add "Enable Client Login" / "Reset Client Password" action on `/users/[id]` (institution admins/managers only)
+
+APIs (Client-Facing; reuse institution endpoints where possible with client filters and RLS):
+- [ ] Reuse with client scope: `GET /api/institution/savings` (filter by client_id), `GET /api/institution/loans` (filter by client_id), `GET /api/institution/transactions` (filter by client/account/loan)
+- [x] `GET /api/client/me` (resolve client profile and institution scope from Supabase session)
+- [ ] `GET /api/client/dashboard` (aggregates: savings balances, active loans, shares value, recent transactions)
+- [x] `GET /api/client/savings` and `GET /api/client/savings/[id]`
+- [x] `GET /api/client/loans` and `GET /api/client/loans/[id]`
+- [x] `GET /api/client/shares` (summary and history)
+- [x] `GET /api/client/transactions` (recent with filters/pagination)
+- [ ] `PUT /api/client/profile` (editable fields per PRD; client-side and server-side validation)
+- [ ] `POST /api/client/kyc-docs` (upload and track KYC documents; progress state)
+- [ ] `GET /api/client/linked-accounts` and `PUT /api/client/linked-accounts` (if schema supports)
+- [ ] `POST /api/client/request-loan` (or reuse `POST /api/institution/loans` with client actor support and RLS checks)
+- [ ] `GET /api/client/statements` (generate transactions statement for savings/loans by date range)
+
+RLS & Schema References:
+- Schema: `scripts/01-create-schema.sql`
+  - Tables: `senteloans_clients`, `senteloans_savings_accounts`, `senteloans_loans`, `senteloans_transactions`, `senteloans_client_shares`, `senteloans_users` (for auth linkage), and any `linked payment accounts`/`notifications` storage if present
+- RLS: `scripts/02-row-level-security.sql`
+  - Ensure policies allow clients to SELECT/UPDATE only their rows:
+    - Savings accounts where `client_id = get_current_client_id()` and `institution_id = get_current_institution_id()`
+    - Loans where `client_id = get_current_client_id()` and `institution_id = get_current_institution_id()`
+    - Transactions constrained to client's accounts/loans and institution
+    - Client profile updates guarded by `WITH CHECK (id = get_current_client_id() AND institution_id = get_current_institution_id())`
+  - Continue to rely on auth helpers: `get_current_institution_id()`, `get_current_user_id()`, and introduce/confirm `get_current_client_id()` if not present
+
+Data Mapping & Behavior:
+- Dashboard cards compute from live data:
+  - Savings summary: sum of `available_balance` across client's accounts (wired)
+  - Active loans summary: count and total outstanding across client's loans
+  - Shares value: total units × institution share value (from settings) or from `senteloans_client_shares` (wired)
+  - Recent transactions: latest 5–10 items scoped to client's accounts/loans (wired)
+- Savings/Loans lists mirror existing columns; detail pages show read-only fields and recent activity
+- Apply for Loan: pre-fill borrower = current client; reuse product list and server validation; preserve existing UI
+- Profile & KYC: read-only profile wired to live data; display current KYC status. Uploads and editable fields to be added per PRD.
+- Statements: generate CSV/PDF from server-side query; date range filters; totals
+
+Cleanup:
+- [ ] Remove all client portal mock imports and placeholders
+- [ ] Align client portal UI enums with DB enums (`loan_status_type`, account types, etc.)
+
+Acceptance Criteria:
+- `/client-login` authenticates clients and grants access to `/client-portal` routes
+- `/client-portal` surfaces live institution-scoped data for dashboard, savings, loans, shares, and transactions with no mock usage
+- Profile, KYC, linked accounts, notifications, and loan application use live APIs with client-side validation and toasts
+- RLS strictly enforces tenant and client isolation; cross-tenant access is blocked; inserts/updates use `WITH CHECK`

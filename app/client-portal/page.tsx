@@ -8,12 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format } from "date-fns"
 import Link from "next/link"
 import {
-  getCurrentInstitutionClients,
-  getCurrentInstitutionLoans,
-  getCurrentInstitutionTransactions,
-} from "@/lib/mock-data"
-import { getSession } from "@/lib/session"
-import {
   User,
   CreditCard,
   PiggyBank,
@@ -34,10 +28,11 @@ import { useRouter } from "next/navigation"
 
 export default function ClientPortalPage() {
   const [activeTab, setActiveTab] = useState("overview")
-  const [session, setSession] = useState(null)
-  const [currentClient, setCurrentClient] = useState(null)
-  const [clientLoans, setClientLoans] = useState([])
-  const [clientTransactions, setClientTransactions] = useState([])
+  const [session, setSession] = useState<any>(null)
+  const [currentClient, setCurrentClient] = useState<any>(null)
+  const [clientLoans, setClientLoans] = useState<any[]>([])
+  const [clientTransactions, setClientTransactions] = useState<any[]>([])
+  const [txAggregates, setTxAggregates] = useState<any>({ totalSavings: 0, totalShares: 0 })
   const [showBalance, setShowBalance] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
   const [transactionFilter, setTransactionFilter] = useState("all")
@@ -45,41 +40,65 @@ export default function ClientPortalPage() {
   const router = useRouter()
 
   useEffect(() => {
-    const sessionData = getSession()
-    if (!sessionData) {
-      router.push("/client-login")
-      return
+    let cancelled = false
+    const load = async () => {
+      try {
+        const [meRes, loansRes, txRes] = await Promise.all([
+          fetch("/api/client/me", { cache: "no-store" }),
+          fetch("/api/client/loans", { cache: "no-store" }),
+          fetch("/api/client/transactions", { cache: "no-store" }),
+        ])
+        if (!meRes.ok) {
+          router.push(`/client-login?redirect=${encodeURIComponent("/client-portal")}`)
+          return
+        }
+        const me = await meRes.json()
+        const loans = loansRes.ok ? await loansRes.json() : { loans: [] }
+        const tx = txRes.ok ? await txRes.json() : { transactions: [], aggregates: { totalSavings: 0, totalShares: 0 } }
+        if (cancelled) return
+        setSession({ institution: me.institution })
+        setCurrentClient(me.client)
+        setClientLoans(loans.loans || [])
+        setClientTransactions(tx.transactions || [])
+        setTxAggregates(tx.aggregates || { totalSavings: 0, totalShares: 0 })
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
     }
-
-    setSession(sessionData)
-
-    // Get current client data (in real app, this would be the logged-in client)
-    const clients = getCurrentInstitutionClients()
-    const client = clients[0] // Mock: use first client as logged-in user
-    setCurrentClient(client)
-
-    if (client) {
-      // Get client-specific loans and transactions
-      const loans = getCurrentInstitutionLoans().filter((loan) => loan.clientId === client.id)
-      const transactions = getCurrentInstitutionTransactions().filter((tx) => tx.clientId === client.id)
-
-      setClientLoans(loans)
-      setClientTransactions(transactions)
+    load()
+    return () => {
+      cancelled = true
     }
-
-    setIsLoading(false)
   }, [router])
 
   const calculateFinancialSummary = () => {
-    const totalLoans = clientLoans.reduce((sum, loan) => sum + (loan.outstandingBalance || 0), 0)
-    const totalPrincipal = clientLoans.reduce((sum, loan) => sum + (loan.principalAmount || 0), 0)
+    const totalLoans = clientLoans.reduce((sum, loan) => sum + (Number(loan.outstandingBalance) || 0), 0)
+    const totalPrincipal = clientLoans.reduce((sum, loan) => sum + (Number(loan.principalAmount) || 0), 0)
     const totalPaid = totalPrincipal - totalLoans
-    const activeLoans = clientLoans.filter((loan) => loan.status === "Disbursed").length
+    const activeLoans = clientLoans.filter((loan) => String(loan.status) === "Disbursed").length
 
-    // Mock savings calculations (in real app, would come from API)
-    const totalSavings = hasSavings ? 2500000 : 0
-    const monthlyGrowth = hasSavings ? 150000 : 0
-    const totalShares = hasShares ? 500000 : 0
+    // Aggregate savings and shares from API aggregates
+    const totalSavings = Number(txAggregates?.totalSavings || 0)
+    const totalShares = Number(txAggregates?.totalShares || 0)
+
+    // Compute this month's net savings movement from transactions (Deposit - Withdrawal)
+    const now = new Date()
+    const thisMonth = now.getMonth()
+    const thisYear = now.getFullYear()
+    const normalizeType = (t: string) => {
+      const s = String(t || "").toLowerCase()
+      if (s.includes("deposit")) return "deposit"
+      if (s.includes("withdraw")) return "withdrawal"
+      return "other"
+    }
+    const monthlyGrowth = clientTransactions.reduce((acc: number, t: any) => {
+      const dt = new Date(t.date)
+      if (dt.getFullYear() !== thisYear || dt.getMonth() !== thisMonth) return acc
+      const kind = normalizeType(t.type)
+      if (kind === "deposit") return acc + Number(t.amount || 0)
+      if (kind === "withdrawal") return acc - Number(t.amount || 0)
+      return acc
+    }, 0)
 
     return {
       totalLoans,
@@ -94,14 +113,18 @@ export default function ClientPortalPage() {
   }
 
   const getFilteredTransactions = () => {
-    let filtered = [...clientTransactions]
-
-    if (transactionFilter !== "all") {
-      filtered = filtered.filter((tx) => tx.type.toLowerCase() === transactionFilter)
+    const normalizeType = (t: string) => {
+      const s = String(t || "").toLowerCase()
+      if (s.includes("deposit")) return "deposit"
+      if (s.includes("withdraw")) return "withdrawal"
+      if (s.includes("repay") || s.includes("payment")) return "payment"
+      return "other"
     }
-
-    // Sort by date (newest first)
-    return filtered.sort((a, b) => new Date(b.date) - new Date(a.date))
+    let filtered = [...clientTransactions]
+    if (transactionFilter !== "all") {
+      filtered = filtered.filter((tx) => normalizeType(tx.type) === transactionFilter)
+    }
+    return filtered.sort((a: any, b: any) => new Date(b.date) as any - (new Date(a.date) as any))
   }
 
   const generateStatement = () => {
@@ -318,12 +341,11 @@ export default function ClientPortalPage() {
         </Card>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Link href="/client-portal/apply-loan">
-            <Button className="h-12 bg-primary hover:bg-primary/90 w-full">
-              <Plus className="h-4 w-4 mr-2" />
-              Apply for Loan
-            </Button>
-          </Link>
+          {/* Read-only v1: Hide Apply for Loan */}
+          <Button className="h-12 w-full" disabled>
+            <Plus className="h-4 w-4 mr-2" />
+            Apply for Loan (coming soon)
+          </Button>
           <Button variant="outline" className="h-12 bg-transparent">
             <Download className="h-4 w-4 mr-2" />
             Get Statement

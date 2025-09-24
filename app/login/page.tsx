@@ -56,7 +56,30 @@ function LoginForm() {
         const { error } = await res.json()
         throw new Error(error || "Failed to sign in")
       }
-      router.push(redirectTo)
+
+      // Determine role by attempting to load client profile
+      const meRes = await fetch("/api/client/me", { cache: "no-store" })
+      if (meRes.ok) {
+        // Logged in user is a client; send them to client portal regardless of redirect
+        router.push("/client-portal")
+        router.refresh()
+        return
+      }
+      // Staff/admin: sanitize redirect to institution-only paths
+      const allowedPrefixes = [
+        "/dashboard",
+        "/settings",
+        "/users",
+        "/loans",
+        "/transactions",
+        "/savings",
+        "/reports",
+      ]
+      let target = redirectTo
+      if (typeof target !== "string" || !allowedPrefixes.some((p) => target === p || target.startsWith(`${p}/`))) {
+        target = "/dashboard"
+      }
+      router.push(target)
       router.refresh()
     } catch (err: any) {
       setError(err?.message || "Failed to sign in")

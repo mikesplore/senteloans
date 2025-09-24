@@ -2,46 +2,54 @@
 
 import type React from "react"
 import { useState, useEffect } from "react"
-import { getSession } from "@/lib/session"
 import { useRouter, usePathname } from "next/navigation"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { User, CreditCard, PiggyBank, Bell, LogOut, Menu, X, Home } from "lucide-react"
-import { getCurrentInstitutionClients } from "@/lib/mock-data"
+import { User, CreditCard, PiggyBank, Bell, LogOut, Menu, X, Home, PieChart, History } from "lucide-react"
 
 export default function ClientPortalLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const [session, setSession] = useState(null)
-  const [currentClient, setCurrentClient] = useState(null)
+  type InstitutionUI = { id: string; name: string; type: string; status: string; config: any }
+  type ClientUI = { id: string; fullName: string; status: string }
+  const [session, setSession] = useState<{ institution: InstitutionUI } | null>(null)
+  const [currentClient, setCurrentClient] = useState<ClientUI | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
   const pathname = usePathname()
 
   useEffect(() => {
-    const sessionData = getSession()
-    if (!sessionData) {
-      router.push("/client-login")
-      return
+    let cancelled = false
+    const load = async () => {
+      try {
+        const res = await fetch("/api/client/me", { cache: "no-store" })
+        if (!res.ok) {
+          router.push(`/client-login?redirect=${encodeURIComponent(pathname || "/client-portal")}`)
+          return
+        }
+        const data = await res.json()
+        if (cancelled) return
+        setSession({ institution: data.institution as InstitutionUI })
+        setCurrentClient({ id: data.client.id, fullName: data.client.fullName, status: data.client.status } as ClientUI)
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
     }
-
-    setSession(sessionData)
-
-    // Get current client data (in real app, this would be the logged-in client)
-    const clients = getCurrentInstitutionClients()
-    const client = clients[0] // Mock: use first client as logged-in user
-    setCurrentClient(client)
-    setIsLoading(false)
-  }, [router])
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [router, pathname])
 
   const handleLogout = () => {
-    localStorage.removeItem("senteloans_session")
-    router.push("/")
+    fetch("/api/logout", { method: "POST" }).finally(() => {
+      router.push("/")
+    })
   }
 
   if (isLoading) {
@@ -80,6 +88,12 @@ export default function ClientPortalLayout({
         pathname.startsWith("/client-portal/apply-loan") ||
         pathname.startsWith("/client-portal/loan-details"),
     },
+    {
+      name: "Transactions",
+      href: "/client-portal/transactions",
+      icon: History,
+      active: pathname.startsWith("/client-portal/transactions"),
+    },
     ...(hasSavings
       ? [
           {
@@ -87,6 +101,16 @@ export default function ClientPortalLayout({
             href: "/client-portal/savings",
             icon: PiggyBank,
             active: pathname.startsWith("/client-portal/savings"),
+          },
+        ]
+      : []),
+    ...(hasShares
+      ? [
+          {
+            name: "Shares",
+            href: "/client-portal/shares",
+            icon: PieChart,
+            active: pathname.startsWith("/client-portal/shares"),
           },
         ]
       : []),
@@ -137,7 +161,7 @@ export default function ClientPortalLayout({
                 <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
                   {currentClient?.fullName
                     .split(" ")
-                    .map((n) => n[0])
+                    .map((n: string) => n[0])
                     .join("")}
                 </AvatarFallback>
               </Avatar>
@@ -193,7 +217,7 @@ export default function ClientPortalLayout({
                   <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
                     {currentClient?.fullName
                       .split(" ")
-                      .map((n) => n[0])
+                      .map((n: string | undefined) => n?.[0] ?? '')
                       .join("")}
                   </AvatarFallback>
                 </Avatar>

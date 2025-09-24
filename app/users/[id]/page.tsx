@@ -5,6 +5,7 @@ import { useParams } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { getSession } from "@/lib/session"
@@ -35,6 +36,10 @@ export default function UserProfilePage() {
   const [loadingSavings, setLoadingSavings] = useState(false)
   const [primarySavingsId, setPrimarySavingsId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [enableLoading, setEnableLoading] = useState(false)
+  const [enableError, setEnableError] = useState<string | null>(null)
+  const [generatedPassword, setGeneratedPassword] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     const sessionData = getSession()
@@ -54,6 +59,7 @@ export default function UserProfilePage() {
             id: string
             client_number: string
             full_name: string
+            supabase_user_id?: string | null
             date_of_birth: string
             gender: string
             marital_status: string
@@ -93,6 +99,7 @@ export default function UserProfilePage() {
           id: client.id,
           clientNumber: client.client_number,
           fullName: client.full_name,
+          supabaseUserId: client.supabase_user_id || null,
           dateOfBirth: client.date_of_birth,
           gender: client.gender,
           maritalStatus: client.marital_status,
@@ -165,6 +172,64 @@ export default function UserProfilePage() {
     loadSavings()
     return () => { cancelled = true }
   }, [user?.id])
+
+  function generatePassword(len = 16) {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%&" // avoid ambiguous chars
+    const arr = new Uint32Array(len)
+    crypto.getRandomValues(arr)
+    return Array.from(arr, (n) => chars[n % chars.length]).join("")
+  }
+
+  async function handleEnableClientLogin() {
+    setEnableError(null)
+    setGeneratedPassword(null)
+    setCopied(false)
+    if (!user?.email) {
+      setEnableError("Client email is required. Please add an email on the profile first.")
+      return
+    }
+    // Confirm if this is a password reset (already enabled)
+    if (user?.supabaseUserId) {
+      const ok = window.confirm("This will reset the client's password and invalidate the old one. Continue?")
+      if (!ok) return
+    }
+    try {
+      setEnableLoading(true)
+      const password = generatePassword(16)
+      const res = await fetch(`/api/institution/clients/${encodeURIComponent(user.id)}/auth`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: String(user.email).trim().toLowerCase(), password }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Failed to enable client login")
+      setGeneratedPassword(password)
+      // Refresh client to reflect supabase_user_id linkage
+      try {
+        const res2 = await fetch(`/api/institution/clients/${encodeURIComponent(user.id)}`, { cache: "no-store" })
+        if (res2.ok) {
+          const payload = await res2.json()
+          const c = payload?.client
+          if (c) setUser((prev: any) => ({ ...prev, supabaseUserId: c.supabase_user_id || prev?.supabaseUserId || null }))
+        }
+      } catch { /* ignore */ }
+    } catch (e: any) {
+      setEnableError(e?.message || "Failed to enable client login")
+    } finally {
+      setEnableLoading(false)
+    }
+  }
+
+  async function copyPassword() {
+    if (!generatedPassword) return
+    try {
+      await navigator.clipboard.writeText(generatedPassword)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // ignore
+    }
+  }
 
   if (loading) {
     return (
@@ -278,6 +343,11 @@ export default function UserProfilePage() {
                             Edit Profile
                           </Button>
                         </Link>
+                        <Button size="sm" onClick={handleEnableClientLogin} disabled={enableLoading || !user.email}>
+                          {user?.supabaseUserId
+                            ? (enableLoading ? "Resetting..." : "Reset Client Password")
+                            : (enableLoading ? "Enabling..." : "Enable Client Login")}
+                        </Button>
                       </div>
                     </div>
                     <p className="text-muted-foreground text-pretty">
@@ -287,6 +357,40 @@ export default function UserProfilePage() {
                 </div>
               </div>
             </div>
+
+            {(enableError || generatedPassword) && (
+              <div className="md:col-span-2">
+                <div className={["p-4 rounded-md border", enableError ? "border-red-200 bg-red-50" : "border-green-200 bg-green-50"].join(" ")}>
+                  {enableError ? (
+                    <div>
+                      <div className="text-sm font-semibold text-red-700">Failed to enable client login</div>
+                      <div className="text-sm text-red-700/90 mt-1">{enableError}</div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="text-sm font-semibold text-green-800">Client login credentials generated</div>
+                      <div className="text-sm text-green-900 mt-1">
+                        Share the temporary password securely with the client. They can log in via <code>/client-login</code> using:
+                      </div>
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Email</Label>
+                          <div className="text-sm font-medium break-all">{user.email}</div>
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Temporary Password</Label>
+                          <div className="flex items-center gap-2">
+                            <code className="text-sm px-2 py-1 bg-white/70 border rounded">{generatedPassword}</code>
+                            <Button variant="outline" size="sm" onClick={copyPassword}>{copied ? "Copied" : "Copy"}</Button>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-2">Advise the client to change their password after logging in.</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Onboarding Checklist */}
             <div className="space-y-4">

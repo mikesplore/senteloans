@@ -24,8 +24,6 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { getSession } from "@/lib/session"
-import { getCurrentInstitutionClients } from "@/lib/mock-data"
 
 export default function ProfilePage() {
   const [session, setSession] = useState(null)
@@ -83,53 +81,53 @@ export default function ProfilePage() {
   const router = useRouter()
 
   useEffect(() => {
-    const sessionData = getSession()
-    if (!sessionData) {
-      router.push("/client-login")
-      return
+    let cancelled = false
+    const load = async () => {
+      try {
+        const res = await fetch("/api/client/me", { cache: "no-store" })
+        if (!res.ok) {
+          router.push(`/client-login?redirect=${encodeURIComponent("/client-portal/profile")}`)
+          return
+        }
+        const data = await res.json()
+        if (cancelled) return
+        setSession({ institution: data.institution })
+        setCurrentClient(data.client)
+        // Map minimal fields available from /api/client/me; rest remain empty until extended endpoints
+        setPersonalInfo({
+          fullName: data.client.fullName || "",
+          email: data.client.email || "",
+          phoneNumber: data.client.phone || "",
+          dateOfBirth: "",
+          gender: "",
+          maritalStatus: "",
+          occupation: "",
+          monthlyIncome: "",
+          village: "",
+          district: "",
+          emergencyContact: "",
+          emergencyPhone: "",
+        })
+        setKycDocuments({
+          nationalId: {
+            status: data.client.kycStatus === "Verified" ? "verified" : "pending",
+            file: null,
+            uploadDate: null,
+          },
+          passport: { status: "not-uploaded", file: null, uploadDate: null },
+          proofOfAddress: {
+            status: data.client.kycStatus === "Verified" ? "verified" : "pending",
+            file: null,
+            uploadDate: null,
+          },
+          incomeProof: { status: "not-uploaded", file: null, uploadDate: null },
+        })
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
     }
-
-    setSession(sessionData)
-
-    // Get current client data
-    const clients = getCurrentInstitutionClients()
-    const client = clients[0] // Mock: use first client as logged-in user
-    setCurrentClient(client)
-
-    if (client) {
-      setPersonalInfo({
-        fullName: client.fullName || "",
-        email: client.email || "",
-        phoneNumber: client.phoneNumber || "",
-        dateOfBirth: client.dateOfBirth || "",
-        gender: client.gender || "",
-        maritalStatus: client.maritalStatus || "",
-        occupation: client.occupation || "",
-        monthlyIncome: client.monthlyIncome?.toString() || "",
-        village: client.village || "",
-        district: client.district || "",
-        emergencyContact: client.emergencyContact || "",
-        emergencyPhone: client.emergencyPhone || "",
-      })
-
-      // Mock KYC status
-      setKycDocuments({
-        nationalId: {
-          status: client.kycStatus === "Verified" ? "verified" : "pending",
-          file: null,
-          uploadDate: "2024-01-15",
-        },
-        passport: { status: "not-uploaded", file: null, uploadDate: null },
-        proofOfAddress: {
-          status: client.kycStatus === "Verified" ? "verified" : "pending",
-          file: null,
-          uploadDate: "2024-01-15",
-        },
-        incomeProof: { status: "not-uploaded", file: null, uploadDate: null },
-      })
-    }
-
-    setIsLoading(false)
+    load()
+    return () => { cancelled = true }
   }, [router])
 
   const calculateKycProgress = () => {
