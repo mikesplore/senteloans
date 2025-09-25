@@ -343,6 +343,26 @@ CREATE INDEX IF NOT EXISTS idx_repayments_due_date ON senteloans_loan_repayments
 CREATE INDEX IF NOT EXISTS idx_audit_logs_institution_id ON senteloans_audit_logs(institution_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON senteloans_audit_logs(created_at DESC);
 
+-- 11. CLIENT KYC DOCS TABLE (Pending/review documents uploaded by clients)
+CREATE TABLE IF NOT EXISTS senteloans_client_kyc_docs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    institution_id UUID NOT NULL REFERENCES senteloans_institutions(id) ON DELETE RESTRICT,
+    client_id UUID NOT NULL REFERENCES senteloans_clients(id) ON DELETE RESTRICT,
+    doc_type TEXT NOT NULL CHECK (doc_type IN ('passport_photo','national_id_front','national_id_back')),
+    url TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending_review' CHECK (status IN ('pending_review','verified','rejected','superseded')),
+    rejection_reason TEXT,
+    reviewed_by UUID REFERENCES senteloans_users(id) ON DELETE SET NULL,
+    reviewed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Indexes for KYC docs
+CREATE INDEX IF NOT EXISTS idx_client_kyc_docs_institution ON senteloans_client_kyc_docs(institution_id);
+CREATE INDEX IF NOT EXISTS idx_client_kyc_docs_client_doc ON senteloans_client_kyc_docs(client_id, doc_type, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_client_kyc_docs_status ON senteloans_client_kyc_docs(status);
+
 -- Create updated_at trigger function
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
@@ -364,6 +384,8 @@ CREATE OR REPLACE TRIGGER update_loan_guarantors_updated_at BEFORE UPDATE ON sen
 CREATE OR REPLACE TRIGGER update_savings_accounts_updated_at BEFORE UPDATE ON senteloans_savings_accounts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE OR REPLACE TRIGGER update_transactions_updated_at BEFORE UPDATE ON senteloans_transactions FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE OR REPLACE TRIGGER update_loan_repayments_updated_at BEFORE UPDATE ON senteloans_loan_repayments FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+-- Added trigger for client KYC docs table
+CREATE OR REPLACE TRIGGER update_client_kyc_docs_updated_at BEFORE UPDATE ON senteloans_client_kyc_docs FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Add comments for documentation
 COMMENT ON TABLE senteloans_institutions IS 'Multi-tenant root table for financial institutions';

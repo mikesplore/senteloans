@@ -24,6 +24,11 @@ const navigation = [
     icon: Users,
   },
   {
+    name: "KYC Reviews",
+    href: "/admin/kyc",
+    icon: Shield,
+  },
+  {
     name: "System Settings",
     href: "/admin/settings",
     icon: Settings,

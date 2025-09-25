@@ -13,6 +13,7 @@ ALTER TABLE senteloans_transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_loan_repayments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_loan_guarantors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_client_kyc_docs ENABLE ROW LEVEL SECURITY;
 
 -- =============================
 -- Auth-driven helpers (preferred in production)
@@ -221,6 +222,55 @@ CREATE POLICY clients_delete_same_institution ON senteloans_clients
         coalesce(app.current_role(), '') = 'system_admin'
         OR institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
     );
+
+-- CLIENT KYC DOCS TABLE POLICIES
+-- Clients can only read their own KYC doc rows
+DROP POLICY IF EXISTS client_kyc_docs_select_self ON senteloans_client_kyc_docs;
+CREATE POLICY client_kyc_docs_select_self ON senteloans_client_kyc_docs
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM senteloans_clients c
+      WHERE c.id = client_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
+
+-- Clients can insert new KYC doc rows for themselves
+DROP POLICY IF EXISTS client_kyc_docs_insert_self ON senteloans_client_kyc_docs;
+CREATE POLICY client_kyc_docs_insert_self ON senteloans_client_kyc_docs
+  FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM senteloans_clients c
+      WHERE c.id = client_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
+
+-- Institution staff/admins can update (approval/rejection)
+DROP POLICY IF EXISTS client_kyc_docs_update_admin ON senteloans_client_kyc_docs;
+CREATE POLICY client_kyc_docs_update_admin ON senteloans_client_kyc_docs
+  FOR UPDATE
+  USING (
+    (coalesce(app.current_role(), '') IN ('system_admin','institution_admin','manager','loan_officer'))
+    AND institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
+  )
+  WITH CHECK (
+    (coalesce(app.current_role(), '') IN ('system_admin','institution_admin','manager','loan_officer'))
+    AND institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
+  );
+
+-- Institution staff/admins can delete (cleanup)
+DROP POLICY IF EXISTS client_kyc_docs_delete_admin ON senteloans_client_kyc_docs;
+CREATE POLICY client_kyc_docs_delete_admin ON senteloans_client_kyc_docs
+  FOR DELETE
+  USING (
+    (coalesce(app.current_role(), '') IN ('system_admin','institution_admin','manager','loan_officer'))
+    AND institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
+  );
 
 -- CLIENT SHARES TABLE POLICIES
 -- Access through client relationship (inherits institution isolation)

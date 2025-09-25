@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from "@/components/ui/progress"
+import { FileUpload } from "@/components/ui/file-upload"
+import { upload } from "@vercel/blob/client"
 import {
   ArrowLeft,
   Camera,
@@ -27,8 +29,11 @@ import { useRouter } from "next/navigation"
 import { useToast } from "@/components/ui/toast"
 
 export default function ProfilePage() {
-  const [session, setSession] = useState(null)
-  const [currentClient, setCurrentClient] = useState(null)
+  type KycDocStatus = "missing" | "pending" | "verified" | "rejected"
+  type KycDocState = { status: KycDocStatus; currentUrl: string; pendingUrl: string; reason: string; pendingId?: string | null }
+
+  const [session, setSession] = useState<{ institution: any } | null>(null)
+  const [currentClient, setCurrentClient] = useState<any>(null)
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -53,12 +58,15 @@ export default function ProfilePage() {
     nextOfKinPhone: "",
   })
 
-  const [kycDocuments, setKycDocuments] = useState({
-    nationalId: { status: "pending", file: null, uploadDate: null },
-    passport: { status: "not-uploaded", file: null, uploadDate: null },
-    proofOfAddress: { status: "pending", file: null, uploadDate: null },
-    incomeProof: { status: "not-uploaded", file: null, uploadDate: null },
-  })
+  // KYC docs state (client portal)
+  const [kycDocs, setKycDocs] = useState<{ passportPhoto: KycDocState; nationalIdFront: KycDocState; nationalIdBack: KycDocState }>(
+    {
+      passportPhoto: { status: "missing", currentUrl: "", pendingUrl: "", reason: "", pendingId: null },
+      nationalIdFront: { status: "missing", currentUrl: "", pendingUrl: "", reason: "", pendingId: null },
+      nationalIdBack: { status: "missing", currentUrl: "", pendingUrl: "", reason: "", pendingId: null },
+    },
+  )
+  const [kycUploading, setKycUploading] = useState<{ [k: string]: boolean }>({})
 
   const [paymentInfo, setPaymentInfo] = useState({
     mobileMoneyProvider: "",
@@ -121,20 +129,24 @@ export default function ProfilePage() {
           bankAccountName: data.client.bankAccountName || "",
           bankBranch: data.client.bankBranch || "",
         })
-        setKycDocuments({
-          nationalId: {
-            status: data.client.kycStatus === "Verified" ? "verified" : "pending",
-            file: null,
-            uploadDate: null,
-          },
-          passport: { status: "not-uploaded", file: null, uploadDate: null },
-          proofOfAddress: {
-            status: data.client.kycStatus === "Verified" ? "verified" : "pending",
-            file: null,
-            uploadDate: null,
-          },
-          incomeProof: { status: "not-uploaded", file: null, uploadDate: null },
-        })
+        // Load KYC docs status
+        try {
+          const kycRes = await fetch("/api/client/kyc-docs", { cache: "no-store" })
+          if (kycRes.ok) {
+            const k = await kycRes.json()
+            const mapDoc = (node: any): KycDocState => {
+              if (node?.pending) return { status: "pending", currentUrl: node?.current_verified?.url || "", pendingUrl: node?.pending?.url || "", reason: node?.last_rejection?.reason || "", pendingId: node?.pending?.id || null }
+              if (node?.current_verified) return { status: "verified", currentUrl: node?.current_verified?.url || "", pendingUrl: "", reason: "", pendingId: null }
+              if (node?.last_rejection) return { status: "rejected", currentUrl: "", pendingUrl: "", reason: node?.last_rejection?.reason || "", pendingId: null }
+              return { status: "missing", currentUrl: "", pendingUrl: "", reason: "", pendingId: null }
+            }
+            setKycDocs({
+              passportPhoto: mapDoc(k?.docs?.passport_photo),
+              nationalIdFront: mapDoc(k?.docs?.national_id_front),
+              nationalIdBack: mapDoc(k?.docs?.national_id_back),
+            })
+          }
+        } catch {}
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -144,8 +156,8 @@ export default function ProfilePage() {
   }, [router])
 
   const calculateKycProgress = () => {
-    const totalDocs = Object.keys(kycDocuments).length
-    const verifiedDocs = Object.values(kycDocuments).filter((doc) => doc.status === "verified").length
+    const totalDocs = Object.keys(kycDocs).length
+    const verifiedDocs = Object.values(kycDocs).filter((doc: any) => doc.status === "verified").length
     return Math.round((verifiedDocs / totalDocs) * 100)
   }
 
@@ -190,18 +202,72 @@ export default function ProfilePage() {
     }
   }
 
-  const handleDocumentUpload = (docType, file) => {
-    setKycDocuments((prev) => ({
-      ...prev,
-      [docType]: {
-        ...prev[docType],
-        file: file,
-        status: "pending",
-        uploadDate: new Date().toISOString().split("T")[0],
-      },
-    }))
-    // In real app, this would upload to server
-    console.log(`Uploading ${docType}:`, file)
+  const handleCancelReplacement = async (docType: "passport_photo" | "national_id_front" | "national_id_back") => {
+    const state = docType === "passport_photo" ? kycDocs.passportPhoto : docType === "national_id_front" ? kycDocs.nationalIdFront : kycDocs.nationalIdBack
+    if (!state.pendingId) return
+    try {
+      const res = await fetch("/api/client/kyc-docs/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pendingId: state.pendingId }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Failed to cancel")
+      setKycDocs((prev) => {
+        const next = { ...prev }
+        const revertStatus = state.currentUrl ? "verified" : state.reason ? "rejected" : "missing"
+        if (docType === "passport_photo") next.passportPhoto = { ...next.passportPhoto, status: revertStatus as KycDocStatus, pendingUrl: "", pendingId: null }
+        if (docType === "national_id_front") next.nationalIdFront = { ...next.nationalIdFront, status: revertStatus as KycDocStatus, pendingUrl: "", pendingId: null }
+        if (docType === "national_id_back") next.nationalIdBack = { ...next.nationalIdBack, status: revertStatus as KycDocStatus, pendingUrl: "", pendingId: null }
+        return next
+      })
+      toast({ title: "Cancelled", description: "Replacement request was cancelled.", variant: "success" })
+    } catch (e: any) {
+      toast({ title: "Could not cancel", description: e?.message || "Unexpected error", variant: "destructive" })
+    }
+  }
+
+  const handleKycUpload = async (
+    docType: "passport_photo" | "national_id_front" | "national_id_back",
+    file: File,
+  ) => {
+    if (!currentClient?.id) throw new Error("Missing client context")
+    try {
+      setKycUploading((p) => ({ ...p, [docType]: true }))
+      const name = `client-kyc-pending/${currentClient.id}/${docType}-${Date.now()}-${file.name}`
+      const res = await upload(name, file, {
+        handleUploadUrl: "/api/vercel_blob/upload",
+        access: "public",
+        contentType: file.type,
+      })
+      // Persist pending row via client endpoint
+      const endpoint = (() => {
+        const statusByType = docType === "passport_photo" ? kycDocs.passportPhoto.status : docType === "national_id_front" ? kycDocs.nationalIdFront.status : kycDocs.nationalIdBack.status
+        return statusByType === "verified" ? "/api/client/kyc-docs/replace" : "/api/client/kyc-docs"
+      })()
+      const save = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ docType, url: res.url }),
+      })
+      const data = await save.json().catch(() => ({}))
+      if (!save.ok) throw new Error(data?.error || "Failed to submit document")
+      // Update UI state to pending
+      setKycDocs((prev) => {
+        const next = { ...prev }
+        const newPendingId = data?.pendingId || null
+        if (docType === "passport_photo") next.passportPhoto = { ...next.passportPhoto, status: "pending", pendingUrl: res.url, pendingId: newPendingId }
+        if (docType === "national_id_front") next.nationalIdFront = { ...next.nationalIdFront, status: "pending", pendingUrl: res.url, pendingId: newPendingId }
+        if (docType === "national_id_back") next.nationalIdBack = { ...next.nationalIdBack, status: "pending", pendingUrl: res.url, pendingId: newPendingId }
+        return next
+      })
+      toast({ title: "Uploaded", description: "Document submitted for review.", variant: "success" })
+    } catch (e: any) {
+      toast({ title: "Upload failed", description: e?.message || "Unexpected error", variant: "destructive" })
+      throw e
+    } finally {
+      setKycUploading((p) => ({ ...p, [docType]: false }))
+    }
   }
 
   const handlePaymentSave = async () => {
@@ -290,6 +356,8 @@ export default function ProfilePage() {
   const institution = session.institution
   const clientTerminology = institution?.config?.clientTerminology || "Member"
   const kycProgress = calculateKycProgress()
+  const verifiedCount = Object.values(kycDocs).filter((doc: any) => doc.status === "verified").length
+  const remainingDocs = Math.max(0, 3 - verifiedCount)
 
   return (
     <div className="min-h-screen bg-background">
@@ -315,15 +383,15 @@ export default function ProfilePage() {
             <div className="flex items-center space-x-4">
               <div className="h-16 w-16 bg-primary rounded-full flex items-center justify-center">
                 <span className="text-2xl font-bold text-primary-foreground">
-                  {currentClient.fullName
+                  {String(currentClient.fullName || "")
                     .split(" ")
-                    .map((n) => n[0])
+                    .map((n: string) => n[0])
                     .join("")}
                 </span>
               </div>
               <div className="flex-1">
                 <h2 className="text-xl font-semibold">{currentClient.fullName}</h2>
-                <p className="text-muted-foreground">{currentClient.phoneNumber}</p>
+                <p className="text-muted-foreground">{currentClient.phone}</p>
                 <div className="flex items-center space-x-2 mt-1">
                   <Badge variant={currentClient.kycStatus === "Verified" ? "default" : "outline"}>
                     {currentClient.kycStatus === "Verified" && <CheckCircle className="w-3 h-3 mr-1" />}
@@ -356,9 +424,7 @@ export default function ProfilePage() {
               </div>
               <Progress value={kycProgress} className="h-2" />
               <p className="text-xs text-muted-foreground">
-                {kycProgress === 100
-                  ? "Verification complete!"
-                  : `${4 - Math.floor(kycProgress / 25)} documents remaining`}
+                {kycProgress === 100 ? "Verification complete!" : `${remainingDocs} document${remainingDocs === 1 ? "" : "s"} remaining`}
               </p>
             </div>
           </CardContent>
@@ -505,89 +571,135 @@ export default function ProfilePage() {
                   </div>
                 </div>
               </CardContent>
-            </Card>
+          </Card>
           </TabsContent>
 
           {/* KYC Documents Tab */}
           <TabsContent value="kyc" className="space-y-4">
-            <div className="space-y-4">
-              {Object.entries(kycDocuments).map(([docType, doc]) => (
-                <Card key={docType}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle className="text-base capitalize">
-                          {docType.replace(/([A-Z])/g, " $1").trim()}
-                        </CardTitle>
-                        <CardDescription>
-                          {docType === "nationalId" && "Upload a clear photo of your National ID"}
-                          {docType === "passport" && "Upload your passport photo page (optional)"}
-                          {docType === "proofOfAddress" && "Upload utility bill or bank statement"}
-                          {docType === "incomeProof" && "Upload salary slip or business license"}
-                        </CardDescription>
-                      </div>
-                      <Badge
-                        variant={
-                          doc.status === "verified" ? "default" : doc.status === "pending" ? "outline" : "secondary"
-                        }
-                      >
-                        {doc.status === "verified" && <CheckCircle className="w-3 h-3 mr-1" />}
-                        {doc.status === "pending" && <Clock className="w-3 h-3 mr-1" />}
-                        {doc.status === "not-uploaded" && <AlertCircle className="w-3 h-3 mr-1" />}
-                        {doc.status.replace("-", " ")}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      {doc.uploadDate && <p className="text-sm text-muted-foreground">Uploaded on: {doc.uploadDate}</p>}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">KYC Documents</CardTitle>
+                <CardDescription>Upload identification documents for verification.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Passport Photo */}
+                <FileUpload
+                  label="Passport Photo"
+                  description="Upload a clear passport-style photo (JPG, PNG, or PDF)"
+                  currentUrl={kycDocs.passportPhoto.currentUrl}
+                  uploading={!!kycUploading["passport_photo"]}
+                  onUpload={(file) => handleKycUpload("passport_photo", file)}
+                  accept="image/*,application/pdf"
+                  maxSize={5}
+                  layout="inline"
+                />
+                <div className="-mt-3 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    {kycDocs.passportPhoto.status === "verified" && (
+                      <Badge><CheckCircle className="w-3 h-3" /> Verified</Badge>
+                    )}
+                    {kycDocs.passportPhoto.status === "pending" && (
+                      <Badge variant="outline"><Clock className="w-3 h-3" /> Pending Review</Badge>
+                    )}
+                    {kycDocs.passportPhoto.status === "missing" && (
+                      <Badge variant="secondary"><AlertCircle className="w-3 h-3" /> Missing</Badge>
+                    )}
+                    {kycDocs.passportPhoto.status === "rejected" && (
+                      <Badge variant="destructive"><AlertCircle className="w-3 h-3" /> Rejected</Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {kycDocs.passportPhoto.status === "rejected" && kycDocs.passportPhoto.reason && (
+                      <span className="text-destructive">Reason: {kycDocs.passportPhoto.reason}</span>
+                    )}
+                    {kycDocs.passportPhoto.status === "pending" && kycDocs.passportPhoto.pendingId && kycDocs.passportPhoto.currentUrl && (
+                      <Button size="sm" variant="outline" onClick={() => handleCancelReplacement("passport_photo")}>
+                        Cancel replacement
+                      </Button>
+                    )}
+                  </div>
+                </div>
 
-                      <div className="flex space-x-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            const input = document.createElement("input")
-                            input.type = "file"
-                            input.accept = "image/*"
-                            input.onchange = (e) => {
-                              const file = e.target.files[0]
-                              if (file) handleDocumentUpload(docType, file)
-                            }
-                            input.click()
-                          }}
-                          className="bg-transparent"
-                        >
-                          <Camera className="h-4 w-4 mr-2" />
-                          Take Photo
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            const input = document.createElement("input")
-                            input.type = "file"
-                            input.accept = "image/*,.pdf"
-                            input.onchange = (e) => {
-                              const file = e.target.files[0]
-                              if (file) handleDocumentUpload(docType, file)
-                            }
-                            input.click()
-                          }}
-                          className="bg-transparent"
-                        >
-                          <Upload className="h-4 w-4 mr-2" />
-                          Upload File
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                {/* National ID (Front) */}
+                <FileUpload
+                  label="National ID (Front)"
+                  description="Upload the front side of your national ID card"
+                  currentUrl={kycDocs.nationalIdFront.currentUrl}
+                  uploading={!!kycUploading["national_id_front"]}
+                  onUpload={(file) => handleKycUpload("national_id_front", file)}
+                  accept="image/*,application/pdf"
+                  maxSize={5}
+                  layout="inline"
+                />
+                <div className="-mt-3 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    {kycDocs.nationalIdFront.status === "verified" && (
+                      <Badge><CheckCircle className="w-3 h-3" /> Verified</Badge>
+                    )}
+                    {kycDocs.nationalIdFront.status === "pending" && (
+                      <Badge variant="outline"><Clock className="w-3 h-3" /> Pending Review</Badge>
+                    )}
+                    {kycDocs.nationalIdFront.status === "missing" && (
+                      <Badge variant="secondary"><AlertCircle className="w-3 h-3" /> Missing</Badge>
+                    )}
+                    {kycDocs.nationalIdFront.status === "rejected" && (
+                      <Badge variant="destructive"><AlertCircle className="w-3 h-3" /> Rejected</Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {kycDocs.nationalIdFront.status === "rejected" && kycDocs.nationalIdFront.reason && (
+                      <span className="text-destructive">Reason: {kycDocs.nationalIdFront.reason}</span>
+                    )}
+                    {kycDocs.nationalIdFront.status === "pending" && kycDocs.nationalIdFront.pendingId && kycDocs.nationalIdFront.currentUrl && (
+                      <Button size="sm" variant="outline" onClick={() => handleCancelReplacement("national_id_front")}>
+                        Cancel replacement
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {/* National ID (Back) */}
+                <FileUpload
+                  label="National ID (Back)"
+                  description="Upload the back side of your national ID card"
+                  currentUrl={kycDocs.nationalIdBack.currentUrl}
+                  uploading={!!kycUploading["national_id_back"]}
+                  onUpload={(file) => handleKycUpload("national_id_back", file)}
+                  accept="image/*,application/pdf"
+                  maxSize={5}
+                  layout="inline"
+                />
+                <div className="-mt-3 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    {kycDocs.nationalIdBack.status === "verified" && (
+                      <Badge><CheckCircle className="w-3 h-3" /> Verified</Badge>
+                    )}
+                    {kycDocs.nationalIdBack.status === "pending" && (
+                      <Badge variant="outline"><Clock className="w-3 h-3" /> Pending Review</Badge>
+                    )}
+                    {kycDocs.nationalIdBack.status === "missing" && (
+                      <Badge variant="secondary"><AlertCircle className="w-3 h-3" /> Missing</Badge>
+                    )}
+                    {kycDocs.nationalIdBack.status === "rejected" && (
+                      <Badge variant="destructive"><AlertCircle className="w-3 h-3" /> Rejected</Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {kycDocs.nationalIdBack.status === "rejected" && kycDocs.nationalIdBack.reason && (
+                      <span className="text-destructive">Reason: {kycDocs.nationalIdBack.reason}</span>
+                    )}
+                    {kycDocs.nationalIdBack.status === "pending" && kycDocs.nationalIdBack.pendingId && kycDocs.nationalIdBack.currentUrl && (
+                      <Button size="sm" variant="outline" onClick={() => handleCancelReplacement("national_id_back")}>
+                        Cancel replacement
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
-          {/* Payment Methods Tab */}
+          {/* Security Settings Tab */}
           <TabsContent value="payment" className="space-y-4">
             <Card>
               <CardHeader>
@@ -683,8 +795,6 @@ export default function ProfilePage() {
               </CardContent>
             </Card>
           </TabsContent>
-
-          {/* Security Settings Tab */}
           <TabsContent value="security" className="space-y-4">
             <Card>
               <CardHeader>

@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -12,6 +12,14 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Smartphone, Shield, Clock } from "lucide-react"
 
 export default function ClientLoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+      <ClientLoginForm />
+    </Suspense>
+  )
+}
+
+function ClientLoginForm() {
   const [phoneOrEmail, setPhoneOrEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
