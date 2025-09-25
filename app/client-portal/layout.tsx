@@ -48,7 +48,7 @@ export default function ClientPortalLayout({
 
   const handleLogout = () => {
     fetch("/api/logout", { method: "POST" }).finally(() => {
-      router.push("/")
+      router.push("/client-login")
     })
   }
 

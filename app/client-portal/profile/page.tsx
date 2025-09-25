@@ -24,14 +24,17 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useToast } from "@/components/ui/toast"
 
 export default function ProfilePage() {
   const [session, setSession] = useState(null)
   const [currentClient, setCurrentClient] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState("personal")
   const [showPassword, setShowPassword] = useState(false)
+  const { toast } = useToast()
 
   // Form states
   const [personalInfo, setPersonalInfo] = useState({
@@ -45,8 +48,9 @@ export default function ProfilePage() {
     monthlyIncome: "",
     village: "",
     district: "",
-    emergencyContact: "",
-    emergencyPhone: "",
+    nextOfKinName: "",
+    nextOfKinRelationship: "",
+    nextOfKinPhone: "",
   })
 
   const [kycDocuments, setKycDocuments] = useState({
@@ -56,18 +60,16 @@ export default function ProfilePage() {
     incomeProof: { status: "not-uploaded", file: null, uploadDate: null },
   })
 
-  const [paymentMethods, setPaymentMethods] = useState({
-    mobileMoney: [
-      { provider: "MTN Mobile Money", number: "", status: "not-linked" },
-      { provider: "Airtel Money", number: "", status: "not-linked" },
-    ],
-    bankAccount: {
-      bankName: "",
-      accountNumber: "",
-      accountName: "",
-      status: "not-linked",
-    },
+  const [paymentInfo, setPaymentInfo] = useState({
+    mobileMoneyProvider: "",
+    mobileMoneyNumber: "",
+    bankName: "",
+    bankAccountNumber: "",
+    bankAccountName: "",
+    bankBranch: "",
   })
+  const [isSavingPayment, setIsSavingPayment] = useState(false)
+  const [isEditingPayment, setIsEditingPayment] = useState(false)
 
   const [securitySettings, setSecuritySettings] = useState({
     currentPassword: "",
@@ -77,6 +79,7 @@ export default function ProfilePage() {
     smsNotifications: true,
     emailNotifications: true,
   })
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
 
   const router = useRouter()
 
@@ -98,15 +101,25 @@ export default function ProfilePage() {
           fullName: data.client.fullName || "",
           email: data.client.email || "",
           phoneNumber: data.client.phone || "",
-          dateOfBirth: "",
-          gender: "",
-          maritalStatus: "",
-          occupation: "",
-          monthlyIncome: "",
-          village: "",
-          district: "",
-          emergencyContact: "",
-          emergencyPhone: "",
+          dateOfBirth: data.client.dateOfBirth || "",
+          gender: data.client.gender || "",
+          maritalStatus: data.client.maritalStatus || "",
+          occupation: data.client.occupation || "",
+          monthlyIncome: data.client.monthlyIncome?.toString?.() || "",
+          village: data.client.village || "",
+          district: data.client.district || "",
+          nextOfKinName: data.client.nextOfKinName || "",
+          nextOfKinRelationship: data.client.nextOfKinRelationship || "",
+          nextOfKinPhone: data.client.nextOfKinPhone || "",
+        })
+        // Payment info mapping
+        setPaymentInfo({
+          mobileMoneyProvider: data.client.mobileMoneyProvider || "",
+          mobileMoneyNumber: data.client.mobileMoneyNumber || "",
+          bankName: data.client.bankName || "",
+          bankAccountNumber: data.client.bankAccountNumber || "",
+          bankAccountName: data.client.bankAccountName || "",
+          bankBranch: data.client.bankBranch || "",
         })
         setKycDocuments({
           nationalId: {
@@ -136,11 +149,45 @@ export default function ProfilePage() {
     return Math.round((verifiedDocs / totalDocs) * 100)
   }
 
-  const handlePersonalInfoSave = () => {
-    // Mock save operation
-    setIsEditing(false)
-    // In real app, this would make an API call
-    console.log("Saving personal info:", personalInfo)
+  const handlePersonalInfoSave = async () => {
+    // Validate only editable fields
+    const errors: string[] = []
+    if (personalInfo.village && personalInfo.village.length > 100) errors.push("Village is too long")
+    if (personalInfo.district && personalInfo.district.length > 100) errors.push("District is too long")
+    if (personalInfo.occupation && personalInfo.occupation.length > 100) errors.push("Occupation is too long")
+    if (personalInfo.nextOfKinName && personalInfo.nextOfKinName.length > 255) errors.push("Next of Kin name is too long")
+    if (personalInfo.nextOfKinRelationship && personalInfo.nextOfKinRelationship.length > 100)
+      errors.push("Next of Kin relationship is too long")
+    const phone = (personalInfo.nextOfKinPhone || "").trim()
+    if (phone && !/^\+?[0-9]{7,15}$/.test(phone)) errors.push("Enter a valid next of kin phone (+256701234567)")
+    if (errors.length > 0) {
+      toast({ title: "Validation error", description: errors.join("; "), variant: "destructive" })
+      return
+    }
+
+    setIsSaving(true)
+    try {
+      const res = await fetch("/api/client/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          village: personalInfo.village || undefined,
+          district: personalInfo.district || undefined,
+          occupation: personalInfo.occupation || undefined,
+          nextOfKinName: personalInfo.nextOfKinName || undefined,
+          nextOfKinRelationship: personalInfo.nextOfKinRelationship || undefined,
+          nextOfKinPhone: personalInfo.nextOfKinPhone || undefined,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Failed to save profile")
+      toast({ title: "Saved", description: "Your profile was updated.", variant: "success" })
+      setIsEditing(false)
+    } catch (e: any) {
+      toast({ title: "Could not save", description: e?.message || "Unexpected error", variant: "destructive" })
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const handleDocumentUpload = (docType, file) => {
@@ -157,37 +204,72 @@ export default function ProfilePage() {
     console.log(`Uploading ${docType}:`, file)
   }
 
-  const handlePaymentMethodSave = (type, data) => {
-    if (type === "mobile") {
-      setPaymentMethods((prev) => ({
-        ...prev,
-        mobileMoney: prev.mobileMoney.map((method) =>
-          method.provider === data.provider ? { ...method, number: data.number, status: "linked" } : method,
-        ),
-      }))
-    } else if (type === "bank") {
-      setPaymentMethods((prev) => ({
-        ...prev,
-        bankAccount: { ...data, status: "linked" },
-      }))
-    }
-    console.log(`Saving ${type} payment method:`, data)
-  }
-
-  const handlePasswordChange = () => {
-    if (securitySettings.newPassword !== securitySettings.confirmPassword) {
-      alert("Passwords don't match")
+  const handlePaymentSave = async () => {
+    const errs: string[] = []
+    const phoneRe = /^\+?[0-9]{7,15}$/
+    if (paymentInfo.mobileMoneyNumber && !phoneRe.test(paymentInfo.mobileMoneyNumber)) errs.push("Invalid mobile money number")
+    if (paymentInfo.bankAccountNumber && paymentInfo.bankAccountNumber.length > 50) errs.push("Bank account number too long")
+    if (paymentInfo.bankName && paymentInfo.bankName.length > 255) errs.push("Bank name too long")
+    if (paymentInfo.bankAccountName && paymentInfo.bankAccountName.length > 255) errs.push("Account name too long")
+    if (paymentInfo.bankBranch && paymentInfo.bankBranch.length > 255) errs.push("Bank branch too long")
+    if (errs.length > 0) {
+      toast({ title: "Validation error", description: errs.join("; "), variant: "destructive" })
       return
     }
-    // Mock password change
-    console.log("Changing password")
-    setSecuritySettings((prev) => ({
-      ...prev,
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    }))
-    alert("Password changed successfully")
+
+    setIsSavingPayment(true)
+    try {
+      const res = await fetch("/api/client/payment", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(paymentInfo),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Failed to save payment info")
+      toast({ title: "Saved", description: "Payment information updated.", variant: "success" })
+      setIsEditingPayment(false)
+    } catch (e: any) {
+      toast({ title: "Could not save", description: e?.message || "Unexpected error", variant: "destructive" })
+    } finally {
+      setIsSavingPayment(false)
+    }
+  }
+
+  const handlePasswordChange = async () => {
+    // Client-side validation
+    const errs: string[] = []
+    const { currentPassword, newPassword, confirmPassword } = securitySettings
+    if (!currentPassword) errs.push("Current password is required")
+    if (!newPassword) errs.push("New password is required")
+    if (newPassword && newPassword.length < 8) errs.push("New password must be at least 8 characters")
+    if (newPassword !== confirmPassword) errs.push("Passwords do not match")
+    if (errs.length > 0) {
+      toast({ title: "Validation error", description: errs.join("; "), variant: "destructive" })
+      return
+    }
+
+    setIsChangingPassword(true)
+    try {
+      const res = await fetch("/api/client/security/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        const msg =
+          data?.error === "invalid_current_password"
+            ? "Current password is incorrect"
+            : data?.error || "Failed to change password"
+        throw new Error(msg)
+      }
+      toast({ title: "Password updated", description: "Your password has been changed.", variant: "success" })
+      setSecuritySettings((prev) => ({ ...prev, currentPassword: "", newPassword: "", confirmPassword: "" }))
+    } catch (e: any) {
+      toast({ title: "Could not update password", description: e?.message || "Unexpected error", variant: "destructive" })
+    } finally {
+      setIsChangingPassword(false)
+    }
   }
 
   if (isLoading) {
@@ -300,163 +382,125 @@ export default function ProfilePage() {
 
           {/* Personal Information Tab */}
           <TabsContent value="personal" className="space-y-4">
+            {/* Identity & KYC (Read-only) */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Identity & KYC (Read-only)</CardTitle>
+                <CardDescription>Core identity details captured at onboarding</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Full Name</Label>
+                    <p className="text-sm mt-1">{personalInfo.fullName || "—"}</p>
+                  </div>
+                  <div>
+                    <Label>Email</Label>
+                    <p className="text-sm mt-1">{personalInfo.email || "—"}</p>
+                  </div>
+                  <div>
+                    <Label>Phone Number</Label>
+                    <p className="text-sm mt-1">{personalInfo.phoneNumber || "—"}</p>
+                  </div>
+                  <div>
+                    <Label>Date of Birth</Label>
+                    <p className="text-sm mt-1">{personalInfo.dateOfBirth || "—"}</p>
+                  </div>
+                  <div>
+                    <Label>Gender</Label>
+                    <p className="text-sm mt-1 capitalize">{personalInfo.gender || "—"}</p>
+                  </div>
+                  <div>
+                    <Label>Marital Status</Label>
+                    <p className="text-sm mt-1 capitalize">{personalInfo.maritalStatus || "—"}</p>
+                  </div>
+                  <div>
+                    <Label>Monthly Income (UGX)</Label>
+                    <p className="text-sm mt-1">{personalInfo.monthlyIncome || "—"}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Contact & Context (Editable) */}
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-base">Personal Information</CardTitle>
+                  <div>
+                    <CardTitle className="text-base">Contact & Context</CardTitle>
+                    <CardDescription>Editable: occupation, location, next of kin information</CardDescription>
+                  </div>
                   <Button
                     size="sm"
                     variant={isEditing ? "default" : "outline"}
                     onClick={() => (isEditing ? handlePersonalInfoSave() : setIsEditing(true))}
+                    disabled={isSaving}
                   >
-                    {isEditing ? "Save Changes" : "Edit Profile"}
+                    {isEditing ? (isSaving ? "Saving..." : "Save Changes") : "Edit"}
                   </Button>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="fullName">Full Name</Label>
+                    <Label htmlFor="occupation">Occupation</Label>
                     <Input
-                      id="fullName"
-                      value={personalInfo.fullName}
-                      onChange={(e) => setPersonalInfo((prev) => ({ ...prev, fullName: e.target.value }))}
+                      id="occupation"
+                      value={personalInfo.occupation}
+                      onChange={(e) => setPersonalInfo((prev) => ({ ...prev, occupation: e.target.value }))}
                       disabled={!isEditing}
                     />
                   </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="email">Email Address</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={personalInfo.email}
-                        onChange={(e) => setPersonalInfo((prev) => ({ ...prev, email: e.target.value }))}
-                        disabled={!isEditing}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="phone">Phone Number</Label>
-                      <Input
-                        id="phone"
-                        value={personalInfo.phoneNumber}
-                        onChange={(e) => setPersonalInfo((prev) => ({ ...prev, phoneNumber: e.target.value }))}
-                        disabled={!isEditing}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="dob">Date of Birth</Label>
-                      <Input
-                        id="dob"
-                        type="date"
-                        value={personalInfo.dateOfBirth}
-                        onChange={(e) => setPersonalInfo((prev) => ({ ...prev, dateOfBirth: e.target.value }))}
-                        disabled={!isEditing}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="gender">Gender</Label>
-                      <Select
-                        value={personalInfo.gender}
-                        onValueChange={(value) => setPersonalInfo((prev) => ({ ...prev, gender: value }))}
-                        disabled={!isEditing}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select gender" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="male">Male</SelectItem>
-                          <SelectItem value="female">Female</SelectItem>
-                          <SelectItem value="other">Other</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="marital">Marital Status</Label>
-                      <Select
-                        value={personalInfo.maritalStatus}
-                        onValueChange={(value) => setPersonalInfo((prev) => ({ ...prev, maritalStatus: value }))}
-                        disabled={!isEditing}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="single">Single</SelectItem>
-                          <SelectItem value="married">Married</SelectItem>
-                          <SelectItem value="divorced">Divorced</SelectItem>
-                          <SelectItem value="widowed">Widowed</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label htmlFor="occupation">Occupation</Label>
-                      <Input
-                        id="occupation"
-                        value={personalInfo.occupation}
-                        onChange={(e) => setPersonalInfo((prev) => ({ ...prev, occupation: e.target.value }))}
-                        disabled={!isEditing}
-                      />
-                    </div>
-                  </div>
-
                   <div>
-                    <Label htmlFor="income">Monthly Income (UGX)</Label>
+                    <Label htmlFor="village">Village/Area</Label>
                     <Input
-                      id="income"
-                      type="number"
-                      value={personalInfo.monthlyIncome}
-                      onChange={(e) => setPersonalInfo((prev) => ({ ...prev, monthlyIncome: e.target.value }))}
+                      id="village"
+                      value={personalInfo.village}
+                      onChange={(e) => setPersonalInfo((prev) => ({ ...prev, village: e.target.value }))}
                       disabled={!isEditing}
                     />
                   </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="village">Village/Area</Label>
-                      <Input
-                        id="village"
-                        value={personalInfo.village}
-                        onChange={(e) => setPersonalInfo((prev) => ({ ...prev, village: e.target.value }))}
-                        disabled={!isEditing}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="district">District</Label>
-                      <Input
-                        id="district"
-                        value={personalInfo.district}
-                        onChange={(e) => setPersonalInfo((prev) => ({ ...prev, district: e.target.value }))}
-                        disabled={!isEditing}
-                      />
-                    </div>
+                  <div>
+                    <Label htmlFor="district">District</Label>
+                    <Input
+                      id="district"
+                      value={personalInfo.district}
+                      onChange={(e) => setPersonalInfo((prev) => ({ ...prev, district: e.target.value }))}
+                      disabled={!isEditing}
+                    />
                   </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="emergency">Emergency Contact Name</Label>
-                      <Input
-                        id="emergency"
-                        value={personalInfo.emergencyContact}
-                        onChange={(e) => setPersonalInfo((prev) => ({ ...prev, emergencyContact: e.target.value }))}
-                        disabled={!isEditing}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="emergencyPhone">Emergency Contact Phone</Label>
-                      <Input
-                        id="emergencyPhone"
-                        value={personalInfo.emergencyPhone}
-                        onChange={(e) => setPersonalInfo((prev) => ({ ...prev, emergencyPhone: e.target.value }))}
-                        disabled={!isEditing}
-                      />
+                  <div className="md:col-span-2">
+                    <Label className="block mb-2">Next of Kin Information</Label>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <Label htmlFor="nokName">Full Name</Label>
+                        <Input
+                          id="nokName"
+                          value={personalInfo.nextOfKinName}
+                          onChange={(e) => setPersonalInfo((prev) => ({ ...prev, nextOfKinName: e.target.value }))}
+                          disabled={!isEditing}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="nokRelationship">Relationship</Label>
+                        <Input
+                          id="nokRelationship"
+                          value={personalInfo.nextOfKinRelationship}
+                          onChange={(e) =>
+                            setPersonalInfo((prev) => ({ ...prev, nextOfKinRelationship: e.target.value }))
+                          }
+                          disabled={!isEditing}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="nokPhone">Phone Number</Label>
+                        <Input
+                          id="nokPhone"
+                          value={personalInfo.nextOfKinPhone}
+                          onChange={(e) => setPersonalInfo((prev) => ({ ...prev, nextOfKinPhone: e.target.value }))}
+                          disabled={!isEditing}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -547,46 +591,45 @@ export default function ProfilePage() {
           <TabsContent value="payment" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base flex items-center">
-                  <Smartphone className="h-4 w-4 mr-2" />
-                  Mobile Money Accounts
-                </CardTitle>
-                <CardDescription>Link your mobile money accounts for easy payments</CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-base flex items-center">
+                      <Smartphone className="h-4 w-4 mr-2" />
+                      Mobile Money
+                    </CardTitle>
+                    <CardDescription>Link your mobile money number for fast disbursements</CardDescription>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={isEditingPayment ? "default" : "outline"}
+                    onClick={() => (isEditingPayment ? handlePaymentSave() : setIsEditingPayment(true))}
+                    disabled={isSavingPayment}
+                  >
+                    {isEditingPayment ? (isSavingPayment ? "Saving..." : "Save Changes") : "Edit"}
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {paymentMethods.mobileMoney.map((method, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 border rounded">
-                    <div className="flex items-center space-x-3">
-                      <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center">
-                        <Smartphone className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="font-medium">{method.provider}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {method.status === "linked" ? method.number : "Not linked"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={method.status === "linked" ? "default" : "outline"}>
-                        {method.status === "linked" ? "Linked" : "Not Linked"}
-                      </Badge>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          const number = prompt(`Enter your ${method.provider} number:`)
-                          if (number) {
-                            handlePaymentMethodSave("mobile", { provider: method.provider, number })
-                          }
-                        }}
-                        className="bg-transparent"
-                      >
-                        {method.status === "linked" ? "Update" : "Link"}
-                      </Button>
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="mmProvider">Provider</Label>
+                    <Input
+                      id="mmProvider"
+                      value={paymentInfo.mobileMoneyProvider}
+                      onChange={(e) => setPaymentInfo((p) => ({ ...p, mobileMoneyProvider: e.target.value }))}
+                      disabled={!isEditingPayment}
+                    />
                   </div>
-                ))}
+                  <div>
+                    <Label htmlFor="mmNumber">Phone Number</Label>
+                    <Input
+                      id="mmNumber"
+                      value={paymentInfo.mobileMoneyNumber}
+                      onChange={(e) => setPaymentInfo((p) => ({ ...p, mobileMoneyNumber: e.target.value }))}
+                      disabled={!isEditingPayment}
+                    />
+                  </div>
+                </div>
               </CardContent>
             </Card>
 
@@ -596,48 +639,45 @@ export default function ProfilePage() {
                   <Building className="h-4 w-4 mr-2" />
                   Bank Account
                 </CardTitle>
-                <CardDescription>Link your bank account for loan disbursements</CardDescription>
+                <CardDescription>Provide bank details for loan disbursements</CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-3 border rounded">
-                    <div className="flex items-center space-x-3">
-                      <div className="h-10 w-10 bg-primary/10 rounded-full flex items-center justify-center">
-                        <Building className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="font-medium">
-                          {paymentMethods.bankAccount.status === "linked"
-                            ? paymentMethods.bankAccount.bankName
-                            : "Bank Account"}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {paymentMethods.bankAccount.status === "linked"
-                            ? `****${paymentMethods.bankAccount.accountNumber.slice(-4)}`
-                            : "Not linked"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={paymentMethods.bankAccount.status === "linked" ? "default" : "outline"}>
-                        {paymentMethods.bankAccount.status === "linked" ? "Linked" : "Not Linked"}
-                      </Badge>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          const bankName = prompt("Enter bank name:")
-                          const accountNumber = prompt("Enter account number:")
-                          const accountName = prompt("Enter account name:")
-                          if (bankName && accountNumber && accountName) {
-                            handlePaymentMethodSave("bank", { bankName, accountNumber, accountName })
-                          }
-                        }}
-                        className="bg-transparent"
-                      >
-                        {paymentMethods.bankAccount.status === "linked" ? "Update" : "Link"}
-                      </Button>
-                    </div>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="bankName">Bank Name</Label>
+                    <Input
+                      id="bankName"
+                      value={paymentInfo.bankName}
+                      onChange={(e) => setPaymentInfo((p) => ({ ...p, bankName: e.target.value }))}
+                      disabled={!isEditingPayment}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="bankBranch">Branch</Label>
+                    <Input
+                      id="bankBranch"
+                      value={paymentInfo.bankBranch}
+                      onChange={(e) => setPaymentInfo((p) => ({ ...p, bankBranch: e.target.value }))}
+                      disabled={!isEditingPayment}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="accountName">Account Name</Label>
+                    <Input
+                      id="accountName"
+                      value={paymentInfo.bankAccountName}
+                      onChange={(e) => setPaymentInfo((p) => ({ ...p, bankAccountName: e.target.value }))}
+                      disabled={!isEditingPayment}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="accountNumber">Account Number</Label>
+                    <Input
+                      id="accountNumber"
+                      value={paymentInfo.bankAccountNumber}
+                      onChange={(e) => setPaymentInfo((p) => ({ ...p, bankAccountNumber: e.target.value }))}
+                      disabled={!isEditingPayment}
+                    />
                   </div>
                 </div>
               </CardContent>
@@ -690,8 +730,8 @@ export default function ProfilePage() {
                     onChange={(e) => setSecuritySettings((prev) => ({ ...prev, confirmPassword: e.target.value }))}
                   />
                 </div>
-                <Button onClick={handlePasswordChange} className="w-full">
-                  Update Password
+                <Button onClick={handlePasswordChange} className="w-full" disabled={isChangingPassword}>
+                  {isChangingPassword ? "Updating..." : "Update Password"}
                 </Button>
               </CardContent>
             </Card>

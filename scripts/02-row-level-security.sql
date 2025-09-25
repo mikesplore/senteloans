@@ -203,6 +203,17 @@ CREATE POLICY clients_update_same_institution ON senteloans_clients
         OR institution_id = coalesce(app.current_institution_id(), get_current_institution_id())
     );
 
+-- Allow authenticated clients to update their own profile row
+DROP POLICY IF EXISTS client_profile_self_update ON senteloans_clients;
+CREATE POLICY client_profile_self_update ON senteloans_clients
+  FOR UPDATE
+  USING (
+    supabase_user_id = auth.uid()
+  )
+  WITH CHECK (
+    supabase_user_id = auth.uid()
+  );
+
 DROP POLICY IF EXISTS clients_delete_same_institution ON senteloans_clients;
 CREATE POLICY clients_delete_same_institution ON senteloans_clients
     FOR DELETE

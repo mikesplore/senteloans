@@ -15,7 +15,36 @@ export async function GET() {
     const { data: client, error: clientErr } = await supabase
       .from("senteloans_clients")
       .select(
-        "id, institution_id, client_number, full_name, phone_number, email, kyc_status, status, passport_photo, join_date"
+        [
+          "id",
+          "institution_id",
+          "client_number",
+          "full_name",
+          "phone_number",
+          "email",
+          "kyc_status",
+          "status",
+          "passport_photo",
+          "join_date",
+          // additional profile fields
+          "date_of_birth",
+          "gender",
+          "marital_status",
+          "monthly_income",
+          "village",
+          "district",
+          "occupation",
+          "next_of_kin_name",
+          "next_of_kin_relationship",
+          "next_of_kin_phone",
+          // payment fields
+          "mobile_money_provider",
+          "mobile_money_number",
+          "bank_name",
+          "bank_account_number",
+          "bank_account_name",
+          "bank_branch",
+        ].join(", ")
       )
       .eq("supabase_user_id", user.id)
       .maybeSingle()
@@ -44,6 +73,22 @@ export async function GET() {
       status: client.status,
       avatarUrl: client.passport_photo || null,
       joinDate: client.join_date,
+      dateOfBirth: client.date_of_birth || null,
+      gender: client.gender || null,
+      maritalStatus: client.marital_status || null,
+      monthlyIncome: client.monthly_income ?? null,
+      village: client.village || "",
+      district: client.district || "",
+      occupation: client.occupation || "",
+      nextOfKinName: client.next_of_kin_name || "",
+      nextOfKinRelationship: client.next_of_kin_relationship || "",
+      nextOfKinPhone: client.next_of_kin_phone || "",
+      mobileMoneyProvider: client.mobile_money_provider || "",
+      mobileMoneyNumber: client.mobile_money_number || "",
+      bankName: client.bank_name || "",
+      bankAccountNumber: client.bank_account_number || "",
+      bankAccountName: client.bank_account_name || "",
+      bankBranch: client.bank_branch || "",
     }
 
     const uiInstitution = {

@@ -1,5 +1,4 @@
-import { createServerClient } from "@supabase/ssr"
-import { cookies } from "next/headers"
+import { createClient as createAdminClient } from "@supabase/supabase-js"
 
 export interface AuditLogEntry {
   table_name: string
@@ -18,13 +17,8 @@ export class AuditLogger {
   private supabase
 
   constructor() {
-    this.supabase = createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-      cookies: {
-        get(name: string) {
-          return cookies().get(name)?.value
-        },
-      },
-    })
+    // Use admin client with Service Role key to bypass RLS for audit writes
+    this.supabase = createAdminClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
   }
 
   async logOperation(entry: AuditLogEntry): Promise<void> {
