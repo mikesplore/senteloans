@@ -84,13 +84,13 @@ export const NotificationTemplates = {
   loanApplicationSubmitted: (loanId: string, amount: number) => ({
     title: 'Loan Application Submitted',
     message: `Your loan application for ${formatCurrency(amount)} has been submitted successfully.`,
-    actionUrl: `/client-portal/loans/${loanId}`,
+    actionUrl: `/client-portal/loan-details/${loanId}`,
   }),
 
   loanApproved: (loanId: string, amount: number) => ({
     title: 'Loan Application Approved',
     message: `Great news! Your loan application for ${formatCurrency(amount)} has been approved.`,
-    actionUrl: `/client-portal/loans/${loanId}`,
+    actionUrl: `/client-portal/loan-details/${loanId}`,
   }),
 
   loanRejected: (loanId: string, amount: number, reason?: string) => ({
@@ -98,31 +98,31 @@ export const NotificationTemplates = {
     message: reason
       ? `Your loan application for ${formatCurrency(amount)} was not approved. Reason: ${reason}`
       : `Your loan application for ${formatCurrency(amount)} was not approved.`,
-    actionUrl: `/client-portal/loans/${loanId}`,
+    actionUrl: `/client-portal/loan-details/${loanId}`,
   }),
 
   loanDisbursed: (loanId: string, amount: number) => ({
     title: 'Loan Disbursed',
     message: `Your loan of ${formatCurrency(amount)} has been disbursed to your account.`,
-    actionUrl: `/client-portal/loans/${loanId}`,
+    actionUrl: `/client-portal/loan-details/${loanId}`,
   }),
 
   paymentDue: (loanId: string, amount: number, dueDate: string) => ({
     title: 'Payment Reminder',
     message: `Your loan payment of ${formatCurrency(amount)} is due on ${new Date(dueDate).toLocaleDateString()}.`,
-    actionUrl: `/client-portal/loans/${loanId}`,
+    actionUrl: `/client-portal/loan-details/${loanId}`,
   }),
 
   paymentReceived: (loanId: string, amount: number) => ({
     title: 'Payment Received',
     message: `Thank you! We've received your payment of ${formatCurrency(amount)}.`,
-    actionUrl: `/client-portal/loans/${loanId}`,
+    actionUrl: `/client-portal/loan-details/${loanId}`,
   }),
 
   paymentOverdue: (loanId: string, amount: number, days: number) => ({
     title: 'Payment Overdue',
     message: `Your loan payment of ${formatCurrency(amount)} is ${days} day(s) overdue. Please make a payment as soon as possible.`,
-    actionUrl: `/client-portal/loans/${loanId}`,
+    actionUrl: `/client-portal/loan-details/${loanId}`,
   }),
 
   // KYC templates
