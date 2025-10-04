@@ -163,10 +163,15 @@ export default function LoanDetailsPage({ params }) {
                     </p>
                   </div>
                 </div>
-                <Button size="sm" className="bg-orange-600 hover:bg-orange-700 text-white">
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  Pay Now
-                </Button>
+                <div className="relative">
+                  <Button size="sm" className="bg-orange-600 hover:bg-orange-700 text-white" disabled>
+                    <CreditCard className="h-4 w-4 mr-2" />
+                    Pay Now
+                  </Button>
+                  <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+                    Coming Soon
+                  </Badge>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -182,10 +187,15 @@ export default function LoanDetailsPage({ params }) {
           <TabsContent value="schedule" className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">Repayment Schedule</h3>
-              <Button size="sm" variant="outline">
-                <Download className="h-4 w-4 mr-2" />
-                Export
-              </Button>
+              <div className="relative">
+                <Button size="sm" variant="outline" disabled>
+                  <Download className="h-4 w-4 mr-2" />
+                  Export
+                </Button>
+                <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+                  Coming Soon
+                </Badge>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -325,10 +335,15 @@ export default function LoanDetailsPage({ params }) {
                       <p className="text-xs text-muted-foreground">Signed on {loan.applicationDate}</p>
                     </div>
                   </div>
-                  <Button size="sm" variant="outline">
-                    <Download className="h-4 w-4 mr-2" />
-                    Download
-                  </Button>
+                  <div className="relative">
+                    <Button size="sm" variant="outline" disabled>
+                      <Download className="h-4 w-4 mr-2" />
+                      Download
+                    </Button>
+                    <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+                      Coming Soon
+                    </Badge>
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between p-3 border rounded">
@@ -339,10 +354,15 @@ export default function LoanDetailsPage({ params }) {
                       <p className="text-xs text-muted-foreground">Generated on {loan.applicationDate}</p>
                     </div>
                   </div>
-                  <Button size="sm" variant="outline">
-                    <Download className="h-4 w-4 mr-2" />
-                    Download
-                  </Button>
+                  <div className="relative">
+                    <Button size="sm" variant="outline" disabled>
+                      <Download className="h-4 w-4 mr-2" />
+                      Download
+                    </Button>
+                    <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+                      Coming Soon
+                    </Badge>
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between p-3 border rounded">
@@ -353,10 +373,15 @@ export default function LoanDetailsPage({ params }) {
                       <p className="text-xs text-muted-foreground">Updated daily</p>
                     </div>
                   </div>
-                  <Button size="sm" variant="outline">
-                    <Download className="h-4 w-4 mr-2" />
-                    Download
-                  </Button>
+                  <div className="relative">
+                    <Button size="sm" variant="outline" disabled>
+                      <Download className="h-4 w-4 mr-2" />
+                      Download
+                    </Button>
+                    <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+                      Coming Soon
+                    </Badge>
+                  </div>
                 </div>
               </CardContent>
             </Card>

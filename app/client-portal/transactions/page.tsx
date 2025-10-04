@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { History, ArrowDownRight, ArrowUpRight, CreditCard } from "lucide-react"
@@ -68,7 +69,14 @@ export default function ClientTransactionsPage() {
               <SelectItem value="payment">Payments</SelectItem>
             </SelectContent>
           </Select>
-          <Button size="sm" variant="outline"><History className="w-4 h-4 mr-2"/> Export</Button>
+          <div className="relative">
+            <Button size="sm" variant="outline" disabled>
+              <History className="w-4 h-4 mr-2"/> Export
+            </Button>
+            <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+              Coming Soon
+            </Badge>
+          </div>
         </div>
       </div>
 

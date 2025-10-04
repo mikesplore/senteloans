@@ -647,3 +647,217 @@ INSERT INTO senteloans_loan_guarantors (
 - [ ] Large transaction volumes are handled efficiently (pagination/limits)
 - [ ] Downloaded file has meaningful name (e.g., "Statement_JohnDoe_Jan2025.pdf")
 - [ ] Audit log records statement generation events
+
+---
+
+## Phase 16 — Client Portal Payments & Transactions
+
+**Goal:** Implement core payment and transaction features for the client portal, enabling loan repayments, savings deposits/withdrawals, and document generation.
+
+### 1. Loan Payment Processing
+
+**Backend API:**
+- [ ] `POST /api/client/loans/[id]/payment`
+  - Accept payment details: amount, payment_mode (Cash, Mobile Money, Bank Transfer)
+  - Validate loan exists and belongs to client
+  - Validate payment amount (> 0, <= outstanding balance)
+  - Calculate principal and interest allocation
+  - Create transaction record in `senteloans_transactions`
+  - Update loan outstanding_balance
+  - Update repayment schedule installment status
+  - Generate payment receipt/confirmation
+  - Send notification to client and institution admin
+  - Audit log payment transaction
+
+**Frontend Updates:**
+- [ ] `/client-portal/loans` page
+  - Wire "Pay Now" button to payment modal/page
+  - Display next payment amount and due date
+- [ ] `/client-portal/loan-details/[id]` page
+  - Wire "Pay Now" button to payment form
+  - Create payment modal/dialog
+  - Payment form fields: amount, payment mode, reference number
+  - Client-side validation (amount > 0, <= outstanding balance)
+  - Show payment success confirmation with receipt
+  - Refresh loan details after payment
+
+**Payment Flow:**
+```typescript
+// Client initiates payment
+POST /api/client/loans/{loan_id}/payment
+{
+  amount: number,
+  payment_mode: 'Cash' | 'Mobile Money' | 'Bank Transfer',
+  reference_number?: string,
+  notes?: string
+}
+
+// Server processes payment
+INSERT INTO senteloans_transactions (
+  institution_id,
+  client_id,
+  loan_id,
+  transaction_type = 'Loan Repayment',
+  amount,
+  payment_mode,
+  reference_number,
+  description,
+  balance,  // loan outstanding after payment
+  status = 'Completed'
+)
+
+// Update loan
+UPDATE senteloans_loans
+SET outstanding_balance = outstanding_balance - principal_amount
+WHERE id = loan_id
+
+// Update repayment schedule
+UPDATE senteloans_repayment_schedule
+SET status = 'Paid', paid_date = NOW()
+WHERE loan_id = loan_id AND status = 'Due'
+ORDER BY installment_number LIMIT 1
+```
+
+### 2. Savings Deposits & Withdrawals
+
+**Backend API:**
+- [ ] `POST /api/client/savings/deposit`
+  - Accept: amount, account_id (optional), payment_mode, reference_number
+  - Validate client has savings account
+  - If no account_id, use default/primary account
+  - Create transaction record
+  - Update savings account balance
+  - Send notification to client
+  - Audit log deposit
+
+- [ ] `POST /api/client/savings/withdraw`
+  - Accept: amount, account_id, payment_mode
+  - Validate withdrawal amount <= available balance
+  - Check institution withdrawal limits/rules
+  - Create transaction record (pending approval if required)
+  - Update savings account balance (or mark pending)
+  - Send notification to client and institution admin
+  - Audit log withdrawal request
+
+**Frontend Updates:**
+- [ ] `/client-portal/savings` page
+  - Enable "Deposit" button
+  - Enable "Withdraw" button
+  - Create deposit modal with form
+  - Create withdrawal modal with form
+  - Show success/error messages
+  - Refresh account balances after transaction
+
+**Validation & Business Rules:**
+- [ ] Minimum deposit amount (configurable per institution)
+- [ ] Maximum withdrawal amount (configurable per institution)
+- [ ] Withdrawal approval workflow (if required by institution)
+- [ ] Available balance vs. total balance (locked funds)
+- [ ] Daily transaction limits
+
+### 3. Document Generation & Downloads
+
+**Backend API:**
+- [ ] `GET /api/client/loans/[id]/documents/agreement` - Generate loan agreement PDF
+- [ ] `GET /api/client/loans/[id]/documents/schedule` - Generate repayment schedule PDF
+- [ ] `GET /api/client/loans/[id]/documents/payment-history` - Generate payment history PDF
+- [ ] `GET /api/client/savings/[id]/statement` - Generate savings statement PDF
+
+**Implementation:**
+- [ ] Install PDF generation library (jsPDF or Puppeteer)
+- [ ] Create document templates with institution branding
+- [ ] Include client information, transaction details, summaries
+- [ ] Return PDF as downloadable blob
+- [ ] Audit log document generation
+
+**Frontend Updates:**
+- [ ] `/client-portal/loan-details/[id]` - Wire download buttons
+  - Loan Agreement download
+  - Repayment Schedule download
+  - Payment History download
+- [ ] `/client-portal/savings/[id]` - Enable statement download button
+- [ ] Show loading state during PDF generation
+- [ ] Handle download errors gracefully
+
+### 4. Transaction & History Export
+
+**Backend API:**
+- [ ] `GET /api/client/transactions/export?format=csv&from=date&to=date&type=filter`
+- [ ] `GET /api/client/savings/[id]/export?format=csv`
+- [ ] `GET /api/client/shares/export?format=csv`
+
+**Implementation:**
+- [ ] Support CSV and PDF export formats
+- [ ] Accept date range filters
+- [ ] Accept transaction type filters
+- [ ] Generate formatted export file
+- [ ] Return file with appropriate content-type headers
+- [ ] Limit export to reasonable date ranges (e.g., max 1 year)
+
+**Frontend Updates:**
+- [ ] `/client-portal/transactions` - Wire "Export" button
+- [ ] `/client-portal/savings` - Wire "Export" button
+- [ ] `/client-portal/shares` - Wire "Export" button
+- [ ] Add export format selection (CSV/PDF)
+- [ ] Add date range picker for export filters
+- [ ] Show loading state during export generation
+
+### 5. Notification Enhancements
+
+**New Notification Triggers:**
+- [ ] Payment received confirmation (client)
+- [ ] Payment received notification (institution admin)
+- [ ] Deposit confirmation (client)
+- [ ] Withdrawal request submitted (client)
+- [ ] Withdrawal approved/rejected (client)
+- [ ] Withdrawal processed notification (institution admin)
+
+**Update notification templates in `lib/notifications/notification-types.ts`**
+
+### Testing Checklist
+
+**Loan Payments:**
+- [ ] Test full loan repayment
+- [ ] Test partial loan repayment
+- [ ] Test overpayment validation
+- [ ] Test payment with different modes (Cash, Mobile Money, Bank)
+- [ ] Verify outstanding balance updates correctly
+- [ ] Verify repayment schedule updates correctly
+- [ ] Test payment notifications sent to client and admin
+- [ ] Test RLS prevents paying other clients' loans
+
+**Savings Transactions:**
+- [ ] Test deposit with valid amount
+- [ ] Test deposit below minimum amount (if configured)
+- [ ] Test withdrawal within available balance
+- [ ] Test withdrawal exceeding available balance
+- [ ] Test withdrawal approval workflow (if required)
+- [ ] Verify account balance updates correctly
+- [ ] Test transaction history reflects deposits/withdrawals
+- [ ] Test RLS prevents accessing other clients' accounts
+
+**Document Generation:**
+- [ ] Test loan agreement PDF generation
+- [ ] Test repayment schedule PDF generation
+- [ ] Test payment history PDF generation
+- [ ] Test savings statement PDF generation
+- [ ] Verify PDFs include institution branding
+- [ ] Verify PDFs display correctly on mobile devices
+- [ ] Test export CSV format and data accuracy
+
+**Acceptance Criteria:**
+- [ ] Clients can make loan payments through the portal
+- [ ] Clients can deposit funds to savings accounts
+- [ ] Clients can request withdrawals from savings accounts
+- [ ] Loan outstanding balances update automatically after payments
+- [ ] Repayment schedules reflect paid installments
+- [ ] Payment receipts/confirmations are generated
+- [ ] Clients receive notifications for all financial transactions
+- [ ] Institution admins receive notifications for client payments
+- [ ] Loan documents (agreement, schedule, payment history) can be downloaded as PDFs
+- [ ] Savings statements can be downloaded as PDFs
+- [ ] Transaction history can be exported as CSV/PDF
+- [ ] All financial transactions are audit logged
+- [ ] RLS enforces strict data isolation between clients
+- [ ] Payment validation prevents invalid amounts and overdrafts
+- [ ] Error handling provides clear feedback to clients
