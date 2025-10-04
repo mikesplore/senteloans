@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
-import { createClient } from "@/lib/supabase/server"
+import { createClient, createServiceClient } from "@/lib/supabase/server"
+import { notificationService } from "@/lib/notifications/notification-service"
+import { NotificationTemplates } from "@/lib/notifications/notification-types"
 
 // GET /api/institution/loans
 // Query params: page (1-based), pageSize, status, product_id, q (client name/number/phone)
@@ -290,6 +292,50 @@ export async function POST(req: Request) {
       record_id: loanRow?.id,
       new_values: insertPayload,
     })
+
+    // Notify institution admins about new loan application
+    const svc = createServiceClient()
+    const { data: clientInfo } = await svc
+      .from("senteloans_clients")
+      .select("full_name")
+      .eq("id", client_id)
+      .maybeSingle()
+    
+    // Get institution admins/managers to notify (exclude the creator)
+    const { data: admins } = await svc
+      .from("senteloans_users")
+      .select("id")
+      .eq("institution_id", actor.institution_id)
+      .in("role", ["institution_admin", "manager"])
+      .neq("id", actor.id)
+    
+    if (admins && admins.length > 0 && clientInfo && loanRow) {
+      const notifTemplate = NotificationTemplates.pendingLoanApproval(
+        clientInfo.full_name,
+        principal_amount,
+        loanRow.id
+      )
+      
+      // Create notification for each admin
+      const adminNotifications = admins.map(admin => ({
+        institutionId: actor.institution_id,
+        recipientType: 'institution_user' as const,
+        recipientId: admin.id,
+        type: 'pending_loan_approval' as const,
+        title: notifTemplate.title,
+        message: notifTemplate.message,
+        actionUrl: notifTemplate.actionUrl,
+        metadata: { 
+          loan_id: loanRow.id, 
+          client_id, 
+          client_name: clientInfo.full_name, 
+          amount: principal_amount 
+        },
+      }))
+      
+      await notificationService.createBulk(adminNotifications)
+        .catch((e) => console.error('Failed to create loan application notifications:', e))
+    }
 
     return NextResponse.json({ ok: true, id: loanRow?.id, application_id })
   } catch (e: any) {

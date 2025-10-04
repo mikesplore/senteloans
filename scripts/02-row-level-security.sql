@@ -14,6 +14,8 @@ ALTER TABLE senteloans_loan_repayments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_loan_guarantors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE senteloans_client_kyc_docs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE senteloans_notification_preferences ENABLE ROW LEVEL SECURITY;
 
 -- =============================
 -- Auth-driven helpers (preferred in production)
@@ -529,3 +531,183 @@ BEGIN
     PERFORM set_config('app.current_client_id', '', false);
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- NOTIFICATIONS TABLE POLICIES
+-- Clients can only read their own notifications
+DROP POLICY IF EXISTS notifications_client_select ON senteloans_notifications;
+CREATE POLICY notifications_client_select ON senteloans_notifications
+  FOR SELECT
+  USING (
+    recipient_type = 'client'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_clients c
+      WHERE c.id = recipient_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
+
+-- Institution users can read their own notifications
+DROP POLICY IF EXISTS notifications_user_select ON senteloans_notifications;
+CREATE POLICY notifications_user_select ON senteloans_notifications
+  FOR SELECT
+  USING (
+    recipient_type = 'institution_user'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_users u
+      WHERE u.id = recipient_id
+        AND u.supabase_user_id = auth.uid()
+        AND u.institution_id = institution_id
+    )
+  );
+
+-- Clients can update (mark as read) their own notifications
+DROP POLICY IF EXISTS notifications_client_update ON senteloans_notifications;
+CREATE POLICY notifications_client_update ON senteloans_notifications
+  FOR UPDATE
+  USING (
+    recipient_type = 'client'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_clients c
+      WHERE c.id = recipient_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  )
+  WITH CHECK (
+    recipient_type = 'client'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_clients c
+      WHERE c.id = recipient_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
+
+-- Institution users can update (mark as read) their own notifications
+DROP POLICY IF EXISTS notifications_user_update ON senteloans_notifications;
+CREATE POLICY notifications_user_update ON senteloans_notifications
+  FOR UPDATE
+  USING (
+    recipient_type = 'institution_user'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_users u
+      WHERE u.id = recipient_id
+        AND u.supabase_user_id = auth.uid()
+        AND u.institution_id = institution_id
+    )
+  )
+  WITH CHECK (
+    recipient_type = 'institution_user'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_users u
+      WHERE u.id = recipient_id
+        AND u.supabase_user_id = auth.uid()
+        AND u.institution_id = institution_id
+    )
+  );
+
+-- Service role (backend) can insert notifications for any user
+DROP POLICY IF EXISTS notifications_service_insert ON senteloans_notifications;
+CREATE POLICY notifications_service_insert ON senteloans_notifications
+  FOR INSERT
+  WITH CHECK (true); -- Service role bypass via application logic
+
+-- NOTIFICATION PREFERENCES TABLE POLICIES
+-- Clients can read and update their own preferences
+DROP POLICY IF EXISTS notification_prefs_client_select ON senteloans_notification_preferences;
+CREATE POLICY notification_prefs_client_select ON senteloans_notification_preferences
+  FOR SELECT
+  USING (
+    user_type = 'client'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_clients c
+      WHERE c.id = user_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
+
+DROP POLICY IF EXISTS notification_prefs_client_insert ON senteloans_notification_preferences;
+CREATE POLICY notification_prefs_client_insert ON senteloans_notification_preferences
+  FOR INSERT
+  WITH CHECK (
+    user_type = 'client'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_clients c
+      WHERE c.id = user_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
+
+DROP POLICY IF EXISTS notification_prefs_client_update ON senteloans_notification_preferences;
+CREATE POLICY notification_prefs_client_update ON senteloans_notification_preferences
+  FOR UPDATE
+  USING (
+    user_type = 'client'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_clients c
+      WHERE c.id = user_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  )
+  WITH CHECK (
+    user_type = 'client'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_clients c
+      WHERE c.id = user_id
+        AND c.supabase_user_id = auth.uid()
+        AND c.institution_id = institution_id
+    )
+  );
+
+-- Institution users can read and update their own preferences
+DROP POLICY IF EXISTS notification_prefs_user_select ON senteloans_notification_preferences;
+CREATE POLICY notification_prefs_user_select ON senteloans_notification_preferences
+  FOR SELECT
+  USING (
+    user_type = 'institution_user'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_users u
+      WHERE u.id = user_id
+        AND u.supabase_user_id = auth.uid()
+        AND u.institution_id = institution_id
+    )
+  );
+
+DROP POLICY IF EXISTS notification_prefs_user_insert ON senteloans_notification_preferences;
+CREATE POLICY notification_prefs_user_insert ON senteloans_notification_preferences
+  FOR INSERT
+  WITH CHECK (
+    user_type = 'institution_user'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_users u
+      WHERE u.id = user_id
+        AND u.supabase_user_id = auth.uid()
+        AND u.institution_id = institution_id
+    )
+  );
+
+DROP POLICY IF EXISTS notification_prefs_user_update ON senteloans_notification_preferences;
+CREATE POLICY notification_prefs_user_update ON senteloans_notification_preferences
+  FOR UPDATE
+  USING (
+    user_type = 'institution_user'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_users u
+      WHERE u.id = user_id
+        AND u.supabase_user_id = auth.uid()
+        AND u.institution_id = institution_id
+    )
+  )
+  WITH CHECK (
+    user_type = 'institution_user'
+    AND EXISTS (
+      SELECT 1 FROM senteloans_users u
+      WHERE u.id = user_id
+        AND u.supabase_user_id = auth.uid()
+        AND u.institution_id = institution_id
+    )
+  );

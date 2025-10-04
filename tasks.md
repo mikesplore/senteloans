@@ -266,14 +266,23 @@ Acceptance Criteria:
 - [x] Client portal guard: `app/client-portal/layout.tsx` uses `GET /api/client/me` and redirects unauthenticated users to `/client-login`
 - [ ] `/client-portal` dashboard reads live, institution-scoped data (no mocks): savings summary, active loans summary, shares value, recent transactions
 - [ ] Replace all mock imports/usages across client portal with API calls; keep UI/UX and flows unchanged
-- Progress: Dashboard + Loans live; Savings, Shares, and Transactions pages migrated to live data; Profile read-only migrated. Remaining: profile edits/KYC uploads, linked accounts, statements, pagination enhancements.
+- Progress: Dashboard + Loans live; Savings, Shares, and Transactions pages migrated to live data; Profile read-only migrated. KYC document upload/tracking completed.
 - [x] Savings: `/client-portal/savings` list and `/client-portal/savings/[id]` detail show only the current client's accounts; server-side pagination (follow-up)
 - [x] Loans: `/client-portal/loans` list and `/client-portal/loans/[id]` detail show only the current client's loans (RLS-safe)
 - [ ] Allow "Apply for Loan" using existing form (client-scoped) — deferred for v1 (button disabled in UI)
 - [x] Shares: `/client-portal/shares` shows current client's total shares and history
 - [x] Transactions: `/client-portal/transactions` shows recent transactions (client accounts/loans) with filters; server-side pagination (follow-up)
-- [ ] Profile & KYC: `/client-portal/profile` shows/edit core fields and KYC progress (read-only or editable per PRD); upload/view KYC docs
-  - Progress: Read-only profile migrated to live using `GET /api/client/me`; edit endpoints and KYC uploads pending
+- [x] Profile & KYC: `/client-portal/profile?tab=kyc` allows clients to upload, view, and track KYC documents (passport photo, national ID front/back)
+  - [x] Read-only profile migrated to live using `GET /api/client/me`
+  - [x] KYC document upload: clients can upload new documents or replace verified ones
+  - [x] KYC status tracking: shows current verified documents, pending submissions, and rejection history with reasons
+  - [x] Client can cancel pending KYC submissions before review
+  - [x] Database table: `senteloans_client_kyc_docs` with RLS policies for client access
+  - [x] Institution admin workflow: `/admin/kyc-pending` shows all pending KYC documents for review
+  - [x] Admin actions: approve or reject KYC documents with optional rejection reasons
+  - [x] On approval: document URL copied to client record, old pending docs marked as superseded
+  - [x] On rejection: document marked rejected with reason, client can resubmit
+  - [ ] Profile edit endpoints (contact details, residence, income source) — pending
 - [ ] Linked Payment Accounts: list and manage client's payment methods (Mobile Money/Bank) if supported by schema
 - [ ] Security: reset password (Supabase), setup notification preferences (email/SMS/push) if supported by schema/settings
 - [ ] Statements: allow statement download (savings or loans) for a selected date range
@@ -292,7 +301,13 @@ APIs (Client-Facing; reuse institution endpoints where possible with client filt
 - [x] `GET /api/client/shares` (summary and history)
 - [x] `GET /api/client/transactions` (recent with filters/pagination)
 - [ ] `PUT /api/client/profile` (editable fields per PRD; client-side and server-side validation)
-- [ ] `POST /api/client/kyc-docs` (upload and track KYC documents; progress state)
+- [x] `GET /api/client/kyc-docs` (fetch KYC document status for all doc types)
+- [x] `POST /api/client/kyc-docs` (upload new KYC document for review)
+- [x] `POST /api/client/kyc-docs/replace` (replace verified KYC document with new submission)
+- [x] `POST /api/client/kyc-docs/cancel` (cancel pending KYC submission before review)
+- [x] `GET /api/institution/admin/kyc/pending` (institution admins fetch pending KYC documents)
+- [x] `POST /api/institution/admin/kyc/[id]/approve` (approve KYC document)
+- [x] `POST /api/institution/admin/kyc/[id]/reject` (reject KYC document with reason)
 - [ ] `GET /api/client/linked-accounts` and `PUT /api/client/linked-accounts` (if schema supports)
 - [ ] `POST /api/client/request-loan` (or reuse `POST /api/institution/loans` with client actor support and RLS checks)
 - [ ] `GET /api/client/statements` (generate transactions statement for savings/loans by date range)
@@ -326,5 +341,87 @@ Cleanup:
 Acceptance Criteria:
 - `/client-login` authenticates clients and grants access to `/client-portal` routes
 - `/client-portal` surfaces live institution-scoped data for dashboard, savings, loans, shares, and transactions with no mock usage
-- Profile, KYC, linked accounts, notifications, and loan application use live APIs with client-side validation and toasts
+- Profile read-only, KYC upload/tracking, and document review workflows fully functional with live APIs
+- Clients can upload/replace/cancel KYC documents; institution admins can approve/reject with reasons
 - RLS strictly enforces tenant and client isolation; cross-tenant access is blocked; inserts/updates use `WITH CHECK`
+
+### Phase 13 — In-App Notifications System
+**Status:** ✅ Phase 1 Complete
+
+**Overview:** Implemented a comprehensive in-app notification system for real-time updates to clients and institution users. This is a new feature (not a migration from mock data) that enhances user communication and workflow efficiency.
+
+**Database Schema:**
+- [x] `senteloans_notifications` table with fields: id, institution_id, recipient_type (client/institution_user), recipient_id, type, title, message, action_url, metadata (JSONB), read, read_at, created_at, expires_at (90 days)
+- [x] `senteloans_notification_preferences` table for future SMS/Email phases (Phase 2 & 3)
+- [x] RLS policies: clients can read/update their own notifications; institution users can read/update their own notifications; service role can insert notifications
+- [x] Indexes on recipient_id, recipient_type, read status, and created_at for performance
+- [x] Schema files updated: `scripts/01-create-schema.sql` and `scripts/02-row-level-security.sql`
+
+**Backend Services:**
+- [x] `NotificationService` class (`lib/notifications/notification-service.ts`)
+  - [x] Methods: create, createBulk, markAsRead, markManyAsRead, markAllAsRead, getUnreadCount, deleteExpired
+  - [x] Uses service role client for backend notification creation
+  - [x] Comprehensive error logging for debugging
+- [x] `NotificationTemplates` with type-safe templates (`lib/notifications/notification-types.ts`)
+  - [x] Templates: KYC approved/rejected, loan approved/rejected/disbursed, pending KYC review (admin), pending loan approval (admin)
+  - [x] Each template includes title, message, and action URL for deep linking
+
+**API Endpoints:**
+- [x] `GET /api/client/notifications` — fetch client notifications with pagination and unread count
+- [x] `PATCH /api/client/notifications/[id]` — mark client notification as read
+- [x] `GET /api/institution/notifications` — fetch institution user notifications with pagination and unread count
+- [x] `PATCH /api/institution/notifications/[id]` — mark institution notification as read
+
+**UI Components:**
+- [x] `NotificationBell` component with badge showing unread count
+  - [x] Auto-refreshes unread count every 30 seconds
+  - [x] Click opens dropdown notification panel
+  - [x] Integrated into both client portal and institution admin portal headers
+- [x] `NotificationPanel` component
+  - [x] Scrollable list of recent notifications (up to 50)
+  - [x] Shows notification title, message, timestamp, and read status
+  - [x] "View" button with action URL for relevant page navigation
+  - [x] Individual "Mark as read" functionality
+  - [x] Visual distinction between read and unread notifications
+- [x] `ScrollArea` UI component added (`components/ui/scroll-area.tsx`) for smooth scrolling
+
+**Notification Triggers Implemented:**
+
+*Client Notifications:*
+- [x] KYC document approved — triggered when admin approves KYC document
+- [x] KYC document rejected — triggered when admin rejects KYC document (includes rejection reason)
+- [x] Loan application approved — triggered when loan status changes to 'Approved'
+- [x] Loan application rejected — triggered when loan status changes to 'Rejected'
+- [x] Loan disbursed — triggered when loan status changes to 'Disbursed'
+
+*Institution Admin Notifications:*
+- [x] Pending KYC review — triggered when client submits new KYC document (both new and replacement submissions)
+  - [x] Notifies institution_admin, manager, and loan_officer roles
+  - [x] Triggers on both `/api/client/kyc-docs` (new) and `/api/client/kyc-docs/replace` (replacement) endpoints
+- [x] Pending loan approval — triggered when new loan application is submitted
+  - [x] Notifies institution_admin and manager roles (excludes loan creator)
+
+**Testing & Verification:**
+- [x] All notification triggers tested and confirmed working
+- [x] Notifications display correctly in both client and institution portals
+- [x] Badge counts update in real-time
+- [x] Mark as read functionality works correctly
+- [x] RLS policies enforce proper data isolation between institutions and users
+- [x] Deep linking via action URLs navigates to correct pages
+
+**Future Enhancements (Phase 2 & 3):**
+- [ ] Phase 2: SMS notifications via Africa's Talking API
+- [ ] Phase 3: Email notifications with daily/weekly digest options
+- [ ] Scheduled notifications: payment due reminders, overdue loan alerts
+- [ ] Notification preferences UI for users to customize notification channels
+
+**Acceptance Criteria:**
+- [x] Database tables created with proper RLS policies and indexes
+- [x] Notification service supports create, bulk create, mark as read, and unread count operations
+- [x] API endpoints return proper notifications filtered by user/institution with RLS enforcement
+- [x] NotificationBell displays unread count and auto-refreshes every 30 seconds
+- [x] NotificationPanel shows recent notifications with "View" and "Mark as read" actions
+- [x] All defined triggers (KYC, loan status changes) successfully create notifications for appropriate recipients
+- [x] Clients receive notifications for KYC approval/rejection and loan status changes
+- [x] Institution admins receive notifications for pending KYC reviews and new loan applications
+- [x] Cross-tenant notifications are blocked; users only see notifications for their institution

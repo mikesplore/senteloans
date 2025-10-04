@@ -1,8 +1,9 @@
 "use client"
 
-import { Bell, Search, User, LogOut, Settings } from "lucide-react"
+import { Search, User, LogOut, Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { NotificationBell } from "@/components/notification-bell"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -123,9 +124,7 @@ export function DashboardHeader() {
             <Input placeholder="Search members, loans..." className="w-64 pl-10" />
           </div>
 
-          <Button variant="ghost" size="icon">
-            <Bell className="h-5 w-5" />
-          </Button>
+          <NotificationBell apiEndpoint="/api/institution/notifications" />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

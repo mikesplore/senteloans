@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 import { auditLogger } from "@/lib/audit/audit-logger"
+import { notificationService } from "@/lib/notifications/notification-service"
+import { NotificationTemplates } from "@/lib/notifications/notification-types"
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
@@ -65,6 +67,19 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         appUser.id,
       )
       .catch(() => null)
+
+    // Send notification to client
+    const notifTemplate = NotificationTemplates.kycRejected(pending.doc_type, reason || 'Document did not meet requirements')
+    await notificationService.create({
+      institutionId: appUser.institution_id,
+      recipientType: 'client',
+      recipientId: clientId,
+      type: 'kyc_rejected',
+      title: notifTemplate.title,
+      message: notifTemplate.message,
+      actionUrl: notifTemplate.actionUrl,
+      metadata: { doc_type: pending.doc_type, reason: reason || '' },
+    }).catch((e) => console.error('Failed to create KYC rejected notification:', e))
 
     return NextResponse.json({ ok: true })
   } catch (e: any) {

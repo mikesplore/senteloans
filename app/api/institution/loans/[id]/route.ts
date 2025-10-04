@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { notificationService } from "@/lib/notifications/notification-service"
+import { NotificationTemplates } from "@/lib/notifications/notification-types"
 
 // GET /api/institution/loans/[id]
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
@@ -248,6 +250,44 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       record_id: id,
       new_values: updates,
     })
+
+    // Send notification to client on status change
+    if (newStatus) {
+      const { data: loanWithClient } = await supabase
+        .from("senteloans_loans")
+        .select("client_id, principal_amount")
+        .eq("id", id)
+        .maybeSingle()
+      
+      if (loanWithClient?.client_id) {
+        let notifTemplate = null
+        let notifType = 'loan_status_change'
+        
+        if (newStatus === "Approved") {
+          notifTemplate = NotificationTemplates.loanApproved(id, Number(loanWithClient.principal_amount || 0))
+          notifType = 'loan_approved'
+        } else if (newStatus === "Rejected") {
+          notifTemplate = NotificationTemplates.loanRejected(id, Number(loanWithClient.principal_amount || 0))
+          notifType = 'loan_rejected'
+        } else if (newStatus === "Disbursed") {
+          notifTemplate = NotificationTemplates.loanDisbursed(id, Number(loanWithClient.principal_amount || 0))
+          notifType = 'loan_disbursed'
+        }
+        
+        if (notifTemplate) {
+          await notificationService.create({
+            institutionId: actor.institution_id,
+            recipientType: 'client',
+            recipientId: loanWithClient.client_id,
+            type: notifType as any,
+            title: notifTemplate.title,
+            message: notifTemplate.message,
+            actionUrl: notifTemplate.actionUrl,
+            metadata: { loan_id: id, amount: loanWithClient.principal_amount, status: newStatus },
+          }).catch((e) => console.error('Failed to create loan status notification:', e))
+        }
+      }
+    }
 
     return NextResponse.json({ ok: true })
   } catch (e: any) {

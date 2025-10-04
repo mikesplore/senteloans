@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 import { auditLogger } from "@/lib/audit/audit-logger"
+import { notificationService } from "@/lib/notifications/notification-service"
+import { NotificationTemplates } from "@/lib/notifications/notification-types"
 
 const COLUMN_MAP: Record<string, string> = {
   passport_photo: "passport_photo",
@@ -92,6 +94,19 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         appUser.id,
       )
       .catch(() => null)
+
+    // Send notification to client
+    const notifTemplate = NotificationTemplates.kycApproved(pending.doc_type)
+    await notificationService.create({
+      institutionId: appUser.institution_id,
+      recipientType: 'client',
+      recipientId: clientId,
+      type: 'kyc_approved',
+      title: notifTemplate.title,
+      message: notifTemplate.message,
+      actionUrl: notifTemplate.actionUrl,
+      metadata: { doc_type: pending.doc_type },
+    }).catch((e) => console.error('Failed to create KYC approved notification:', e))
 
     return NextResponse.json({ ok: true, column, url: pending.url })
   } catch (e: any) {

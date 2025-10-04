@@ -6,8 +6,9 @@ import { useRouter, usePathname } from "next/navigation"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { NotificationBell } from "@/components/notification-bell"
 import Link from "next/link"
-import { User, CreditCard, PiggyBank, Bell, LogOut, Menu, X, Home, PieChart, History } from "lucide-react"
+import { User, CreditCard, PiggyBank, LogOut, Menu, X, Home, PieChart, History } from "lucide-react"
 
 export default function ClientPortalLayout({
   children,
@@ -142,9 +143,9 @@ export default function ClientPortalLayout({
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            <Button size="sm" variant="ghost" className="text-primary-foreground">
-              <Bell className="h-4 w-4" />
-            </Button>
+            <div className="text-primary-foreground">
+              <NotificationBell apiEndpoint="/api/client/notifications" />
+            </div>
             <Button size="sm" variant="ghost" onClick={handleLogout} className="text-primary-foreground">
               <LogOut className="h-4 w-4" />
             </Button>
@@ -156,21 +157,26 @@ export default function ClientPortalLayout({
         {/* Desktop Sidebar */}
         <div className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0">
           <div className="flex flex-col flex-grow bg-white border-r border-gray-200">
-            <div className="flex items-center px-6 py-6 border-b border-gray-200">
-              <Avatar className="h-10 w-10 mr-3">
-                <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
-                  {currentClient?.fullName
-                    .split(" ")
-                    .map((n: string) => n[0])
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">{currentClient?.fullName}</p>
-                <p className="text-xs text-gray-500 truncate">{institution?.name}</p>
-                <Badge variant={currentClient.status === "Active" ? "default" : "secondary"} className="mt-1">
-                  {currentClient.status}
-                </Badge>
+            <div className="flex flex-col px-6 py-6 border-b border-gray-200">
+              <div className="flex items-center mb-4">
+                <Avatar className="h-10 w-10 mr-3">
+                  <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
+                    {currentClient?.fullName
+                      .split(" ")
+                      .map((n: string) => n[0])
+                      .join("")}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">{currentClient?.fullName}</p>
+                  <p className="text-xs text-gray-500 truncate">{institution?.name}</p>
+                  <Badge variant={currentClient.status === "Active" ? "default" : "secondary"} className="mt-1">
+                    {currentClient.status}
+                  </Badge>
+                </div>
+              </div>
+              <div className="flex items-center justify-end">
+                <NotificationBell apiEndpoint="/api/client/notifications" />
               </div>
             </div>
 

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 import { auditLogger } from "@/lib/audit/audit-logger"
+import { notificationService } from "@/lib/notifications/notification-service"
+import { NotificationTemplates } from "@/lib/notifications/notification-types"
 
 const DOC_TYPES = ["passport_photo", "national_id_front", "national_id_back"] as const
 
@@ -130,6 +132,60 @@ export async function POST(req: Request) {
         user.id,
       )
       .catch(() => null)
+
+    // Notify institution admins about pending KYC review
+    const { data: clientInfo, error: clientInfoErr } = await admin
+      .from("senteloans_clients")
+      .select("full_name")
+      .eq("id", client.id)
+      .maybeSingle()
+    
+    if (clientInfoErr) {
+      console.error('[KYC] Failed to fetch client info for notification:', clientInfoErr)
+    }
+    
+    // Get institution admins to notify
+    const { data: admins, error: adminsErr } = await admin
+      .from("senteloans_users")
+      .select("id")
+      .eq("institution_id", client.institution_id)
+      .in("role", ["institution_admin", "manager", "loan_officer"])
+    
+    if (adminsErr) {
+      console.error('[KYC] Failed to fetch admins for notification:', adminsErr)
+    }
+    
+    console.log(`[KYC] Found ${admins?.length || 0} admins to notify for institution ${client.institution_id}`)
+    
+    if (admins && admins.length > 0 && clientInfo) {
+      const notifTemplate = NotificationTemplates.pendingKycReview(
+        clientInfo.full_name,
+        docType,
+        client.id
+      )
+      
+      // Create notification for each admin
+      const adminNotifications = admins.map(admin => ({
+        institutionId: client.institution_id,
+        recipientType: 'institution_user' as const,
+        recipientId: admin.id,
+        type: 'pending_kyc_review' as const,
+        title: notifTemplate.title,
+        message: notifTemplate.message,
+        actionUrl: notifTemplate.actionUrl,
+        metadata: { client_id: client.id, client_name: clientInfo.full_name, doc_type: docType },
+      }))
+      
+      console.log(`[KYC] Creating ${adminNotifications.length} notifications for admins`)
+      const result = await notificationService.createBulk(adminNotifications)
+      if (!result.ok) {
+        console.error('[KYC] Failed to create KYC pending notifications:', result.error)
+      } else {
+        console.log(`[KYC] Successfully created ${result.count} notifications`)
+      }
+    } else {
+      console.log('[KYC] Skipping notifications - admins:', admins?.length, 'clientInfo:', !!clientInfo)
+    }
 
     return NextResponse.json({ ok: true, pendingId: row?.id })
   } catch (e: any) {
