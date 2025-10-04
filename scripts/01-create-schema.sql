@@ -363,6 +363,46 @@ CREATE INDEX IF NOT EXISTS idx_client_kyc_docs_institution ON senteloans_client_
 CREATE INDEX IF NOT EXISTS idx_client_kyc_docs_client_doc ON senteloans_client_kyc_docs(client_id, doc_type, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_client_kyc_docs_status ON senteloans_client_kyc_docs(status);
 
+-- 12. NOTIFICATIONS TABLE (In-app notifications for clients and institution users)
+CREATE TABLE IF NOT EXISTS senteloans_notifications (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    institution_id UUID NOT NULL REFERENCES senteloans_institutions(id) ON DELETE CASCADE,
+    recipient_type TEXT NOT NULL CHECK (recipient_type IN ('client', 'institution_user')),
+    recipient_id UUID NOT NULL, -- client_id or user_id depending on recipient_type
+    type TEXT NOT NULL, -- e.g., 'loan_status_change', 'payment_due', 'kyc_update', 'pending_approval'
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    action_url TEXT, -- Deep link to relevant page
+    metadata JSONB DEFAULT '{}'::jsonb, -- Additional context (loan_id, amount, etc.)
+    read BOOLEAN DEFAULT false,
+    read_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    expires_at TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '90 days') -- Auto-delete after 90 days
+);
+
+-- 13. NOTIFICATION PREFERENCES TABLE (User preferences for notification channels)
+CREATE TABLE IF NOT EXISTS senteloans_notification_preferences (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    institution_id UUID NOT NULL REFERENCES senteloans_institutions(id) ON DELETE CASCADE,
+    user_type TEXT NOT NULL CHECK (user_type IN ('client', 'institution_user')),
+    user_id UUID NOT NULL,
+    notification_type TEXT NOT NULL,
+    in_app_enabled BOOLEAN DEFAULT true,
+    sms_enabled BOOLEAN DEFAULT false, -- For Phase 2: Africa's Talking integration
+    email_enabled BOOLEAN DEFAULT false, -- For Phase 3
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    
+    CONSTRAINT uk_notification_prefs UNIQUE(user_id, notification_type)
+);
+
+-- Indexes for notifications
+CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON senteloans_notifications(recipient_id, recipient_type, read);
+CREATE INDEX IF NOT EXISTS idx_notifications_institution ON senteloans_notifications(institution_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_created ON senteloans_notifications(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_type ON senteloans_notifications(type);
+CREATE INDEX IF NOT EXISTS idx_notification_prefs_user ON senteloans_notification_preferences(user_id, user_type);
+
 -- Create updated_at trigger function
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
@@ -386,6 +426,8 @@ CREATE OR REPLACE TRIGGER update_transactions_updated_at BEFORE UPDATE ON sentel
 CREATE OR REPLACE TRIGGER update_loan_repayments_updated_at BEFORE UPDATE ON senteloans_loan_repayments FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 -- Added trigger for client KYC docs table
 CREATE OR REPLACE TRIGGER update_client_kyc_docs_updated_at BEFORE UPDATE ON senteloans_client_kyc_docs FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+-- Added trigger for notification preferences table
+CREATE OR REPLACE TRIGGER update_notification_prefs_updated_at BEFORE UPDATE ON senteloans_notification_preferences FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Add comments for documentation
 COMMENT ON TABLE senteloans_institutions IS 'Multi-tenant root table for financial institutions';
@@ -400,3 +442,6 @@ COMMENT ON TABLE senteloans_savings_accounts IS 'Savings account records (not fo
 COMMENT ON TABLE senteloans_transactions IS 'All financial transaction records';
 COMMENT ON TABLE senteloans_loan_repayments IS 'Loan repayment schedule and tracking';
 COMMENT ON TABLE senteloans_audit_logs IS 'System audit trail for all operations';
+COMMENT ON TABLE senteloans_client_kyc_docs IS 'Client KYC document uploads and verification tracking';
+COMMENT ON TABLE senteloans_notifications IS 'In-app notifications for clients and institution users';
+COMMENT ON TABLE senteloans_notification_preferences IS 'User notification channel preferences';

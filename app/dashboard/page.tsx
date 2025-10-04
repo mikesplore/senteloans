@@ -27,7 +27,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const session = getSession()
     if (session?.institution) {
-      const terminology = session.institution.config.clientTerminology || "Members"
+      const terminology = session.institution.config?.clientTerminology || "Members"
       setClientTerminology(terminology)
       setInstitutionName(session.institution.name)
     }
