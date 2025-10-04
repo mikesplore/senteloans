@@ -5,7 +5,8 @@ import { useParams } from "next/navigation"
 import { useState, useEffect } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
+import { Label as UILabel } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { getSession } from "@/lib/session"
@@ -23,6 +24,9 @@ import {
   TrendingUp,
   CheckCircle2,
   Circle,
+  Shield,
+  AlertCircle,
+  Clock,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -40,6 +44,10 @@ export default function UserProfilePage() {
   const [enableError, setEnableError] = useState<string | null>(null)
   const [generatedPassword, setGeneratedPassword] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [kycPending, setKycPending] = useState<any[]>([])
+  const [kycLoading, setKycLoading] = useState(false)
+  const [rejectReason, setRejectReason] = useState("")
+  const [actionBusy, setActionBusy] = useState(false)
 
   useEffect(() => {
     const sessionData = getSession()
@@ -173,6 +181,27 @@ export default function UserProfilePage() {
     return () => { cancelled = true }
   }, [user?.id])
 
+  // Fetch pending KYC docs for this client
+  useEffect(() => {
+    let cancelled = false
+    async function loadKyc() {
+      if (!userId) return
+      setKycLoading(true)
+      try {
+        const res = await fetch(`/api/institution/admin/kyc/pending?clientId=${encodeURIComponent(userId)}`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || "Failed to load KYC docs")
+        if (!cancelled) setKycPending(data?.items || [])
+      } catch (_e) {
+        if (!cancelled) setKycPending([])
+      } finally {
+        if (!cancelled) setKycLoading(false)
+      }
+    }
+    loadKyc()
+    return () => { cancelled = true }
+  }, [userId])
+
   function generatePassword(len = 16) {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%&" // avoid ambiguous chars
     const arr = new Uint32Array(len)
@@ -228,6 +257,65 @@ export default function UserProfilePage() {
       window.setTimeout(() => setCopied(false), 1500)
     } catch {
       // ignore
+    }
+  }
+
+  async function handleApproveKyc(pendingId: string) {
+    if (!userId) return
+    try {
+      setActionBusy(true)
+      const res = await fetch(`/api/institution/clients/${userId}/kyc/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pendingId }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Approve failed")
+      // Reload pending list and client data
+      setKycPending((prev) => prev.filter((item) => item.pendingId !== pendingId))
+      const clientRes = await fetch(`/api/institution/clients/${userId}`, { cache: "no-store" })
+      if (clientRes.ok) {
+        const payload = await clientRes.json()
+        const c = payload?.client
+        if (c) {
+          setUser((prev: any) => ({
+            ...prev,
+            passportPhoto: c.passport_photo || prev?.passportPhoto,
+            nationalIdFront: c.national_id_front || prev?.nationalIdFront,
+            nationalIdBack: c.national_id_back || prev?.nationalIdBack,
+            kycStatus: c.kyc_status || prev?.kycStatus,
+          }))
+        }
+      }
+    } catch (e: any) {
+      alert(e?.message || "Failed to approve")
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
+  async function handleRejectKyc(pendingId: string) {
+    if (!userId) return
+    const reason = rejectReason.trim()
+    if (!reason) {
+      alert("Rejection reason is required")
+      return
+    }
+    try {
+      setActionBusy(true)
+      const res = await fetch(`/api/institution/clients/${userId}/kyc/reject`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pendingId, reason }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || "Reject failed")
+      setKycPending((prev) => prev.filter((item) => item.pendingId !== pendingId))
+      setRejectReason("")
+    } catch (e: any) {
+      alert(e?.message || "Failed to reject")
+    } finally {
+      setActionBusy(false)
     }
   }
 
@@ -811,6 +899,83 @@ export default function UserProfilePage() {
                 </div>
               </div>
             </div>
+
+            {/* KYC Documents Review */}
+            {kycPending.length > 0 && (
+              <div className="space-y-6">
+                <div className="border-b pb-4">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <Shield className="h-4 w-4 text-primary" />
+                    <h2 className="text-xl font-semibold">KYC Documents Review</h2>
+                  </div>
+                  <p className="text-sm text-muted-foreground">Pending documents submitted for verification</p>
+                </div>
+
+                <div className="space-y-4">
+                  {kycLoading ? (
+                    <p className="text-sm text-muted-foreground">Loading...</p>
+                  ) : (
+                    kycPending.map((item: any) => (
+                      <div key={item.pendingId} className="border border-border rounded-lg p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline">
+                                <Clock className="h-3 w-3 mr-1" />
+                                {item.docType.replaceAll("_", " ")}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">
+                                Submitted {new Date(item.submittedAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <div>
+                              <a
+                                href={item.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-sm text-primary hover:underline"
+                              >
+                                View Document →
+                              </a>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              onClick={() => handleApproveKyc(item.pendingId)}
+                              disabled={actionBusy}
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => handleRejectKyc(item.pendingId)}
+                              disabled={actionBusy}
+                            >
+                              Reject
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+
+                  <div className="border border-border rounded-lg p-4 bg-muted/30">
+                    <p className="text-sm font-medium mb-2">Rejection Reason (if rejecting)</p>
+                    <Input
+                      placeholder="Enter reason for rejection..."
+                      value={rejectReason}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRejectReason(e.target.value)}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      This reason will be shown to the client so they can resubmit with corrections.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Collateral Documents */}
             {session?.institution?.type === "money-lender" && (
