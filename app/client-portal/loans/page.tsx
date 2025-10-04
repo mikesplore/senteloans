@@ -131,10 +131,15 @@ export default function ClientLoansPage() {
                     </Button>
                   </Link>
                   {loan.status === "Disbursed" && loan.nextPaymentDate && (
-                    <Button size="sm" className="flex-1">
-                      <CreditCard className="h-4 w-4 mr-2" />
-                      Pay Now
-                    </Button>
+                    <div className="flex-1 relative">
+                      <Button size="sm" className="w-full" disabled>
+                        <CreditCard className="h-4 w-4 mr-2" />
+                        Pay Now
+                      </Button>
+                      <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+                        Coming Soon
+                      </Badge>
+                    </div>
                   )}
                 </div>
               </CardContent>

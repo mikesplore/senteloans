@@ -5,6 +5,7 @@ import { useParams } from "next/navigation"
 import Link from "next/link"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { History, ArrowDownRight, ArrowUpRight, Download, ArrowLeft } from "lucide-react"
 
 export default function ClientSavingsDetailPage() {
@@ -67,10 +68,13 @@ export default function ClientSavingsDetailPage() {
             <p className="text-muted-foreground">{account.account_type} • Opened {new Date(account.open_date).toLocaleDateString()}</p>
           </div>
         </div>
-        <div>
+        <div className="relative">
           <Button size="sm" variant="outline" disabled>
             <Download className="w-4 h-4 mr-1"/> Statement
           </Button>
+          <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+            Coming Soon
+          </Badge>
         </div>
       </div>
 

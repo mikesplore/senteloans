@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Download, TrendingUp, ArrowUpRight, ArrowDownRight, History } from "lucide-react"
@@ -99,10 +100,15 @@ export default function ClientSavingsPage() {
               <SelectItem value="withdrawal">Withdrawals</SelectItem>
             </SelectContent>
           </Select>
-          <Button size="sm" variant="outline">
-            <History className="h-4 w-4 mr-2" />
-            Export
-          </Button>
+          <div className="relative">
+            <Button size="sm" variant="outline" disabled>
+              <History className="h-4 w-4 mr-2" />
+              Export
+            </Button>
+            <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+              Coming Soon
+            </Badge>
+          </div>
         </div>
       </div>
 
@@ -126,24 +132,25 @@ export default function ClientSavingsPage() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>Savings Goal Progress</span>
-              <span>83%</span>
-            </div>
-            <Progress value={83} className="h-2" />
-            <p className="text-xs text-muted-foreground">UGX 500K remaining to reach your goal</p>
-          </div>
-
           <div className="flex space-x-2">
-            <Button size="sm" className="flex-1" disabled>
-              <Plus className="h-4 w-4 mr-2" />
-              Deposit
-            </Button>
-            <Button size="sm" variant="outline" className="flex-1 bg-transparent" disabled>
-              <Download className="h-4 w-4 mr-2" />
-              Withdraw
-            </Button>
+            <div className="flex-1 relative">
+              <Button size="sm" className="w-full" disabled>
+                <Plus className="h-4 w-4 mr-2" />
+                Deposit
+              </Button>
+              <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+                Coming Soon
+              </Badge>
+            </div>
+            <div className="flex-1 relative">
+              <Button size="sm" variant="outline" className="w-full bg-transparent" disabled>
+                <Download className="h-4 w-4 mr-2" />
+                Withdraw
+              </Button>
+              <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+                Coming Soon
+              </Badge>
+            </div>
           </div>
         </CardContent>
       </Card>

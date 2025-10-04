@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { History, PieChart, TrendingUp } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
@@ -71,9 +72,14 @@ export default function ClientSharesPage() {
               <SelectItem value="recent">Last 30 days</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm">
-            <History className="w-4 h-4 mr-2" /> Export
-          </Button>
+          <div className="relative">
+            <Button variant="outline" size="sm" disabled>
+              <History className="w-4 h-4 mr-2" /> Export
+            </Button>
+            <Badge className="absolute -top-2 -right-2 text-xs" variant="secondary">
+              Coming Soon
+            </Badge>
+          </div>
         </div>
       </div>
 
