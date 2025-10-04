@@ -136,7 +136,7 @@ export default function ProfilePage() {
             const k = await kycRes.json()
             const mapDoc = (node: any): KycDocState => {
               if (node?.pending) return { status: "pending", currentUrl: node?.current_verified?.url || "", pendingUrl: node?.pending?.url || "", reason: node?.last_rejection?.reason || "", pendingId: node?.pending?.id || null }
-              if (node?.current_verified) return { status: "verified", currentUrl: node?.current_verified?.url || "", pendingUrl: "", reason: "", pendingId: null }
+              if (node?.current_verified) return { status: "verified", currentUrl: node?.current_verified?.url || "", pendingUrl: "", reason: node?.last_rejection?.reason || "", pendingId: null }
               if (node?.last_rejection) return { status: "rejected", currentUrl: "", pendingUrl: "", reason: node?.last_rejection?.reason || "", pendingId: null }
               return { status: "missing", currentUrl: "", pendingUrl: "", reason: "", pendingId: null }
             }
@@ -609,8 +609,8 @@ export default function ProfilePage() {
                     )}
                   </div>
                   <div className="flex items-center gap-3">
-                    {kycDocs.passportPhoto.status === "rejected" && kycDocs.passportPhoto.reason && (
-                      <span className="text-destructive">Reason: {kycDocs.passportPhoto.reason}</span>
+                    {(kycDocs.passportPhoto.status === "rejected" || kycDocs.passportPhoto.status === "verified") && kycDocs.passportPhoto.reason && (
+                      <span className="text-destructive text-xs">Last rejection: {kycDocs.passportPhoto.reason}</span>
                     )}
                     {kycDocs.passportPhoto.status === "pending" && kycDocs.passportPhoto.pendingId && kycDocs.passportPhoto.currentUrl && (
                       <Button size="sm" variant="outline" onClick={() => handleCancelReplacement("passport_photo")}>
@@ -647,8 +647,8 @@ export default function ProfilePage() {
                     )}
                   </div>
                   <div className="flex items-center gap-3">
-                    {kycDocs.nationalIdFront.status === "rejected" && kycDocs.nationalIdFront.reason && (
-                      <span className="text-destructive">Reason: {kycDocs.nationalIdFront.reason}</span>
+                    {(kycDocs.nationalIdFront.status === "rejected" || kycDocs.nationalIdFront.status === "verified") && kycDocs.nationalIdFront.reason && (
+                      <span className="text-destructive text-xs">Last rejection: {kycDocs.nationalIdFront.reason}</span>
                     )}
                     {kycDocs.nationalIdFront.status === "pending" && kycDocs.nationalIdFront.pendingId && kycDocs.nationalIdFront.currentUrl && (
                       <Button size="sm" variant="outline" onClick={() => handleCancelReplacement("national_id_front")}>
@@ -685,8 +685,8 @@ export default function ProfilePage() {
                     )}
                   </div>
                   <div className="flex items-center gap-3">
-                    {kycDocs.nationalIdBack.status === "rejected" && kycDocs.nationalIdBack.reason && (
-                      <span className="text-destructive">Reason: {kycDocs.nationalIdBack.reason}</span>
+                    {(kycDocs.nationalIdBack.status === "rejected" || kycDocs.nationalIdBack.status === "verified") && kycDocs.nationalIdBack.reason && (
+                      <span className="text-destructive text-xs">Last rejection: {kycDocs.nationalIdBack.reason}</span>
                     )}
                     {kycDocs.nationalIdBack.status === "pending" && kycDocs.nationalIdBack.pendingId && kycDocs.nationalIdBack.currentUrl && (
                       <Button size="sm" variant="outline" onClick={() => handleCancelReplacement("national_id_back")}>
