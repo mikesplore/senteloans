@@ -9,145 +9,106 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
-import { ArrowLeft, CheckCircle, Calculator } from "lucide-react"
+import { ArrowLeft, CheckCircle, Calculator, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { getSession } from "@/lib/session"
+import { GuarantorSearch } from "@/components/guarantor-search"
+import { useToast } from "@/hooks/use-toast"
 
-const loanProducts = {
-  sacco: [
-    {
-      id: "personal",
-      name: "Personal Loan",
-      description: "Quick personal loans for immediate needs",
-      interestRate: 15,
-      maxAmount: 5000000,
-      minAmount: 100000,
-      maxTenure: 24,
-      minTenure: 3,
-      requirements: ["Active membership for 6+ months", "Regular savings history", "Valid ID"],
-      processingTime: "2-3 business days",
-    },
-    {
-      id: "business",
-      name: "Business Development Loan",
-      description: "Grow your business with our flexible business loans",
-      interestRate: 12,
-      maxAmount: 10000000,
-      minAmount: 500000,
-      maxTenure: 36,
-      minTenure: 6,
-      requirements: ["Business registration", "6 months bank statements", "Business plan"],
-      processingTime: "5-7 business days",
-    },
-    {
-      id: "emergency",
-      name: "Emergency Loan",
-      description: "Fast emergency loans for urgent situations",
-      interestRate: 18,
-      maxAmount: 2000000,
-      minAmount: 50000,
-      maxTenure: 12,
-      minTenure: 1,
-      requirements: ["Active membership", "Valid ID", "Emergency documentation"],
-      processingTime: "Same day",
-    },
-  ],
-  "money-lender": [
-    {
-      id: "salary",
-      name: "Salary Advance",
-      description: "Get advance on your salary with minimal paperwork",
-      interestRate: 20,
-      maxAmount: 3000000,
-      minAmount: 100000,
-      maxTenure: 6,
-      minTenure: 1,
-      requirements: ["Employment letter", "3 months payslips", "Valid ID"],
-      processingTime: "Same day",
-    },
-    {
-      id: "logbook",
-      name: "Car Logbook Loan",
-      description: "Use your car as collateral for instant cash",
-      interestRate: 15,
-      maxAmount: 15000000,
-      minAmount: 1000000,
-      maxTenure: 24,
-      minTenure: 3,
-      requirements: ["Car logbook", "Valid driving license", "Insurance certificate"],
-      processingTime: "2 hours",
-    },
-    {
-      id: "asset",
-      name: "Asset-Backed Loan",
-      description: "Secure loans against your valuable assets",
-      interestRate: 18,
-      maxAmount: 20000000,
-      minAmount: 500000,
-      maxTenure: 36,
-      minTenure: 6,
-      requirements: ["Asset valuation", "Ownership documents", "Valid ID"],
-      processingTime: "1-2 business days",
-    },
-  ],
-  mfi: [
-    {
-      id: "micro-business",
-      name: "Micro Business Loan",
-      description: "Small loans for micro-enterprises and small businesses",
-      interestRate: 14,
-      maxAmount: 3000000,
-      minAmount: 50000,
-      maxTenure: 18,
-      minTenure: 3,
-      requirements: ["Business registration", "Group guarantee", "Valid ID"],
-      processingTime: "3-5 business days",
-    },
-    {
-      id: "group",
-      name: "Group Loan",
-      description: "Loans for registered groups and cooperatives",
-      interestRate: 12,
-      maxAmount: 5000000,
-      minAmount: 200000,
-      maxTenure: 24,
-      minTenure: 6,
-      requirements: ["Group registration", "Meeting minutes", "Group guarantee"],
-      processingTime: "1 week",
-    },
-  ],
+interface LoanProduct {
+  id: string
+  name: string
+  description: string
+  interestRate: number
+  maxAmount: number
+  minAmount: number
+  maxTenure: number
+  minTenure: number
+}
+
+interface Guarantor {
+  id: string
+  full_name: string
+  phone_number: string
+  member_number: string
 }
 
 export default function ApplyLoanPage() {
-  const [session, setSession] = useState(null)
+  const [session, setSession] = useState<any>(null)
   const [currentStep, setCurrentStep] = useState(1)
-  const [selectedProduct, setSelectedProduct] = useState(null)
+  const [selectedProduct, setSelectedProduct] = useState<LoanProduct | null>(null)
+  const [loanProducts, setLoanProducts] = useState<LoanProduct[]>([])
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true)
   const [loanAmount, setLoanAmount] = useState("")
   const [tenure, setTenure] = useState("")
   const [purpose, setPurpose] = useState("")
   const [monthlyIncome, setMonthlyIncome] = useState("")
-  const [guarantor1, setGuarantor1] = useState({ name: "", phone: "", relationship: "" })
-  const [guarantor2, setGuarantor2] = useState({ name: "", phone: "", relationship: "" })
+  const [collateralDescription, setCollateralDescription] = useState("")
+  const [selectedGuarantors, setSelectedGuarantors] = useState<Guarantor[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submittedLoanId, setSubmittedLoanId] = useState("")
+  const [submittedApplicationId, setSubmittedApplicationId] = useState("")
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
   const router = useRouter()
+  const { toast } = useToast()
 
   useEffect(() => {
-    const sessionData = getSession()
-    if (!sessionData) {
-      router.push("/client-login")
-      return
+    // Fetch client session from API
+    const fetchSession = async () => {
+      try {
+        const res = await fetch("/api/client/me")
+        if (res.ok) {
+          const data = await res.json()
+          setSession({
+            institution: data.institution,
+            client: data.client,
+          })
+        }
+      } catch (error) {
+        console.error("Failed to fetch session:", error)
+      }
     }
-    setSession(sessionData)
+
+    fetchSession()
+    // Fetch loan products
+    fetchLoanProducts()
   }, [router])
+
+  const fetchLoanProducts = async () => {
+    try {
+      setIsLoadingProducts(true)
+      const res = await fetch("/api/client/loan-products")
+      const data = await res.json()
+      
+      if (data.ok && data.products) {
+        setLoanProducts(data.products)
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to load loan products",
+        })
+      }
+    } catch (error) {
+      console.error("Error fetching loan products:", error)
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load loan products",
+      })
+    } finally {
+      setIsLoadingProducts(false)
+    }
+  }
 
   if (!session) {
     return null
   }
 
   const institution = session.institution
-  const institutionType = institution?.type || "sacco"
-  const availableProducts = loanProducts[institutionType] || []
+  const institutionType = institution?.type || "SACCO"
+  const requiresGuarantors = institutionType === "SACCO"
+  const requiresCollateral = institutionType === "Money Lender"
 
   const calculateLoanDetails = () => {
     if (!selectedProduct || !loanAmount || !tenure) return null
@@ -167,32 +128,97 @@ export default function ApplyLoanPage() {
     }
   }
 
-  const handleProductSelect = (product) => {
+  const handleProductSelect = (product: LoanProduct) => {
     setSelectedProduct(product)
     setCurrentStep(2)
   }
 
-  const handleSubmitApplication = async () => {
-    setIsSubmitting(true)
+  const validateForm = () => {
+    const errors: Record<string, string> = {}
 
-    // Mock application submission
-    const applicationData = {
-      productId: selectedProduct.id,
-      amount: Number.parseFloat(loanAmount),
-      tenure: Number.parseInt(tenure),
-      purpose,
-      monthlyIncome: Number.parseFloat(monthlyIncome),
-      guarantors: [guarantor1, guarantor2].filter((g) => g.name),
-      submittedAt: new Date().toISOString(),
-      status: "Submitted",
+    if (!selectedProduct) errors.product = "Please select a loan product"
+    if (!loanAmount || Number.parseFloat(loanAmount) <= 0) {
+      errors.amount = "Please enter a valid loan amount"
+    } else if (selectedProduct) {
+      const amount = Number.parseFloat(loanAmount)
+      if (amount < selectedProduct.minAmount || amount > selectedProduct.maxAmount) {
+        errors.amount = `Amount must be between UGX ${selectedProduct.minAmount.toLocaleString()} and UGX ${selectedProduct.maxAmount.toLocaleString()}`
+      }
+    }
+    if (!tenure) errors.tenure = "Please select a tenure"
+    if (!purpose || purpose.trim().length < 10) {
+      errors.purpose = "Purpose must be at least 10 characters"
+    }
+    if (!monthlyIncome || Number.parseFloat(monthlyIncome) <= 0) {
+      errors.income = "Please enter a valid monthly income"
+    }
+    if (requiresGuarantors && selectedGuarantors.length === 0) {
+      errors.guarantors = "At least one guarantor is required"
+    }
+    if (requiresCollateral && (!collateralDescription || collateralDescription.trim().length < 20)) {
+      errors.collateral = "Collateral description must be at least 20 characters"
     }
 
-    // Simulate API call
-    setTimeout(() => {
-      console.log("Loan application submitted:", applicationData)
+    setValidationErrors(errors)
+    return Object.keys(errors).length === 0
+  }
+
+  const handleSubmitApplication = async () => {
+    if (!validateForm()) {
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please fix the errors before submitting",
+      })
+      return
+    }
+
+    setIsSubmitting(true)
+
+    try {
+      const payload = {
+        loan_product_id: selectedProduct!.id,
+        principal_amount: Number.parseFloat(loanAmount),
+        tenure_months: Number.parseInt(tenure),
+        purpose: purpose.trim(),
+        monthly_income: Number.parseFloat(monthlyIncome),
+        ...(requiresCollateral && { collateral_description: collateralDescription.trim() }),
+        ...(requiresGuarantors && { guarantor_ids: selectedGuarantors.map(g => g.id) }),
+      }
+
+      const res = await fetch("/api/client/loans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+
+      const data = await res.json()
+
+      if (res.ok && data.ok) {
+        setSubmittedLoanId(data.loanId)
+        setSubmittedApplicationId(data.applicationId)
+        setCurrentStep(4) // Success step
+        toast({
+          title: "Success!",
+          description: "Your loan application has been submitted successfully",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Submission Failed",
+          description: data.error || "Failed to submit loan application",
+        })
+      }
+    } catch (error) {
+      console.error("Loan submission error:", error)
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "An unexpected error occurred. Please try again.",
+      })
+    } finally {
       setIsSubmitting(false)
-      setCurrentStep(4) // Success step
-    }, 2000)
+    }
   }
 
   const loanDetails = calculateLoanDetails()
@@ -238,7 +264,17 @@ export default function ApplyLoanPage() {
             <h2 className="text-xl font-semibold">Choose Loan Product</h2>
             <p className="text-muted-foreground">Select the loan product that best fits your needs</p>
 
-            {availableProducts.map((product) => (
+            {isLoadingProducts ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : loanProducts.length === 0 ? (
+              <Card className="p-8 text-center">
+                <p className="text-muted-foreground">No loan products available at this time</p>
+              </Card>
+            ) : null}
+
+            {loanProducts.map((product) => (
               <Card
                 key={product.id}
                 className="cursor-pointer hover:shadow-md transition-shadow"
@@ -266,21 +302,12 @@ export default function ApplyLoanPage() {
                       </p>
                     </div>
                   </div>
-                  <div>
-                    <p className="text-muted-foreground text-sm">Processing Time</p>
-                    <p className="font-medium text-sm">{product.processingTime}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground text-sm">Requirements</p>
-                    <ul className="text-sm space-y-1">
-                      {product.requirements.map((req, index) => (
-                        <li key={index} className="flex items-center space-x-2">
-                          <CheckCircle className="h-3 w-3 text-green-600" />
-                          <span>{req}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  {product.description && (
+                    <div>
+                      <p className="text-muted-foreground text-sm">Description</p>
+                      <p className="text-sm">{product.description}</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}
@@ -360,10 +387,33 @@ export default function ApplyLoanPage() {
                     value={monthlyIncome}
                     onChange={(e) => setMonthlyIncome(e.target.value)}
                   />
+                  {validationErrors.income && (
+                    <p className="text-xs text-destructive mt-1">{validationErrors.income}</p>
+                  )}
                 </div>
 
+                {/* Collateral for Money Lenders */}
+                {requiresCollateral && (
+                  <div>
+                    <Label htmlFor="collateral">Collateral Description</Label>
+                    <Textarea
+                      id="collateral"
+                      placeholder="Describe your collateral in detail (e.g., Car - Toyota Corolla 2015, Logbook available)"
+                      value={collateralDescription}
+                      onChange={(e) => setCollateralDescription(e.target.value)}
+                      rows={4}
+                    />
+                    {validationErrors.collateral && (
+                      <p className="text-xs text-destructive mt-1">{validationErrors.collateral}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Minimum 20 characters required
+                    </p>
+                  </div>
+                )}
+
                 {/* Loan Calculator */}
-                {loanDetails && (
+                {loanDetails && selectedProduct && (
                   <Card className="bg-muted/50">
                     <CardHeader>
                       <CardTitle className="text-base flex items-center">
@@ -403,57 +453,30 @@ export default function ApplyLoanPage() {
         {/* Step 3: Guarantors & Review */}
         {currentStep === 3 && (
           <div className="space-y-4">
-            <h2 className="text-xl font-semibold">Guarantors & Review</h2>
+            <h2 className="text-xl font-semibold">{requiresGuarantors ? "Guarantors & Review" : "Review Application"}</h2>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Guarantor Information</CardTitle>
-                <CardDescription>Provide at least one guarantor (optional for some products)</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  <h4 className="font-medium">Guarantor 1</h4>
-                  <div className="grid grid-cols-1 gap-3">
-                    <Input
-                      placeholder="Full Name"
-                      value={guarantor1.name}
-                      onChange={(e) => setGuarantor1((prev) => ({ ...prev, name: e.target.value }))}
-                    />
-                    <Input
-                      placeholder="Phone Number"
-                      value={guarantor1.phone}
-                      onChange={(e) => setGuarantor1((prev) => ({ ...prev, phone: e.target.value }))}
-                    />
-                    <Input
-                      placeholder="Relationship"
-                      value={guarantor1.relationship}
-                      onChange={(e) => setGuarantor1((prev) => ({ ...prev, relationship: e.target.value }))}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <h4 className="font-medium">Guarantor 2 (Optional)</h4>
-                  <div className="grid grid-cols-1 gap-3">
-                    <Input
-                      placeholder="Full Name"
-                      value={guarantor2.name}
-                      onChange={(e) => setGuarantor2((prev) => ({ ...prev, name: e.target.value }))}
-                    />
-                    <Input
-                      placeholder="Phone Number"
-                      value={guarantor2.phone}
-                      onChange={(e) => setGuarantor2((prev) => ({ ...prev, phone: e.target.value }))}
-                    />
-                    <Input
-                      placeholder="Relationship"
-                      value={guarantor2.relationship}
-                      onChange={(e) => setGuarantor2((prev) => ({ ...prev, relationship: e.target.value }))}
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            {/* Guarantors for SACCO only */}
+            {requiresGuarantors && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Select Guarantors</CardTitle>
+                  <CardDescription>
+                    Search and select fellow members to guarantee your loan
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <GuarantorSearch
+                    selectedGuarantors={selectedGuarantors}
+                    onGuarantorsChange={setSelectedGuarantors}
+                    minGuarantors={1}
+                    maxGuarantors={3}
+                  />
+                  {validationErrors.guarantors && (
+                    <p className="text-sm text-destructive mt-2">{validationErrors.guarantors}</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader>
@@ -474,7 +497,7 @@ export default function ApplyLoanPage() {
                 </div>
                 <div className="flex justify-between">
                   <span>Interest Rate:</span>
-                  <span className="font-medium">{selectedProduct.interestRate}%</span>
+                  <span className="font-medium">{selectedProduct?.interestRate}%</span>
                 </div>
                 {loanDetails && (
                   <div className="flex justify-between">
@@ -482,6 +505,10 @@ export default function ApplyLoanPage() {
                     <span className="font-medium">UGX {(loanDetails.monthlyPayment / 1000).toFixed(0)}K</span>
                   </div>
                 )}
+                <div className="flex justify-between">
+                  <span>Purpose:</span>
+                  <span className="font-medium text-sm">{purpose.slice(0, 50)}{purpose.length > 50 ? "..." : ""}</span>
+                </div>
               </CardContent>
             </Card>
 
@@ -489,8 +516,19 @@ export default function ApplyLoanPage() {
               <Button variant="outline" onClick={() => setCurrentStep(2)} className="flex-1">
                 Back
               </Button>
-              <Button onClick={handleSubmitApplication} className="flex-1" disabled={isSubmitting || !guarantor1.name}>
-                {isSubmitting ? "Submitting..." : "Submit Application"}
+              <Button 
+                onClick={handleSubmitApplication} 
+                className="flex-1" 
+                disabled={isSubmitting || (requiresGuarantors && selectedGuarantors.length === 0)}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  "Submit Application"
+                )}
               </Button>
             </div>
           </div>
@@ -513,11 +551,11 @@ export default function ApplyLoanPage() {
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span>Application ID:</span>
-                    <span className="font-medium">LA{Date.now().toString().slice(-6)}</span>
+                    <span className="font-medium">{submittedApplicationId || "Pending..."}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Expected Processing:</span>
-                    <span className="font-medium">{selectedProduct.processingTime}</span>
+                    <span>Loan Amount:</span>
+                    <span className="font-medium">UGX {(Number.parseFloat(loanAmount) / 1000).toFixed(0)}K</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Status:</span>
@@ -528,23 +566,24 @@ export default function ApplyLoanPage() {
             </Card>
 
             <div className="flex space-x-3">
-              <Button variant="outline" onClick={() => router.push("/client-portal")} className="flex-1">
-                Back to Dashboard
-              </Button>
-              <Button
+              <Button 
                 onClick={() => {
-                  setCurrentStep(1)
-                  setSelectedProduct(null)
-                  setLoanAmount("")
-                  setTenure("")
-                  setPurpose("")
-                  setMonthlyIncome("")
-                  setGuarantor1({ name: "", phone: "", relationship: "" })
-                  setGuarantor2({ name: "", phone: "", relationship: "" })
-                }}
+                  if (submittedLoanId) {
+                    router.push(`/client-portal/loan-details/${submittedLoanId}`)
+                  } else {
+                    router.push("/client-portal/loans")
+                  }
+                }} 
                 className="flex-1"
               >
-                Apply for Another Loan
+                View Loan Details
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => router.push("/client-portal")}
+                className="flex-1"
+              >
+                Back to Dashboard
               </Button>
             </div>
           </div>

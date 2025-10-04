@@ -341,14 +341,16 @@ export default function ClientPortalPage() {
         </Card>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Read-only v1: Hide Apply for Loan */}
-          <Button className="h-12 w-full" disabled>
-            <Plus className="h-4 w-4 mr-2" />
-            Apply for Loan (coming soon)
-          </Button>
-          <Button variant="outline" className="h-12 bg-transparent">
+          <Link href="/client-portal/apply-loan" className="w-full">
+            <Button className="h-12 w-full">
+              <Plus className="h-4 w-4 mr-2" />
+              Apply for Loan
+            </Button>
+          </Link>
+          <Button variant="outline" className="h-12 bg-transparent" disabled>
             <Download className="h-4 w-4 mr-2" />
             Get Statement
+            <Badge variant="secondary" className="ml-2">Coming Soon</Badge>
           </Button>
         </div>
       </div>
