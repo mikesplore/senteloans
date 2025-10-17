@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
+import { auditLogger } from "@/lib/audit/audit-logger"
 
 export async function GET(req: Request) {
   try {
@@ -122,12 +123,32 @@ export async function POST(req: Request) {
       .single()
     if (appUserErr || !appUser) return NextResponse.json({ error: "no_app_user" }, { status: 403 })
 
-    // Generate unique client_number per institution: e.g., IN{shortInst}-{yyMM}-{rand}
+    // Fetch institution type to determine if savings account should be auto-created
+    const { data: institution, error: instErr } = await svc
+      .from("senteloans_institutions")
+      .select("type")
+      .eq("id", appUser.institution_id)
+      .single()
+    if (instErr || !institution) {
+      return NextResponse.json({ error: "institution_lookup_failed" }, { status: 403 })
+    }
+
+    // Auto-create savings account for SACCO and MFI institutions only
+    const shouldCreateSavings = institution.type === "SACCO" || institution.type === "MFI"
+
+    // Generate unique client_number per institution: e.g., C{shortInst}-{yyMM}-{rand}
     const inst = String(appUser.institution_id).slice(0, 6).replace(/-/g, "").toUpperCase()
     const now = new Date()
     const yymm = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, "0")}`
     const rand = Math.random().toString(36).slice(2, 6).toUpperCase()
     const candidate = `C${inst}-${yymm}-${rand}`
+
+    // Generate unique account_number for savings (if needed): SA{shortInst}-{yyMM}-{rand}
+    let savingsAccountNumber: string | null = null
+    if (shouldCreateSavings) {
+      const randSavings = Math.random().toString(36).slice(2, 6).toUpperCase()
+      savingsAccountNumber = `SA${inst}-${yymm}-${randSavings}`
+    }
 
     // Prepare insert payload mapping
     const insertPayload: Record<string, any> = {
@@ -165,7 +186,74 @@ export async function POST(req: Request) {
     }
     if (!data) return NextResponse.json({ error: "create_failed_no_record" }, { status: 400 })
 
-    return NextResponse.json({ id: data.id, client_number: data.client_number }, { status: 201 })
+    // Auto-create default savings account for SACCO/MFI institutions
+    let savingsAccountData: { id: string; account_number: string; account_type: string } | null = null
+    if (shouldCreateSavings && savingsAccountNumber) {
+      const savingsPayload = {
+        institution_id: appUser.institution_id,
+        client_id: data.id,
+        account_number: savingsAccountNumber,
+        account_type: "Voluntary" as const,
+        available_balance: 0,
+        total_balance: 0,
+        status: "Active" as const,
+        open_date: insertPayload.join_date,
+      }
+
+      const { data: savingsData, error: savingsError } = await supabase
+        .from("senteloans_savings_accounts")
+        .insert([savingsPayload])
+        .select("id, account_number, account_type")
+        .maybeSingle()
+
+      if (savingsError) {
+        // CRITICAL: Savings creation failed - must rollback client creation
+        // Delete the client record that was just created
+        await supabase.from("senteloans_clients").delete().eq("id", data.id)
+
+        return NextResponse.json(
+          { error: `savings_creation_failed: ${savingsError.message}` },
+          { status: 500 }
+        )
+      }
+
+      savingsAccountData = savingsData
+
+      // Log the automatic savings account creation to audit trail
+      if (savingsAccountData) {
+        await auditLogger.logInsert(
+          "senteloans_savings_accounts",
+          savingsAccountData.id,
+          {
+            client_id: data.id,
+            account_number: savingsAccountNumber,
+            account_type: "Voluntary",
+            open_date: insertPayload.join_date,
+            auto_created: true,
+          },
+          appUser.institution_id,
+          appUser.id,
+          {
+            ip_address: req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || undefined,
+            user_agent: req.headers.get("user-agent") || undefined,
+          }
+        )
+      }
+    }
+
+    return NextResponse.json(
+      {
+        id: data.id,
+        client_number: data.client_number,
+        savings_account: savingsAccountData
+          ? {
+              account_number: savingsAccountData.account_number,
+              account_type: savingsAccountData.account_type,
+            }
+          : null,
+      },
+      { status: 201 }
+    )
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || "Unexpected error" }, { status: 500 })
   }
