@@ -102,10 +102,20 @@ Acceptance Criteria:
 
 ### Phase 5 — Users Create/Delete
 - [x] Create new member/borrower with validation and sensible defaults
+- [x] Auto-create default savings account for SACCO/MFI members at registration (Phase 5.2)
+  - [x] Fetch institution type to determine if savings account creation is needed
+  - [x] Generate unique account number (format: SA{inst}-{yyMM}-{rand})
+  - [x] Create "Voluntary" savings account with zero balance, status "Active", and open_date = join_date
+  - [x] Implement blocking error handling: rollback client creation if savings account creation fails
+  - [x] Add audit logging for automatic savings account creation
+  - [x] Update API response to include savings account details
 - [ ] Delete user (with safety confirmations and dependency checks)
 
 Acceptance Criteria:
 - New records appear in lists; deletions are reflected and safe.
+- For SACCO/MFI institutions, a default "Voluntary" savings account is automatically created when a new member is registered.
+- If savings account creation fails, the entire client creation is rolled back and an error is returned.
+- Audit logs record the automatic savings account creation.
 
 ### Phase 6 — Cleanup & Consistency
 - [ ] Remove remaining mock data uses from institution portal
