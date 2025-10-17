@@ -39,6 +39,9 @@ export default function UserProfilePage() {
   const [loading, setLoading] = useState(true)
   const [loadingSavings, setLoadingSavings] = useState(false)
   const [primarySavingsId, setPrimarySavingsId] = useState<string | null>(null)
+  const [savingsBalance, setSavingsBalance] = useState<number>(0)
+  const [activeLoansCount, setActiveLoansCount] = useState<number>(0)
+  const [outstandingBalance, setOutstandingBalance] = useState<number>(0)
   const [error, setError] = useState<string | null>(null)
   const [enableLoading, setEnableLoading] = useState(false)
   const [enableError, setEnableError] = useState<string | null>(null)
@@ -178,6 +181,55 @@ export default function UserProfilePage() {
       }
     }
     loadSavings()
+    return () => { cancelled = true }
+  }, [user?.id])
+
+  // Fetch total savings balance for this client
+  useEffect(() => {
+    let cancelled = false
+    async function loadSavingsBalance() {
+      if (!user?.id) return
+      try {
+        const res = await fetch(`/api/institution/savings?client_id=${encodeURIComponent(user.id)}&limit=100`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || "Failed to load savings")
+        const accounts = data.items || []
+        const total = accounts.reduce((sum: number, acc: any) => sum + (parseFloat(acc.available_balance) || 0), 0)
+        if (!cancelled) setSavingsBalance(total)
+      } catch (_e) {
+        if (!cancelled) setSavingsBalance(0)
+      }
+    }
+    loadSavingsBalance()
+    return () => { cancelled = true }
+  }, [user?.id])
+
+  // Fetch active loans count and total outstanding balance for this client
+  useEffect(() => {
+    let cancelled = false
+    async function loadLoansData() {
+      if (!user?.id) return
+      try {
+        const res = await fetch(`/api/institution/loans?client_id=${encodeURIComponent(user.id)}&limit=100`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.error || "Failed to load loans")
+        const loans = data.items || []
+        // Count active loans (Active, Disbursed, Under Review, Approved statuses)
+        const activeStatuses = ["Active", "Disbursed", "Under Review", "Approved"]
+        const activeLoans = loans.filter((loan: any) => activeStatuses.includes(loan.status))
+        const totalOutstanding = activeLoans.reduce((sum: number, loan: any) => sum + (parseFloat(loan.outstanding_balance) || 0), 0)
+        if (!cancelled) {
+          setActiveLoansCount(activeLoans.length)
+          setOutstandingBalance(totalOutstanding)
+        }
+      } catch (_e) {
+        if (!cancelled) {
+          setActiveLoansCount(0)
+          setOutstandingBalance(0)
+        }
+      }
+    }
+    loadLoansData()
     return () => { cancelled = true }
   }, [user?.id])
 
@@ -600,7 +652,7 @@ export default function UserProfilePage() {
                       <PiggyBank className="h-4 w-4 mr-2 text-muted-foreground" />
                       <span className="text-sm">Savings Balance</span>
                     </div>
-                    <span className="text-sm font-medium">UGX 850,000</span>
+                    <span className="text-sm font-medium">{formatCurrency(savingsBalance)}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between p-4 border border-border rounded-lg">
@@ -608,14 +660,14 @@ export default function UserProfilePage() {
                     <CreditCard className="h-4 w-4 mr-2 text-muted-foreground" />
                     <span className="text-sm">Active Loans</span>
                   </div>
-                  <span className="text-sm font-medium">1</span>
+                  <span className="text-sm font-medium">{activeLoansCount}</span>
                 </div>
                 <div className="flex items-center justify-between p-4 border border-border rounded-lg">
                   <div className="flex items-center">
                     <DollarSign className="h-4 w-4 mr-2 text-muted-foreground" />
                     <span className="text-sm">Outstanding Balance</span>
                   </div>
-                  <span className="text-sm font-medium">UGX 1,500,000</span>
+                  <span className="text-sm font-medium">{formatCurrency(outstandingBalance)}</span>
                 </div>
               </div>
             </div>
