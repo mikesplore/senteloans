@@ -871,3 +871,566 @@ ORDER BY installment_number LIMIT 1
 - [ ] RLS enforces strict data isolation between clients
 - [ ] Payment validation prevents invalid amounts and overdrafts
 - [ ] Error handling provides clear feedback to clients
+
+---
+
+## Phase 17 — API Unit Testing (Test-Driven Development)
+
+**Goal:** Implement comprehensive unit tests for all API endpoints to ensure code quality, prevent regressions, and follow TDD best practices. Tests will cover authentication, authorization, validation, business logic, and error handling.
+
+**Testing Framework & Setup:**
+- [ ] Install testing dependencies: Jest, @testing-library/react, @testing-library/jest-dom, node-mocks-http
+- [ ] Configure Jest for Next.js App Router (jest.config.js)
+- [ ] Set up test database or mock Supabase client
+- [ ] Create test utilities and helpers:
+  - [ ] Mock authentication helpers (system_admin, institution_admin, client roles)
+  - [ ] Mock Supabase client with RLS simulation
+  - [ ] Test data factories for institutions, users, clients, loans, etc.
+  - [ ] Helper functions for API route testing (createMocks, mockRequest, mockResponse)
+- [ ] Add npm scripts: `test`, `test:watch`, `test:coverage`
+- [ ] Set up CI/CD integration (run tests on push/PR)
+
+### 1. System Admin API Tests (`/api/admin/*`)
+
+**Authentication & Authorization:**
+- [ ] `POST /api/admin-login/route.ts`
+  - [ ] Test successful login with valid system admin credentials
+  - [ ] Test failed login with invalid credentials
+  - [ ] Test session creation and cookie setting
+  - [ ] Test rate limiting (if implemented)
+
+**Institutions Management:**
+- [ ] `GET /api/admin/institutions/route.ts`
+  - [ ] Test list all institutions (system admin only)
+  - [ ] Test pagination works correctly
+  - [ ] Test search/filter by name, type, status
+  - [ ] Test unauthorized access (non-admin)
+  - [ ] Test empty results handling
+
+- [ ] `POST /api/admin/institutions/route.ts`
+  - [ ] Test create institution with valid data
+  - [ ] Test create institution with admin user
+  - [ ] Test validation errors (missing required fields)
+  - [ ] Test duplicate institution name handling
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `GET /api/admin/institutions/[id]/route.ts`
+  - [ ] Test fetch single institution by ID
+  - [ ] Test 404 for non-existent institution
+  - [ ] Test unauthorized access
+  - [ ] Test includes related data (admin users count, stats)
+
+- [ ] `PUT /api/admin/institutions/[id]/route.ts`
+  - [ ] Test update institution with valid data
+  - [ ] Test validation errors
+  - [ ] Test 404 for non-existent institution
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `DELETE /api/admin/institutions/[id]/route.ts`
+  - [ ] Test soft delete institution
+  - [ ] Test prevent delete with active clients/loans
+  - [ ] Test 404 for non-existent institution
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+**Institution Admins Management:**
+- [ ] `GET /api/admin/institutions/[id]/admins/route.ts`
+  - [ ] Test list admins for institution
+  - [ ] Test unauthorized access
+  - [ ] Test 404 for non-existent institution
+
+- [ ] `POST /api/admin/institutions/[id]/admins/route.ts`
+  - [ ] Test create admin user with valid data
+  - [ ] Test email validation
+  - [ ] Test duplicate email handling
+  - [ ] Test Supabase Auth user creation
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `PUT /api/admin/institutions/[id]/admins/[userId]/route.ts`
+  - [ ] Test update admin user
+  - [ ] Test role change validation
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `DELETE /api/admin/institutions/[id]/admins/[userId]/route.ts`
+  - [ ] Test delete admin user
+  - [ ] Test prevent delete last admin
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+### 2. Institution Admin API Tests (`/api/institution/*`)
+
+**Authentication & Profile:**
+- [ ] `POST /api/auth/login/route.ts`
+  - [ ] Test successful login with valid institution admin credentials
+  - [ ] Test failed login with invalid credentials
+  - [ ] Test session creation with institution context
+  - [ ] Test role-based access (admin, manager, loan_officer, treasurer)
+
+- [ ] `GET /api/institution/profile/route.ts`
+  - [ ] Test fetch current user profile
+  - [ ] Test includes institution context
+  - [ ] Test unauthorized access
+
+- [ ] `PUT /api/institution/profile/route.ts`
+  - [ ] Test update profile (name, phone)
+  - [ ] Test email is read-only
+  - [ ] Test validation errors
+  - [ ] Test unauthorized access
+
+- [ ] `PUT /api/institution/password/route.ts`
+  - [ ] Test password change with valid current password
+  - [ ] Test password change with invalid current password
+  - [ ] Test password strength validation
+  - [ ] Test unauthorized access
+
+**Settings & Organization:**
+- [ ] `GET /api/institution/settings/route.ts`
+  - [ ] Test fetch institution settings
+  - [ ] Test includes modules config (loans, savings, shares)
+  - [ ] Test unauthorized access
+  - [ ] Test RLS enforcement (own institution only)
+
+- [ ] `PUT /api/institution/settings/route.ts`
+  - [ ] Test update settings with valid data
+  - [ ] Test validation for share_value, currency, modules
+  - [ ] Test unauthorized access (non-admin)
+  - [ ] Test RLS enforcement
+  - [ ] Test audit log creation
+
+- [ ] `GET /api/institution/organization/route.ts`
+  - [ ] Test fetch organization details
+  - [ ] Test unauthorized access
+
+- [ ] `PUT /api/institution/organization/route.ts`
+  - [ ] Test update organization details
+  - [ ] Test validation errors
+  - [ ] Test unauthorized access (non-admin)
+
+**Clients Management:**
+- [ ] `GET /api/institution/clients/route.ts`
+  - [ ] Test list clients with pagination
+  - [ ] Test search by name, phone, client_number
+  - [ ] Test filter by status, kyc_status
+  - [ ] Test RLS enforcement (own institution only)
+  - [ ] Test unauthorized access
+  - [ ] Test empty results handling
+
+- [ ] `POST /api/institution/clients/route.ts`
+  - [ ] Test create client with valid data
+  - [ ] Test auto-create default savings account (SACCO/MFI)
+  - [ ] Test validation errors (email, phone, required fields)
+  - [ ] Test duplicate email/phone handling
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+  - [ ] Test rollback on savings account creation failure
+
+- [ ] `GET /api/institution/clients/[id]/route.ts`
+  - [ ] Test fetch single client by ID
+  - [ ] Test includes KYC documents, linked accounts, shares
+  - [ ] Test 404 for non-existent client
+  - [ ] Test RLS enforcement (own institution only)
+  - [ ] Test unauthorized access
+
+- [ ] `PUT /api/institution/clients/[id]/route.ts`
+  - [ ] Test update client with valid data
+  - [ ] Test validation errors
+  - [ ] Test 404 for non-existent client
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `POST /api/institution/clients/[id]/auth/route.ts`
+  - [ ] Test create client Supabase Auth user
+  - [ ] Test reset client password
+  - [ ] Test email confirmation in dev mode
+  - [ ] Test unauthorized access (non-admin/manager)
+  - [ ] Test audit log creation
+
+**Client Shares:**
+- [ ] `GET /api/institution/clients/[id]/shares/route.ts`
+  - [ ] Test fetch client shares
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test 404 for non-existent client
+
+- [ ] `POST /api/institution/clients/[id]/shares/route.ts`
+  - [ ] Test purchase shares with valid data
+  - [ ] Test validation (units > 0, share_value from settings)
+  - [ ] Test calculate total_value correctly
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+**KYC Management:**
+- [ ] `GET /api/institution/clients/[id]/kyc/route.ts`
+  - [ ] Test fetch client KYC documents
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `GET /api/institution/clients/[id]/kyc/pending/route.ts`
+  - [ ] Test fetch pending KYC documents for client
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `GET /api/institution/admin/kyc/pending/route.ts`
+  - [ ] Test fetch all pending KYC documents for institution
+  - [ ] Test pagination
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `POST /api/institution/clients/[id]/kyc/approve/route.ts`
+  - [ ] Test approve KYC document
+  - [ ] Test copy document URL to client record
+  - [ ] Test mark old pending docs as superseded
+  - [ ] Test send notification to client
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `POST /api/institution/clients/[id]/kyc/reject/route.ts`
+  - [ ] Test reject KYC document with reason
+  - [ ] Test send notification to client with reason
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+**Savings Accounts:**
+- [ ] `GET /api/institution/savings/route.ts`
+  - [ ] Test list savings accounts with pagination
+  - [ ] Test filter by status, account_type
+  - [ ] Test search by client name/account number
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `GET /api/institution/savings/[id]/route.ts`
+  - [ ] Test fetch single savings account
+  - [ ] Test includes recent transactions
+  - [ ] Test 404 for non-existent account
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `PUT /api/institution/savings/[id]/route.ts`
+  - [ ] Test update account status
+  - [ ] Test prevent Closed -> Active transition
+  - [ ] Test validation errors
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+**Transactions:**
+- [ ] `GET /api/institution/transactions/route.ts`
+  - [ ] Test list transactions with pagination
+  - [ ] Test filter by type, mode, status
+  - [ ] Test search by client name/reference
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `GET /api/institution/transactions/[id]/route.ts`
+  - [ ] Test fetch single transaction
+  - [ ] Test includes client and account/loan context
+  - [ ] Test 404 for non-existent transaction
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `POST /api/institution/transactions/route.ts`
+  - [ ] Test create deposit transaction
+  - [ ] Test create withdrawal transaction
+  - [ ] Test update savings account balance atomically
+  - [ ] Test calculate balance_before and balance_after
+  - [ ] Test validation (amount > 0, sufficient balance for withdrawal)
+  - [ ] Test generate unique transaction_number
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+  - [ ] Test rollback on failure
+
+**Loan Products:**
+- [ ] `GET /api/institution/loan-products/route.ts`
+  - [ ] Test list active loan products
+  - [ ] Test RLS enforcement (own institution only)
+  - [ ] Test unauthorized access
+
+- [ ] `POST /api/institution/loan-products/route.ts`
+  - [ ] Test create loan product with valid data
+  - [ ] Test validation (interest_rate, min/max amounts, tenure)
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access (non-admin)
+  - [ ] Test audit log creation
+
+**Loans Management:**
+- [ ] `GET /api/institution/loans/route.ts`
+  - [ ] Test list loans with pagination
+  - [ ] Test filter by status, product_id
+  - [ ] Test search by client name/application_id
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `GET /api/institution/loans/[id]/route.ts`
+  - [ ] Test fetch single loan
+  - [ ] Test includes client, product, guarantors, schedule
+  - [ ] Test 404 for non-existent loan
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `POST /api/institution/loans/route.ts`
+  - [ ] Test create loan application with valid data
+  - [ ] Test generate unique application_id
+  - [ ] Test calculate monthly_payment and total_amount
+  - [ ] Test create guarantor records (SACCO)
+  - [ ] Test validation (amount, tenure, guarantors)
+  - [ ] Test validate borrower and guarantors belong to institution
+  - [ ] Test prevent guarantor = borrower
+  - [ ] Test send notification to admins
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `PUT /api/institution/loans/[id]/route.ts`
+  - [ ] Test update loan status (Applied -> Under Review -> Approved/Rejected)
+  - [ ] Test send notification to client on status change
+  - [ ] Test validation for status transitions
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `GET /api/institution/loans/[id]/repayments/route.ts`
+  - [ ] Test fetch loan repayment schedule
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+**Notifications:**
+- [ ] `GET /api/institution/notifications/route.ts`
+  - [ ] Test fetch institution user notifications
+  - [ ] Test pagination
+  - [ ] Test unread count
+  - [ ] Test RLS enforcement (own notifications only)
+  - [ ] Test unauthorized access
+
+- [ ] `PATCH /api/institution/notifications/[id]/route.ts`
+  - [ ] Test mark notification as read
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test 404 for non-existent notification
+
+### 3. Client Portal API Tests (`/api/client/*`)
+
+**Authentication & Profile:**
+- [ ] `POST /api/client-login/route.ts`
+  - [ ] Test successful login with valid client credentials
+  - [ ] Test failed login with invalid credentials
+  - [ ] Test session creation with client context
+  - [ ] Test rate limiting
+
+- [ ] `GET /api/client/me/route.ts`
+  - [ ] Test fetch current client profile
+  - [ ] Test includes institution context
+  - [ ] Test unauthorized access
+
+- [ ] `GET /api/client/profile/route.ts`
+  - [ ] Test fetch client profile details
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `PUT /api/client/profile/route.ts`
+  - [ ] Test update profile (phone, address, income_source)
+  - [ ] Test validation errors
+  - [ ] Test RLS enforcement (own profile only)
+  - [ ] Test unauthorized access
+
+- [ ] `PUT /api/client/security/change-password/route.ts`
+  - [ ] Test password change with valid current password
+  - [ ] Test password change with invalid current password
+  - [ ] Test password strength validation
+  - [ ] Test unauthorized access
+
+**KYC Documents:**
+- [ ] `GET /api/client/kyc-docs/route.ts`
+  - [ ] Test fetch client KYC document status
+  - [ ] Test RLS enforcement (own documents only)
+  - [ ] Test unauthorized access
+
+- [ ] `POST /api/client/kyc-docs/route.ts`
+  - [ ] Test upload new KYC document
+  - [ ] Test validation (document_type, file upload)
+  - [ ] Test send notification to institution admins
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `POST /api/client/kyc-docs/replace/route.ts`
+  - [ ] Test replace verified KYC document
+  - [ ] Test validation
+  - [ ] Test send notification to institution admins
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+- [ ] `POST /api/client/kyc-docs/cancel/route.ts`
+  - [ ] Test cancel pending KYC submission
+  - [ ] Test prevent cancel approved/rejected documents
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+
+**Savings:**
+- [ ] `GET /api/client/savings/route.ts`
+  - [ ] Test list client savings accounts
+  - [ ] Test RLS enforcement (own accounts only)
+  - [ ] Test unauthorized access
+
+- [ ] `GET /api/client/savings/[id]/route.ts`
+  - [ ] Test fetch single savings account
+  - [ ] Test includes recent transactions
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test 404 for non-existent account
+
+**Shares:**
+- [ ] `GET /api/client/shares/route.ts`
+  - [ ] Test fetch client shares summary and history
+  - [ ] Test RLS enforcement (own shares only)
+  - [ ] Test unauthorized access
+
+**Loans:**
+- [ ] `GET /api/client/loan-products/route.ts`
+  - [ ] Test fetch available loan products
+  - [ ] Test RLS enforcement (institution products only)
+  - [ ] Test unauthorized access
+
+- [ ] `GET /api/client/loans/route.ts`
+  - [ ] Test list client loans
+  - [ ] Test RLS enforcement (own loans only)
+  - [ ] Test unauthorized access
+
+- [ ] `GET /api/client/loans/[id]/route.ts`
+  - [ ] Test fetch single loan details
+  - [ ] Test includes repayment schedule
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test 404 for non-existent loan
+
+- [ ] `POST /api/client/loans/route.ts`
+  - [ ] Test create loan application (SACCO with guarantors)
+  - [ ] Test create loan application (MFI without guarantors)
+  - [ ] Test create loan application (Money Lender with collateral)
+  - [ ] Test validation (amount, tenure, guarantors, collateral)
+  - [ ] Test send notification to institution admins
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test audit log creation
+
+- [ ] `GET /api/client/search-guarantors/route.ts`
+  - [ ] Test search fellow members for guarantors
+  - [ ] Test exclude self from results
+  - [ ] Test exclude inactive members
+  - [ ] Test RLS enforcement (same institution only)
+  - [ ] Test unauthorized access
+
+**Transactions:**
+- [ ] `GET /api/client/transactions/route.ts`
+  - [ ] Test list client transactions
+  - [ ] Test filter by type, mode
+  - [ ] Test pagination
+  - [ ] Test RLS enforcement (own transactions only)
+  - [ ] Test unauthorized access
+
+**Notifications:**
+- [ ] `GET /api/client/notifications/route.ts`
+  - [ ] Test fetch client notifications
+  - [ ] Test pagination
+  - [ ] Test unread count
+  - [ ] Test RLS enforcement (own notifications only)
+  - [ ] Test unauthorized access
+
+- [ ] `PATCH /api/client/notifications/[id]/route.ts`
+  - [ ] Test mark notification as read
+  - [ ] Test RLS enforcement
+  - [ ] Test unauthorized access
+  - [ ] Test 404 for non-existent notification
+
+**Payment (Future):**
+- [ ] `POST /api/client/payment/route.ts`
+  - [ ] Test payment initiation (placeholder for future implementation)
+
+### 4. Shared/Utility API Tests
+
+- [ ] `POST /api/logout/route.ts`
+  - [ ] Test logout clears session
+  - [ ] Test logout clears cookies
+  - [ ] Test works for all user types (admin, institution, client)
+
+- [ ] `POST /api/vercel_blob/upload/route.ts`
+  - [ ] Test file upload with valid file
+  - [ ] Test file size validation
+  - [ ] Test file type validation
+  - [ ] Test unauthorized access
+  - [ ] Test returns valid blob URL
+
+### 5. Test Utilities & Helpers
+
+- [ ] Create `__tests__/utils/auth-helpers.ts`
+  - [ ] Mock system admin session
+  - [ ] Mock institution admin session (with institution context)
+  - [ ] Mock client session (with client and institution context)
+  - [ ] Mock unauthenticated session
+
+- [ ] Create `__tests__/utils/supabase-mock.ts`
+  - [ ] Mock Supabase client with RLS simulation
+  - [ ] Mock database queries (select, insert, update, delete)
+  - [ ] Mock auth helpers (get_current_institution_id, get_current_user_id, etc.)
+
+- [ ] Create `__tests__/utils/test-factories.ts`
+  - [ ] Factory for institutions
+  - [ ] Factory for users (admins, staff)
+  - [ ] Factory for clients
+  - [ ] Factory for savings accounts
+  - [ ] Factory for loans
+  - [ ] Factory for transactions
+  - [ ] Factory for notifications
+
+- [ ] Create `__tests__/utils/api-test-helpers.ts`
+  - [ ] Helper to create mock Next.js request/response
+  - [ ] Helper to call API routes with authentication
+  - [ ] Helper to assert response status and body
+  - [ ] Helper to assert audit log creation
+
+### 6. Integration & E2E Tests (Future Phase)
+
+- [ ] Set up Playwright or Cypress for E2E tests
+- [ ] Test complete user workflows:
+  - [ ] System admin creates institution and admin user
+  - [ ] Institution admin creates client and enables login
+  - [ ] Client logs in, uploads KYC, applies for loan
+  - [ ] Institution admin reviews KYC, approves loan
+  - [ ] Client views loan details and repayment schedule
+
+### 7. Test Coverage & Quality
+
+- [ ] Achieve minimum 80% code coverage for API routes
+- [ ] Set up coverage reporting (Istanbul/NYC)
+- [ ] Add coverage badges to README
+- [ ] Configure coverage thresholds in CI/CD
+- [ ] Document testing patterns and best practices
+
+### 8. Continuous Integration
+
+- [ ] Add GitHub Actions workflow for running tests
+- [ ] Run tests on every push and pull request
+- [ ] Block merges if tests fail
+- [ ] Run tests in parallel for faster feedback
+- [ ] Cache dependencies for faster builds
+
+**Acceptance Criteria:**
+- [ ] All API endpoints have comprehensive unit tests
+- [ ] Tests cover happy paths, error cases, validation, and edge cases
+- [ ] Authentication and authorization are tested for all endpoints
+- [ ] RLS enforcement is tested to prevent cross-tenant data access
+- [ ] Audit logging is verified for all write operations
+- [ ] Tests are fast, reliable, and deterministic
+- [ ] Test coverage is at least 80% for API routes
+- [ ] CI/CD pipeline runs tests automatically
+- [ ] Documentation exists for writing and running tests
+- [ ] Tests follow TDD principles: write test first, then implementation
