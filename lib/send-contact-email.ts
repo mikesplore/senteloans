@@ -13,6 +13,7 @@ export async function sendContactEmail(data: ContactFormData) {
   try {
     const MAILGUN_API_KEY = process.env.MAILGUN_API_KEY
     const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN
+    const CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'info@senteloans.com'
 
     if (!MAILGUN_API_KEY || !MAILGUN_DOMAIN) {
       console.error("Mailgun API key or domain not configured")
@@ -31,13 +32,13 @@ export async function sendContactEmail(data: ContactFormData) {
       Message:
       ${data.message}
       
-      This is an automated notification from SenteGuide.com
+      This is an automated notification from SenteLoans
     `
 
     // Construct the form data as URL encoded parameters
     const formParams = new URLSearchParams()
     formParams.append("from", `${data.name} <${data.email}>`)
-    formParams.append("to", "oquidave@gmail.com")
+    formParams.append("to", CONTACT_EMAIL)
     formParams.append("subject", data.subject || "New Contact Form Submission")
     formParams.append("text", emailBody)
     // Add reply-to header so replies go directly to the sender

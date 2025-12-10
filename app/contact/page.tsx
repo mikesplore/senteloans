@@ -195,7 +195,7 @@ export default function ContactPage() {
                     <Mail className="h-6 w-6 text-primary mt-1" />
                     <div>
                       <h3 className="font-semibold">Email</h3>
-                      <p className="text-muted-foreground">support@senteguide.com</p>
+                      <p className="text-muted-foreground">support@senteloans.com</p>
                     </div>
                   </div>
 
