@@ -709,7 +709,7 @@ export default function LandingPage() {
                 </div>
                 <div className="flex items-center space-x-2">
                   <Mail className="h-4 w-4" />
-                  <span>david@senteguide.com</span>
+                  <span>contact@senteloans.com</span>
                 </div>
               </div>
             </div>
