@@ -22,7 +22,7 @@ SenteLoans is an open-source digital platform designed specifically for African 
 
 ## 🌟 Project Overview
 
-Sente Loan empowers Ugandan Saccos to transition from manual, paper-based operations to a modern digital platform that tracks member data, manages loan lifecycles, and generates comprehensive financial reports. The platform maintains the community-focused values that define Ugandan Saccos while providing transparency, efficiency, and scalability.
+Sente Loan currently empowers Ugandan Saccos, money lenders and Micro finance institutions to transition from manual, paper-based operations to a modern digital platform that tracks member data, manages loan lifecycles, and generates comprehensive financial reports. The platform maintains the community-focused values that define Ugandan Saccos while providing transparency, efficiency, and scalability.
 
 ## 🎯 Project Goals
 
@@ -98,8 +98,11 @@ Sente Loan empowers Ugandan Saccos to transition from manual, paper-based operat
 
 ### Backend & Database
 - **Server Actions**: Next.js server actions for form processing
-- **Email Integration**: Mailgun API for contact forms
-- **Mock Data**: Comprehensive mock data for development
+- **Database**: Supabase for PostgreSQL database with Row-Level Security
+- **Authentication**: Supabase Auth with JWT tokens
+- **File Storage**: Vercel Blob for KYC documents and user uploads
+- **Email Integration**: Mailgun API for contact forms and notifications
+
 
 ### Notifications & UX
 - **Toast Notifications**: Sonner
@@ -111,68 +114,6 @@ Sente Loan empowers Ugandan Saccos to transition from manual, paper-based operat
 - **Linting**: ESLint with Next.js configuration
 - **Type Safety**: Strict TypeScript configuration
 - **Styling Utilities**: clsx, tailwind-merge, class-variance-authority
-
-## 📁 Project Structure
-
-\`\`\`
-sente-loan/
-├── app/                          # Next.js App Router
-│   ├── (auth)/                  # Authentication pages
-│   │   ├── login/
-│   │   └── register/
-│   ├── dashboard/               # Main dashboard
-│   ├── members/                 # Member management
-│   │   ├── [id]/               # Member details
-│   │   └── new/                # Member registration
-│   ├── loans/                   # Loan management
-│   │   ├── [id]/               # Loan details
-│   │   └── new/                # Loan application
-│   ├── savings/                 # Savings management
-│   │   └── [id]/               # Account details
-│   ├── reports/                 # Analytics & reports
-│   ├── settings/                # System settings
-│   ├── contact/                 # Contact page
-│   ├── about/                   # About page
-│   ├── privacy/                 # Privacy policy
-│   ├── client-portal/           # Member self-service portal
-│   ├── client-login/            # Member authentication
-│   ├── admin/                   # Admin management
-│   ├── admin-login/             # Admin authentication
-│   ├── globals.css              # Global styles
-│   ├── layout.tsx               # Root layout
-│   └── page.tsx                 # Landing page
-├── components/                   # React components
-│   ├── ui/                      # shadcn/ui components
-│   │   ├── button.tsx
-│   │   ├── card.tsx
-│   │   ├── form.tsx
-│   │   ├── input.tsx
-│   │   ├── table.tsx
-│   │   └── ...
-│   ├── dashboard-header.tsx     # Dashboard navigation
-│   ├── dashboard-sidebar.tsx    # Sidebar navigation
-│   ├── member-registration-form.tsx
-│   ├── loan-application-form.tsx
-│   ├── transaction-form.tsx
-│   └── ...
-├── lib/                         # Utilities & data
-│   ├── mock-data.ts            # Development data
-│   ├── send-contact-email.ts   # Email utilities
-│   └── utils.ts                # Helper functions
-├── hooks/                       # Custom React hooks
-│   ├── use-mobile.ts
-│   └── use-toast.ts
-├── public/                      # Static assets
-│   ├── images/
-│   └── ...
-├── styles/                      # Additional styles
-├── components.json              # shadcn/ui configuration
-├── next.config.mjs             # Next.js configuration
-├── package.json                # Dependencies
-├── postcss.config.mjs          # PostCSS configuration
-├── tailwind.config.js          # Tailwind configuration
-└── tsconfig.json               # TypeScript configuration
-\`\`\`
 
 ## 🎨 Design System
 
@@ -221,7 +162,7 @@ sente-loan/
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/senteloans.git
+git clone https://github.com/oquidave/senteloans.git
 cd senteloans
 
 # Install dependencies
