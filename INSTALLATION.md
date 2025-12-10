@@ -284,17 +284,51 @@ To enable email notifications:
 1. Sign up at [mailgun.com](https://www.mailgun.com)
 2. Verify your domain or use sandbox domain
 3. Get API key from Settings > API Keys
-4. Add to environment variables
+4. Add to environment variables:
+   ```env
+   MAILGUN_API_KEY=your-key
+   MAILGUN_DOMAIN=your-domain.mailgun.org
+   CONTACT_EMAIL=info@senteloans.com
+   ```
 
-### File Storage Configuration
+### File Storage Configuration (Vercel Blob)
 
-KYC documents and other files are stored in Supabase Storage:
+KYC documents, profile photos, and other user uploads are stored in Vercel Blob Storage:
 
-1. Go to **Storage** in Supabase Dashboard
-2. Create buckets:
-   - `kyc-documents` (private)
-   - `profile-photos` (public)
-3. Configure RLS policies (already in migration scripts)
+#### Setup Vercel Blob Storage
+
+1. **Create a Vercel Account** (if you haven't already)
+   - Go to [vercel.com](https://vercel.com) and sign up
+
+2. **Create a Blob Store**
+   - In Vercel Dashboard, go to **Storage**
+   - Click **Create Database**
+   - Select **Blob**
+   - Choose your project (or create a new one)
+   - Click **Create**
+
+3. **Get Your Token**
+   - In the Blob store dashboard, go to **Settings** tab
+   - Find **Read/Write Token**
+   - Click **Copy** to copy the token
+
+4. **Add to Environment Variables**
+   ```env
+   BLOB_READ_WRITE_TOKEN=vercel_blob_rw_xxxxxxxxxxxxx
+   ```
+
+#### File Storage Structure
+
+Files are organized by prefix:
+- `kyc/{institution_id}/{client_id}/` - KYC documents
+- `profiles/{institution_id}/{client_id}/` - Profile photos
+
+#### Important Notes
+
+- **Vercel Blob** is used instead of Supabase Storage for better integration with Vercel deployments
+- Files are automatically uploaded via the API route `/api/vercel_blob/upload`
+- Access control is managed at the application level through authentication checks
+- For production, consider setting up [Blob usage limits](https://vercel.com/docs/storage/vercel-blob/usage-and-pricing)
 
 ## 🌍 African Market Considerations
 
