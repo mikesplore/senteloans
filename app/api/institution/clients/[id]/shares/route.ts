@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP
   try {
     const clientId = params.id
     if (!clientId) return NextResponse.json({ error: "missing_client_id" }, { status: 400 })
@@ -47,7 +48,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   }
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP
   try {
     const clientId = params.id
     if (!clientId) return NextResponse.json({ error: "missing_client_id" }, { status: 400 })

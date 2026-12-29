@@ -59,7 +59,7 @@ async function importHmacKey(): Promise<CryptoKey> {
 }
 
 export async function signSessionToken(
-  user: { id: string; email: string; name: string; role: UserRole; branchId: string },
+  user: { id: string; email: string; name: string; role: UserRole; branchId: string | null },
 ): Promise<string> {
   const payload: SessionPayload = {
     userId: user.id,
@@ -118,12 +118,12 @@ export async function verifySessionToken(token?: string | null): Promise<Session
   }
 }
 
-export function getSessionCookieOptions(req?: NextRequest) {
+export function getSessionCookieOptions(req?: Request) {
   const forwardedProto = req?.headers.get("x-forwarded-proto") || ""
   const host = req?.headers.get("x-forwarded-host") || req?.headers.get("host") || ""
   const isHttps =
     forwardedProto.includes("https") ||
-    Boolean(req?.nextUrl?.protocol === "https:") ||
+    Boolean(req && new URL(req.url).protocol === "https:") ||
     process.env.NODE_ENV === "production"
   const isLocalhost = host.startsWith("localhost") || host.startsWith("127.0.0.1")
 
@@ -147,14 +147,14 @@ export function getSessionCookieOptions(req?: NextRequest) {
   }
 }
 
-export function getClearSessionCookieOptions(req?: NextRequest) {
+export function getClearSessionCookieOptions(req?: Request) {
   return {
     ...getSessionCookieOptions(req),
     maxAge: 0,
   }
 }
 
-export function verifySameOrigin(req: NextRequest): boolean {
+export function verifySameOrigin(req: Request): boolean {
   if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
     return true
   }

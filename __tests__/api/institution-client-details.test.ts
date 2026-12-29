@@ -34,7 +34,7 @@ describe('GET /api/institution/clients/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/clients/client-1')
-      const response = await GET(request, { params: { id: 'client-1' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -59,7 +59,7 @@ describe('GET /api/institution/clients/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/clients/client-1')
-      const response = await GET(request, { params: { id: 'client-1' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -125,7 +125,7 @@ describe('GET /api/institution/clients/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/clients/client-1')
-      const response = await GET(request, { params: { id: 'client-1' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -168,7 +168,7 @@ describe('GET /api/institution/clients/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/clients/non-existent')
-      const response = await GET(request, { params: { id: 'non-existent' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'non-existent' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -200,7 +200,7 @@ describe('PATCH /api/institution/clients/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'client-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -253,7 +253,7 @@ describe('PATCH /api/institution/clients/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'client-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -320,7 +320,7 @@ describe('PATCH /api/institution/clients/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'client-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -376,7 +376,7 @@ describe('PATCH /api/institution/clients/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'client-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)
@@ -408,7 +408,7 @@ describe('POST /api/institution/clients/[id]/auth', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'client-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -431,7 +431,7 @@ describe('POST /api/institution/clients/[id]/auth', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'client-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -459,7 +459,7 @@ describe('POST /api/institution/clients/[id]/auth', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'client-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -504,7 +504,7 @@ describe('POST /api/institution/clients/[id]/auth', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'client-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -577,7 +577,7 @@ describe('POST /api/institution/clients/[id]/auth', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'client-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -632,7 +632,7 @@ describe('POST /api/institution/clients/[id]/auth', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'client-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)

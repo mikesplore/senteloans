@@ -4,8 +4,9 @@ import { createClient } from "@/lib/supabase/server"
 // GET /api/institution/transactions/[id]
 export async function GET(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params: paramsP }: { params: Promise<{ id: string }> }
 ) {
+  const params = await paramsP
   try {
     const supabase = await createClient()
     const {

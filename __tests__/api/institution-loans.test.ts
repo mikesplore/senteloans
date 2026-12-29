@@ -166,7 +166,7 @@ describe('GET /api/institution/loans/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/loans/loan-1')
-      const response = await GET_LOAN_BY_ID(request, { params: { id: 'loan-1' } })
+      const response = await GET_LOAN_BY_ID(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -268,7 +268,7 @@ describe('GET /api/institution/loans/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/loans/loan-1')
-      const response = await GET_LOAN_BY_ID(request, { params: { id: 'loan-1' } })
+      const response = await GET_LOAN_BY_ID(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -292,7 +292,7 @@ describe('GET /api/institution/loans/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/loans/non-existent')
-      const response = await GET_LOAN_BY_ID(request, { params: { id: 'non-existent' } })
+      const response = await GET_LOAN_BY_ID(request, { params: Promise.resolve({ id: 'non-existent' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)

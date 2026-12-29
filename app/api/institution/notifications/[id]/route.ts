@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP
   try {
     const notificationId = params.id
     if (!notificationId) return NextResponse.json({ error: "missing_notification_id" }, { status: 400 })

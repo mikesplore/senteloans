@@ -173,7 +173,7 @@ describe('GET /api/institution/savings/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/savings/acc-1')
-      const response = await GET_SAVINGS_BY_ID(request, { params: { id: 'acc-1' } })
+      const response = await GET_SAVINGS_BY_ID(request, { params: Promise.resolve({ id: 'acc-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -264,7 +264,7 @@ describe('GET /api/institution/savings/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/savings/acc-1')
-      const response = await GET_SAVINGS_BY_ID(request, { params: { id: 'acc-1' } })
+      const response = await GET_SAVINGS_BY_ID(request, { params: Promise.resolve({ id: 'acc-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -290,7 +290,7 @@ describe('GET /api/institution/savings/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/savings/non-existent')
-      const response = await GET_SAVINGS_BY_ID(request, { params: { id: 'non-existent' } })
+      const response = await GET_SAVINGS_BY_ID(request, { params: Promise.resolve({ id: 'non-existent' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)
@@ -324,7 +324,7 @@ describe('PUT /api/institution/savings/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_SAVINGS(request, { params: { id: 'acc-1' } })
+      const response = await PUT_SAVINGS(request, { params: Promise.resolve({ id: 'acc-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -347,7 +347,7 @@ describe('PUT /api/institution/savings/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_SAVINGS(request, { params: { id: 'acc-1' } })
+      const response = await PUT_SAVINGS(request, { params: Promise.resolve({ id: 'acc-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -366,7 +366,7 @@ describe('PUT /api/institution/savings/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_SAVINGS(request, { params: { id: 'acc-1' } })
+      const response = await PUT_SAVINGS(request, { params: Promise.resolve({ id: 'acc-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -401,7 +401,7 @@ describe('PUT /api/institution/savings/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_SAVINGS(request, { params: { id: 'acc-1' } })
+      const response = await PUT_SAVINGS(request, { params: Promise.resolve({ id: 'acc-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -471,7 +471,7 @@ describe('PUT /api/institution/savings/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_SAVINGS(request, { params: { id: 'acc-1' } })
+      const response = await PUT_SAVINGS(request, { params: Promise.resolve({ id: 'acc-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)

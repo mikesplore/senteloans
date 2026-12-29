@@ -47,7 +47,7 @@ describe('POST /api/institution/clients/[id]/kyc', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_KYC(request, { params: { id: 'client-1' } })
+      const response = await POST_KYC(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -61,7 +61,7 @@ describe('POST /api/institution/clients/[id]/kyc', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_KYC(request, { params: { id: 'client-1' } })
+      const response = await POST_KYC(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -90,7 +90,7 @@ describe('POST /api/institution/clients/[id]/kyc', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_KYC(request, { params: { id: 'client-1' } })
+      const response = await POST_KYC(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -122,7 +122,7 @@ describe('GET /api/institution/clients/[id]/kyc/pending', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/clients/client-1/kyc/pending')
-      const response = await GET_PENDING(request, { params: { id: 'client-1' } })
+      const response = await GET_PENDING(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -147,7 +147,7 @@ describe('GET /api/institution/clients/[id]/kyc/pending', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/clients/client-1/kyc/pending')
-      const response = await GET_PENDING(request, { params: { id: 'client-1' } })
+      const response = await GET_PENDING(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -193,7 +193,7 @@ describe('GET /api/institution/clients/[id]/kyc/pending', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/clients/client-1/kyc/pending')
-      const response = await GET_PENDING(request, { params: { id: 'client-1' } })
+      const response = await GET_PENDING(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)
@@ -240,7 +240,7 @@ describe('GET /api/institution/clients/[id]/kyc/pending', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/clients/client-1/kyc/pending')
-      const response = await GET_PENDING(request, { params: { id: 'client-1' } })
+      const response = await GET_PENDING(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -303,7 +303,7 @@ describe('GET /api/institution/clients/[id]/kyc/pending', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/clients/client-1/kyc/pending')
-      const response = await GET_PENDING(request, { params: { id: 'client-1' } })
+      const response = await GET_PENDING(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -344,7 +344,7 @@ describe('POST /api/institution/clients/[id]/kyc/approve', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_APPROVE(request, { params: { id: 'client-1' } })
+      const response = await POST_APPROVE(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -365,7 +365,7 @@ describe('POST /api/institution/clients/[id]/kyc/approve', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_APPROVE(request, { params: { id: 'client-1' } })
+      const response = await POST_APPROVE(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -426,7 +426,7 @@ describe('POST /api/institution/clients/[id]/kyc/approve', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_APPROVE(request, { params: { id: 'client-1' } })
+      const response = await POST_APPROVE(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -512,7 +512,7 @@ describe('POST /api/institution/clients/[id]/kyc/approve', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_APPROVE(request, { params: { id: 'client-1' } })
+      const response = await POST_APPROVE(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -553,7 +553,7 @@ describe('POST /api/institution/clients/[id]/kyc/reject', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_REJECT(request, { params: { id: 'client-1' } })
+      const response = await POST_REJECT(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -574,7 +574,7 @@ describe('POST /api/institution/clients/[id]/kyc/reject', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_REJECT(request, { params: { id: 'client-1' } })
+      const response = await POST_REJECT(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -635,7 +635,7 @@ describe('POST /api/institution/clients/[id]/kyc/reject', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_REJECT(request, { params: { id: 'client-1' } })
+      const response = await POST_REJECT(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -714,7 +714,7 @@ describe('POST /api/institution/clients/[id]/kyc/reject', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST_REJECT(request, { params: { id: 'client-1' } })
+      const response = await POST_REJECT(request, { params: Promise.resolve({ id: 'client-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)

@@ -4,8 +4,9 @@ import { createClient } from "@/lib/supabase/server"
 // GET /api/institution/savings/[id]
 export async function GET(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params: paramsP }: { params: Promise<{ id: string }> }
 ) {
+  const params = await paramsP
   try {
     const supabase = await createClient()
     const { data: { user }, error: authErr } = await supabase.auth.getUser()
@@ -76,8 +77,9 @@ export async function GET(
 // PUT /api/institution/savings/[id]
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  { params: paramsP }: { params: Promise<{ id: string }> }
 ) {
+  const params = await paramsP
   try {
     const supabase = await createClient()
     const { data: { user }, error: authErr } = await supabase.auth.getUser()

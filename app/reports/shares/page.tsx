@@ -142,9 +142,9 @@ export default function ShareReportsPage() {
               <TableBody>
                 {mockMembers.map((member) => (
                   <TableRow key={member.id}>
-                    <TableCell className="font-medium">{member.memberNumber}</TableCell>
+                    <TableCell className="font-medium">{member.clientNumber}</TableCell>
                     <TableCell>{member.fullName}</TableCell>
-                    <TableCell>{member.memberType}</TableCell>
+                    <TableCell>{member.clientType}</TableCell>
                     <TableCell>{member.numberOfShares || 0}</TableCell>
                     <TableCell>KES {(member.shareValue || 0).toLocaleString()}</TableCell>
                     <TableCell>KES {(member.totalShareValue || 0).toLocaleString()}</TableCell>

@@ -278,7 +278,7 @@ describe('GET /api/admin/institutions/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/admin/institutions/test-id')
-      const response = await GET(request, { params: { id: 'test-id' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'test-id' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -308,7 +308,7 @@ describe('GET /api/admin/institutions/[id]', () => {
       mockServiceClient.from.mockReturnValue(mockFrom)
 
       const request = new Request('http://localhost:3000/api/admin/institutions/test-id')
-      const response = await GET(request, { params: { id: 'test-id' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'test-id' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -357,7 +357,7 @@ describe('GET /api/admin/institutions/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/admin/institutions/test-id')
-      const response = await GET(request, { params: { id: 'test-id' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'test-id' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -398,7 +398,7 @@ describe('GET /api/admin/institutions/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/admin/institutions/non-existent-id')
-      const response = await GET(request, { params: { id: 'non-existent-id' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'non-existent-id' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)
@@ -435,7 +435,7 @@ describe('PATCH /api/admin/institutions/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'test-id' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'test-id' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -470,7 +470,7 @@ describe('PATCH /api/admin/institutions/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'test-id' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'test-id' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -534,7 +534,7 @@ describe('PATCH /api/admin/institutions/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'test-id' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'test-id' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -595,7 +595,7 @@ describe('PATCH /api/admin/institutions/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'test-id' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'test-id' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)

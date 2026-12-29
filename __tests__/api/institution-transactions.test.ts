@@ -209,7 +209,7 @@ describe('GET /api/institution/transactions/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/transactions/tx-1')
-      const response = await GET_TRANSACTION_BY_ID(request, { params: { id: 'tx-1' } })
+      const response = await GET_TRANSACTION_BY_ID(request, { params: Promise.resolve({ id: 'tx-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -297,7 +297,7 @@ describe('GET /api/institution/transactions/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/transactions/tx-1')
-      const response = await GET_TRANSACTION_BY_ID(request, { params: { id: 'tx-1' } })
+      const response = await GET_TRANSACTION_BY_ID(request, { params: Promise.resolve({ id: 'tx-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -323,7 +323,7 @@ describe('GET /api/institution/transactions/[id]', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/transactions/non-existent')
-      const response = await GET_TRANSACTION_BY_ID(request, { params: { id: 'non-existent' } })
+      const response = await GET_TRANSACTION_BY_ID(request, { params: Promise.resolve({ id: 'non-existent' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)

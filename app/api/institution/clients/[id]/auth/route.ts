@@ -7,7 +7,8 @@ function isElevated(role?: string | null) {
   return role === "institution_admin" || role === "manager"
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP
   try {
     const id = params.id
     if (!id) return NextResponse.json({ error: "missing_client_id" }, { status: 400 })

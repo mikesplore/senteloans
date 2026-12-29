@@ -34,7 +34,7 @@ describe('GET /api/admin/institutions/[id]/admins', () => {
       })
 
       const request = new Request('http://localhost:3000/api/admin/institutions/inst-1/admins')
-      const response = await GET(request, { params: { id: 'inst-1' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -64,7 +64,7 @@ describe('GET /api/admin/institutions/[id]/admins', () => {
       mockServiceClient.from.mockReturnValue(mockFrom)
 
       const request = new Request('http://localhost:3000/api/admin/institutions/inst-1/admins')
-      const response = await GET(request, { params: { id: 'inst-1' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -116,7 +116,7 @@ describe('GET /api/admin/institutions/[id]/admins', () => {
       })
 
       const request = new Request('http://localhost:3000/api/admin/institutions/inst-1/admins')
-      const response = await GET(request, { params: { id: 'inst-1' } })
+      const response = await GET(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -149,7 +149,7 @@ describe('POST /api/admin/institutions/[id]/admins', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'inst-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -163,7 +163,7 @@ describe('POST /api/admin/institutions/[id]/admins', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'inst-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -177,7 +177,7 @@ describe('POST /api/admin/institutions/[id]/admins', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'inst-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -198,7 +198,7 @@ describe('POST /api/admin/institutions/[id]/admins', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'inst-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -233,7 +233,7 @@ describe('POST /api/admin/institutions/[id]/admins', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'inst-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -297,7 +297,7 @@ describe('POST /api/admin/institutions/[id]/admins', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'inst-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -340,7 +340,7 @@ describe('POST /api/admin/institutions/[id]/admins', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await POST(request, { params: { id: 'inst-1' } })
+      const response = await POST(request, { params: Promise.resolve({ id: 'inst-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(409)
@@ -377,7 +377,7 @@ describe('PATCH /api/admin/institutions/[id]/admins/[userId]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'inst-1', userId: 'user-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'inst-1', userId: 'user-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -412,7 +412,7 @@ describe('PATCH /api/admin/institutions/[id]/admins/[userId]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'inst-1', userId: 'user-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'inst-1', userId: 'user-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -466,7 +466,7 @@ describe('PATCH /api/admin/institutions/[id]/admins/[userId]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'inst-1', userId: 'user-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'inst-1', userId: 'user-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -495,7 +495,7 @@ describe('PATCH /api/admin/institutions/[id]/admins/[userId]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'inst-1', userId: 'user-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'inst-1', userId: 'user-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -530,7 +530,7 @@ describe('DELETE /api/admin/institutions/[id]/admins/[userId]', () => {
         method: 'DELETE',
       })
 
-      const response = await DELETE(request, { params: { id: 'inst-1', userId: 'user-1' } })
+      const response = await DELETE(request, { params: Promise.resolve({ id: 'inst-1', userId: 'user-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -563,7 +563,7 @@ describe('DELETE /api/admin/institutions/[id]/admins/[userId]', () => {
         method: 'DELETE',
       })
 
-      const response = await DELETE(request, { params: { id: 'inst-1', userId: 'user-1' } })
+      const response = await DELETE(request, { params: Promise.resolve({ id: 'inst-1', userId: 'user-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -628,7 +628,7 @@ describe('DELETE /api/admin/institutions/[id]/admins/[userId]', () => {
         method: 'DELETE',
       })
 
-      const response = await DELETE(request, { params: { id: 'inst-1', userId: 'user-1' } })
+      const response = await DELETE(request, { params: Promise.resolve({ id: 'inst-1', userId: 'user-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -671,7 +671,7 @@ describe('DELETE /api/admin/institutions/[id]/admins/[userId]', () => {
         method: 'DELETE',
       })
 
-      const response = await DELETE(request, { params: { id: 'inst-1', userId: 'non-existent' } })
+      const response = await DELETE(request, { params: Promise.resolve({ id: 'inst-1', userId: 'non-existent' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)

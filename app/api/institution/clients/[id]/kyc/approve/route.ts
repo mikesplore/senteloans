@@ -10,7 +10,8 @@ const COLUMN_MAP: Record<string, string> = {
   national_id_back: "national_id_back",
 }
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP
   try {
     const clientId = params.id
     if (!clientId) return NextResponse.json({ error: "missing_client_id" }, { status: 400 })

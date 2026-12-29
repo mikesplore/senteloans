@@ -10,7 +10,7 @@ export interface AuditContext {
 
 export function createAuditContext(request: NextRequest): Partial<AuditContext> {
   return {
-    ipAddress: request.ip || request.headers.get("x-forwarded-for") || "unknown",
+    ipAddress: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
     userAgent: request.headers.get("user-agent") || "unknown",
   }
 }

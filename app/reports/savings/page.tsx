@@ -143,7 +143,7 @@ export default function SavingsReportsPage() {
                 {mockSavingsAccounts.map((account) => (
                   <TableRow key={account.id}>
                     <TableCell className="font-medium">{account.accountNumber}</TableCell>
-                    <TableCell>{account.memberName}</TableCell>
+                    <TableCell>{account.clientName}</TableCell>
                     <TableCell>{account.accountType}</TableCell>
                     <TableCell>KES {(account.totalBalance || 0).toLocaleString()}</TableCell>
                     <TableCell>

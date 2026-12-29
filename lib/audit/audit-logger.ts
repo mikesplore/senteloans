@@ -1,11 +1,25 @@
-import { createClient as createAdminClient } from "@supabase/supabase-js"
+import { createClient as createAdminClient, type SupabaseClient } from "@supabase/supabase-js"
+
+/** Row shape for the audit table. Only the audit table is typed here. */
+export interface AuditLogRow {
+  table_name: string
+  operation: "INSERT" | "UPDATE" | "DELETE"
+  record_id: string
+  old_values: Record<string, unknown> | null
+  new_values: Record<string, unknown> | null
+  user_id: string | null
+  institution_id: string
+  ip_address: string | null
+  user_agent: string | null
+  created_at: string
+}
 
 export interface AuditLogEntry {
   table_name: string
   operation: "INSERT" | "UPDATE" | "DELETE"
   record_id: string
-  old_values?: Record<string, any>
-  new_values?: Record<string, any>
+  old_values?: Record<string, unknown>
+  new_values?: Record<string, unknown>
   user_id?: string
   institution_id: string
   ip_address?: string
@@ -14,7 +28,7 @@ export interface AuditLogEntry {
 }
 
 export class AuditLogger {
-  private supabase: ReturnType<typeof createAdminClient> | null = null
+  private supabase: SupabaseClient | null = null
 
   private getClient() {
     if (this.supabase) return this.supabase
@@ -29,7 +43,7 @@ export class AuditLogger {
     try {
       const supabase = this.getClient()
       if (!supabase) return
-      const { error } = await supabase.from("senteloans_audit_logs").insert({
+      const row: AuditLogRow = {
         table_name: entry.table_name,
         operation: entry.operation,
         record_id: entry.record_id,
@@ -39,8 +53,9 @@ export class AuditLogger {
         institution_id: entry.institution_id,
         ip_address: entry.ip_address || null,
         user_agent: entry.user_agent || null,
-        created_at: entry.timestamp || new Date().toISOString(),
-      })
+        created_at: (entry.timestamp ?? new Date()).toISOString(),
+      }
+      const { error } = await supabase.from("senteloans_audit_logs").insert(row)
 
       if (error) {
         console.error("Audit logging failed:", error)

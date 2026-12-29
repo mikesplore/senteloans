@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import { use } from "react"
 
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -16,9 +17,9 @@ import { PayoutAccountsCard } from "./edit-payout-card"
 import { SharesCard, StatusManagementCard } from "./edit-shares-status"
 
 interface UserEditPageProps {
-  params: {
+  params: Promise<{
     id: string
-  }
+  }>
 }
 
 function EditFrame({ children }: { children: React.ReactNode }) {
@@ -34,7 +35,8 @@ function EditFrame({ children }: { children: React.ReactNode }) {
 }
 
 export default function UserEditPage({ params }: UserEditPageProps) {
-  const state = useEditClient(params.id)
+  const { id } = use(params)
+  const state = useEditClient(id)
   const actions = useEditActions(state)
   const { formData, docs, docUploading, error, success, saving, loading, user, hasShares, shares, configuredShareValue, terminology } =
     state
@@ -58,7 +60,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
     <EditFrame>
       <div className="space-y-6">
         <div className="flex items-center gap-4">
-          <Link href={`/users/${params.id}`}>
+          <Link href={`/users/${id}`}>
             <Button variant="ghost" size="icon">
               <ArrowLeft className="h-4 w-4" />
             </Button>
@@ -100,7 +102,7 @@ export default function UserEditPage({ params }: UserEditPageProps) {
           <StatusManagementCard formData={formData} onChange={actions.handleInputChange} />
 
           <div className="flex items-center justify-end space-x-4">
-            <Link href={`/users/${params.id}`}>
+            <Link href={`/users/${id}`}>
               <Button variant="outline" type="button">
                 Cancel
               </Button>

@@ -9,12 +9,13 @@ import { createClient } from "@/lib/supabase/server"
 import { AdminInstitutionAdminsSection } from "@/components/admin-institution-admins-section"
 
 interface InstitutionDetailPageProps {
-  params: {
+  params: Promise<{
     id: string
-  }
+  }>
 }
 
 export default async function InstitutionDetailPage({ params }: InstitutionDetailPageProps) {
+  const { id } = await params
   const supabase = await createClient()
   // Auth guard: must be logged in and system_admin
   const {
@@ -32,7 +33,7 @@ export default async function InstitutionDetailPage({ params }: InstitutionDetai
   const { data: institution, error } = await supabase
     .from("senteloans_institutions")
     .select("id, name, type, status, registration_number, license_number, address, phone_number, email, website, established_date, settings, created_at, updated_at")
-    .eq("id", params.id)
+    .eq("id", id)
     .single()
 
   if (error || !institution) {

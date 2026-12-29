@@ -331,7 +331,7 @@ describe('PATCH /api/institution/notifications/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'notif-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'notif-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -359,7 +359,7 @@ describe('PATCH /api/institution/notifications/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'notif-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'notif-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)
@@ -412,7 +412,7 @@ describe('PATCH /api/institution/notifications/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'notif-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'notif-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -458,7 +458,7 @@ describe('PATCH /api/institution/notifications/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PATCH(request, { params: { id: 'notif-1' } })
+      const response = await PATCH(request, { params: Promise.resolve({ id: 'notif-1' }) })
 
       expect(updateCalled).toBe(true)
       expect(response.status).toBe(200)

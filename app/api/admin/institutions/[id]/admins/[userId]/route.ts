@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 
-async function ensureSystemAdmin() {
+type AdminGate = { error: NextResponse } | { svc: ReturnType<typeof createServiceClient> }
+
+async function ensureSystemAdmin(): Promise<AdminGate> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -17,7 +19,8 @@ async function ensureSystemAdmin() {
   return { svc }
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string; userId: string } }) {
+export async function PATCH(req: Request, { params: paramsP }: { params: Promise<{ id: string; userId: string }> }) {
+  const params = await paramsP
   try {
     const gate = await ensureSystemAdmin()
     if ("error" in gate) return gate.error
@@ -68,7 +71,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string; us
   }
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string; userId: string } }) {
+export async function DELETE(_req: Request, { params: paramsP }: { params: Promise<{ id: string; userId: string }> }) {
+  const params = await paramsP
   try {
     const gate = await ensureSystemAdmin()
     if ("error" in gate) return gate.error

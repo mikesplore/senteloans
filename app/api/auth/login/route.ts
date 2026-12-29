@@ -14,7 +14,7 @@ const loginSchema = z.object({
   password: z.string().min(4).max(128),
 })
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   if (!verifySameOrigin(req)) {
     return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 })
   }

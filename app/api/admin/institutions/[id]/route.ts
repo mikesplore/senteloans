@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP
   const supabase = await createClient()
   const {
     data: { user },
@@ -27,7 +28,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   return NextResponse.json({ institution: data })
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP
   try {
     const body = await req.json()
     const supabase = await createClient()

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
 import {
+  type LucideIcon,
   BarChart3,
   Users,
   CreditCard,
@@ -20,6 +21,13 @@ import {
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { getSession } from "@/lib/session"
+
+interface NavEntry {
+  name: string
+  href: string
+  icon: LucideIcon
+  submenu?: { name: string; href: string }[]
+}
 
 export function DashboardSidebar() {
   const [collapsed, setCollapsed] = useState(false)
@@ -66,7 +74,7 @@ export function DashboardSidebar() {
     const clientTerm = config.clientTerminology || "Member"
 
     // Base navigation items
-    const nav = [
+    const nav: NavEntry[] = [
       { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
       {
         name: clientTerm === "Member" ? "Members" : clientTerm === "Client" ? "Clients" : "Borrowers",
@@ -212,7 +220,7 @@ export function DashboardSidebar() {
 
               {hasSubmenu && isExpanded && !collapsed && (
                 <div className="ml-6 mt-1 space-y-1">
-                  {item.submenu.map((subItem) => (
+                  {(item.submenu ?? []).map((subItem) => (
                     <Link key={subItem.name} href={subItem.href}>
                       <Button
                         variant="ghost"

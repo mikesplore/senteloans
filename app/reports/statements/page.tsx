@@ -87,7 +87,7 @@ export default function StatementsPage() {
                   <div className="flex-1">
                     <div className="font-medium">{member.fullName}</div>
                     <div className="text-sm text-muted-foreground">
-                      ID: {member.memberNumber} • Phone: {member.phoneNumber}
+                      ID: {member.clientNumber} • Phone: {member.phoneNumber}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Shares: {member.numberOfShares || 0} • Total Value: KES{" "}

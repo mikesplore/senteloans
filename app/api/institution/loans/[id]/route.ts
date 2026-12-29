@@ -4,7 +4,8 @@ import { notificationService } from "@/lib/notifications/notification-service"
 import { NotificationTemplates } from "@/lib/notifications/notification-types"
 
 // GET /api/institution/loans/[id]
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP
   try {
     const supabase = await createClient()
     const {
@@ -163,7 +164,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
 // PUT /api/institution/loans/[id]
 // Body: { status?, purpose?, collateral_description? }
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+export async function PUT(req: Request, { params: paramsP }: { params: Promise<{ id: string }> }) {
+  const params = await paramsP
   try {
     const supabase = await createClient()
     const {

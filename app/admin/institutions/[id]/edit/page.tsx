@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import { use } from "react"
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -17,10 +18,11 @@ import { ArrowLeft, Save, Building2, Contact, FileText, Settings } from "lucide-
 import { notFound } from "next/navigation"
 
 interface EditInstitutionPageProps {
-  params: { id: string }
+  params: Promise<{ id: string }>
 }
 
 export default function EditInstitutionPage({ params }: EditInstitutionPageProps) {
+  const { id } = use(params)
   const router = useRouter()
 
   const [loading, setLoading] = useState(true)
@@ -48,7 +50,7 @@ export default function EditInstitutionPage({ params }: EditInstitutionPageProps
     let cancelled = false
     async function load() {
       try {
-        const res = await fetch(`/api/admin/institutions/${params.id}`, { cache: "no-store" })
+        const res = await fetch(`/api/admin/institutions/${id}`, { cache: "no-store" })
         if (!res.ok) {
           if (res.status === 404) {
             notFound()
@@ -89,7 +91,7 @@ export default function EditInstitutionPage({ params }: EditInstitutionPageProps
     return () => {
       cancelled = true
     }
-  }, [params.id])
+  }, [id])
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<{ name?: string; email?: string; type?: string; status?: string }>({})
@@ -138,7 +140,7 @@ export default function EditInstitutionPage({ params }: EditInstitutionPageProps
         contactPerson: formData.contactPerson,
         modules: formData.modules,
       }
-      const res = await fetch(`/api/admin/institutions/${params.id}`, {
+      const res = await fetch(`/api/admin/institutions/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -147,7 +149,7 @@ export default function EditInstitutionPage({ params }: EditInstitutionPageProps
         const { error } = await res.json()
         throw new Error(error || "Failed to save changes")
       }
-      router.push(`/admin/institutions/${params.id}`)
+      router.push(`/admin/institutions/${id}`)
     } catch (error) {
       console.error("Error updating institution:", error)
     } finally {
@@ -159,7 +161,7 @@ export default function EditInstitutionPage({ params }: EditInstitutionPageProps
     <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center space-x-4">
-        <Link href={`/admin/institutions/${params.id}`}>
+        <Link href={`/admin/institutions/${id}`}>
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Details
@@ -454,7 +456,7 @@ export default function EditInstitutionPage({ params }: EditInstitutionPageProps
 
         {/* Action Buttons */}
         <div className="flex justify-end space-x-4 pt-4">
-          <Link href={`/admin/institutions/${params.id}`}>
+          <Link href={`/admin/institutions/${id}`}>
             <Button variant="outline">Cancel</Button>
           </Link>
           <Button type="submit" disabled={isSubmitting}>

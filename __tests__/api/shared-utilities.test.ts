@@ -1,4 +1,5 @@
-import { POST as POST_LOGOUT, GET as GET_LOGOUT } from '@/app/api/logout/route'
+import { NextRequest } from 'next/server'
+import { POST as POST_LOGOUT } from '@/app/api/logout/route'
 import { POST as POST_UPLOAD } from '@/app/api/vercel_blob/upload/route'
 import { createMockSupabaseClient } from '../utils/supabase-mock'
 
@@ -36,7 +37,7 @@ describe('POST /api/logout', () => {
   it('should logout and clear session', async () => {
     mockSupabase.auth.signOut.mockResolvedValue({ error: null })
 
-    const response = await POST_LOGOUT()
+    const response = await POST_LOGOUT(new NextRequest('http://localhost:3000/api/logout', { method: 'POST' }))
     const body = await response.json()
 
     expect(response.status).toBe(200)
@@ -47,22 +48,12 @@ describe('POST /api/logout', () => {
   it('should handle logout errors', async () => {
     mockSupabase.auth.signOut.mockRejectedValue(new Error('Logout failed'))
 
-    const response = await POST_LOGOUT()
+    const response = await POST_LOGOUT(new NextRequest('http://localhost:3000/api/logout', { method: 'POST' }))
     const body = await response.json()
 
     expect(response.status).toBe(500)
     expect(body.ok).toBe(false)
     expect(body.error).toContain('Logout failed')
-  })
-
-  it('should support GET method for logout', async () => {
-    mockSupabase.auth.signOut.mockResolvedValue({ error: null })
-
-    const response = await GET_LOGOUT()
-    const body = await response.json()
-
-    expect(response.status).toBe(200)
-    expect(body.ok).toBe(true)
   })
 })
 

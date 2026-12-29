@@ -144,7 +144,7 @@ export default function LoanReportsPage() {
                 {mockLoans.map((loan) => (
                   <TableRow key={loan.id}>
                     <TableCell className="font-medium">{loan.applicationId}</TableCell>
-                    <TableCell>{loan.memberName}</TableCell>
+                    <TableCell>{loan.clientName}</TableCell>
                     <TableCell>KES {(loan.principalAmount || 0).toLocaleString()}</TableCell>
                     <TableCell>KES {(loan.outstandingBalance || 0).toLocaleString()}</TableCell>
                     <TableCell>
@@ -163,7 +163,7 @@ export default function LoanReportsPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>{loan.nextPaymentDate || "N/A"}</TableCell>
-                    <TableCell>{loan.loanOfficer}</TableCell>
+                    <TableCell>{"-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

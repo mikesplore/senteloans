@@ -42,7 +42,7 @@ describe('PUT /api/institution/loans/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_LOAN(request, { params: { id: 'loan-1' } })
+      const response = await PUT_LOAN(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -89,7 +89,7 @@ describe('PUT /api/institution/loans/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_LOAN(request, { params: { id: 'loan-1' } })
+      const response = await PUT_LOAN(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)
@@ -168,7 +168,7 @@ describe('PUT /api/institution/loans/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_LOAN(request, { params: { id: 'loan-1' } })
+      const response = await PUT_LOAN(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -219,7 +219,7 @@ describe('PUT /api/institution/loans/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_LOAN(request, { params: { id: 'loan-1' } })
+      const response = await PUT_LOAN(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(400)
@@ -294,7 +294,7 @@ describe('PUT /api/institution/loans/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_LOAN(request, { params: { id: 'loan-1' } })
+      const response = await PUT_LOAN(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -355,7 +355,7 @@ describe('PUT /api/institution/loans/[id]', () => {
         headers: { 'Content-Type': 'application/json' },
       })
 
-      const response = await PUT_LOAN(request, { params: { id: 'loan-1' } })
+      const response = await PUT_LOAN(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(403)
@@ -384,7 +384,7 @@ describe('GET /api/institution/loans/[id]/repayments', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/loans/loan-1/repayments')
-      const response = await GET_REPAYMENTS(request, { params: { id: 'loan-1' } })
+      const response = await GET_REPAYMENTS(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(401)
@@ -416,7 +416,7 @@ describe('GET /api/institution/loans/[id]/repayments', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/loans/loan-1/repayments')
-      const response = await GET_REPAYMENTS(request, { params: { id: 'loan-1' } })
+      const response = await GET_REPAYMENTS(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(404)
@@ -481,7 +481,7 @@ describe('GET /api/institution/loans/[id]/repayments', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/loans/loan-1/repayments')
-      const response = await GET_REPAYMENTS(request, { params: { id: 'loan-1' } })
+      const response = await GET_REPAYMENTS(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
@@ -512,7 +512,7 @@ describe('GET /api/institution/loans/[id]/repayments', () => {
       })
 
       const request = new Request('http://localhost:3000/api/institution/loans/loan-1/repayments')
-      const response = await GET_REPAYMENTS(request, { params: { id: 'loan-1' } })
+      const response = await GET_REPAYMENTS(request, { params: Promise.resolve({ id: 'loan-1' }) })
       const body = await response.json()
 
       expect(response.status).toBe(200)
