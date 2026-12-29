@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useCallback, useEffect, useState } from "react"
-import { Loader2, Plus, ShieldCheck } from "lucide-react"
+import { Loader2, Plus, Search, ShieldCheck, X } from "lucide-react"
 import { toast } from "sonner"
 import type { Branch, PublicUser, UserRole } from "@/lib/starvalue/types"
 import {
@@ -37,6 +37,7 @@ export function AdminUsersClient({
   const [branches, setBranches] = useState<Branch[]>([])
   const [managers, setManagers] = useState<Array<{ id: string; name: string; branchId: string | null }>>([])
   const [roleFilter, setRoleFilter] = useState<string>(mode === "manager" ? "borrower" : "all")
+  const [query, setQuery] = useState("")
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -77,7 +78,13 @@ export function AdminUsersClient({
     load()
   }, [load])
 
-  const filtered = users.filter((u) => roleFilter === "all" || u.role === roleFilter)
+  const filtered = users.filter((u) => {
+    if (roleFilter !== "all" && u.role !== roleFilter) return false
+    const term = query.trim().toLowerCase()
+    if (!term) return true
+    return [u.name, u.email, u.phone, u.nationalId, u.branchName, u.managerName]
+      .some((value) => value?.toLowerCase().includes(term))
+  })
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -187,13 +194,39 @@ export function AdminUsersClient({
           </div>
         )}
 
+        <div className="relative">
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name, phone, email, ID, or branch"
+            aria-label="Search people"
+            className="w-full h-11 rounded-xl bg-card border border-border pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/25"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear people search"
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
         {loading ? (
           <div className="py-16 flex items-center justify-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>Loading directory…</span>
           </div>
         ) : (
-          <div className="rounded-2xl bg-card border border-border overflow-hidden divide-y divide-border">
+          filtered.length === 0 ? (
+            <div className="rounded-2xl bg-card border border-border p-10 text-center text-sm text-muted-foreground">
+              No people matched your search.
+            </div>
+          ) : <div className="rounded-2xl bg-card border border-border overflow-hidden divide-y divide-border">
             {filtered.map((person) => (
               <div
                 key={person.id}

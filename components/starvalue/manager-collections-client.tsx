@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useCallback, useEffect, useMemo, useState } from "react"
-import { ArrowDownLeft, ArrowUpRight, Loader2, RotateCcw, Smartphone } from "lucide-react"
+import { ArrowDownLeft, ArrowUpRight, Loader2, RotateCcw, Search, Smartphone, X } from "lucide-react"
 import { toast } from "sonner"
 import type { Loan, PublicUser, Transaction } from "@/lib/starvalue/types"
 import { formatDateTime, formatKES, formatPhoneDisplay } from "@/lib/starvalue/format"
@@ -39,6 +39,7 @@ export function ManagerCollectionsClient({
   const [loading, setLoading] = useState(true)
   const [payLoan, setPayLoan] = useState<CollectibleLoan | null>(null)
   const [receiptTab, setReceiptTab] = useState<"all" | "received" | "outflows">("all")
+  const [query, setQuery] = useState("")
 
   const load = useCallback(async () => {
     try {
@@ -82,10 +83,27 @@ export function ManagerCollectionsClient({
   }, [loans, txs])
 
   const visibleTxs = useMemo(() => {
-    if (receiptTab === "received") return summary.receivedTxs
-    if (receiptTab === "outflows") return summary.outflowTxs
-    return txs
-  }, [receiptTab, summary.receivedTxs, summary.outflowTxs, txs])
+    const byDirection = receiptTab === "received"
+      ? summary.receivedTxs
+      : receiptTab === "outflows"
+        ? summary.outflowTxs
+        : txs
+    const term = query.trim().toLowerCase()
+    if (!term) return byDirection
+    return byDirection.filter((tx) =>
+      [tx.borrowerName, tx.reference, tx.mpesaReceipt, tx.note]
+        .some((value) => value?.toLowerCase().includes(term)),
+    )
+  }, [query, receiptTab, summary.receivedTxs, summary.outflowTxs, txs])
+
+  const visibleLoans = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    if (!term) return loans
+    return loans.filter((loan) =>
+      [loan.borrowerName, loan.borrowerPhone, loan.code]
+        .some((value) => value?.toLowerCase().includes(term)),
+    )
+  }, [loans, query])
 
   return (
     <AppShell
@@ -101,6 +119,27 @@ export function ManagerCollectionsClient({
         </div>
       ) : (
         <div className="space-y-4">
+          <div className="relative">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by borrower, phone, loan, or receipt"
+              aria-label="Search collections"
+              className="w-full h-11 rounded-xl bg-card border border-border pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/25"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear collections search"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
           <div className="rounded-2xl bg-card border border-border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
             <span>
               <strong className="text-foreground">{loans.length}</strong> collectible accounts (
@@ -117,18 +156,18 @@ export function ManagerCollectionsClient({
             <section className="lg:col-span-7 space-y-2.5">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-sm font-bold text-foreground">
-                  Active &amp; Overdue Accounts ({loans.length})
+                  Active &amp; Overdue Accounts ({visibleLoans.length})
                 </h2>
                 <span className="text-[11px] text-muted-foreground">Sorted by overdue days</span>
               </div>
 
-              {loans.length === 0 ? (
+              {visibleLoans.length === 0 ? (
                 <div className="rounded-2xl bg-card border border-border py-12 text-center text-sm text-muted-foreground">
-                  No active balances to collect.
+                  {query ? "No accounts matched your search." : "No active balances to collect."}
                 </div>
               ) : (
                 <div className="rounded-2xl bg-card border border-border divide-y divide-border overflow-hidden">
-                  {loans.map((loan) => (
+                  {visibleLoans.map((loan) => (
                     <div
                       key={loan.id}
                       className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/40 transition-colors"
