@@ -39,8 +39,8 @@ export default function AboutPage() {
               <Link href="/login">
                 <Button variant="ghost">Login</Button>
               </Link>
-              <Link href="/register">
-                <Button>Get Started</Button>
+              <Link href="/">
+                <Button>Sign In</Button>
               </Link>
             </div>
           </div>
@@ -176,9 +176,9 @@ export default function AboutPage() {
           </p>
           <div className="text-2xl font-bold text-primary mb-8">Together, we rise.</div>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/register">
+            <Link href="/">
               <Button size="lg" className="text-lg px-8 py-3">
-                Join Our Community
+                Sign In
               </Button>
             </Link>
             <Link href="/">

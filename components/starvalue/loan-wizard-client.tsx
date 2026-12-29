@@ -240,7 +240,7 @@ export function LoanWizardClient({
         {draft.step === 3 && <LoanWizardStep3 draft={draft} updateDraft={updateDraft} />}
         {draft.step === 4 && <LoanWizardStep4 draft={draft} product={product} />}
 
-        <div className="flex items-center justify-between gap-2.5 pt-2">
+        <div className="sticky bottom-0 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 sm:py-0 sm:pt-2 bg-background/95 backdrop-blur border-t border-border sm:border-0 flex items-center justify-between gap-2.5">
           <button
             type="button"
             disabled={draft.step === 1 || submitting}

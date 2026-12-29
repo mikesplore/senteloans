@@ -10,5 +10,5 @@ export default async function HomePage() {
   if (auth) {
     redirect(getRoleHomePath(auth.user.role))
   }
-  return <LoginScreen initialMode="login" />
+  return <LoginScreen />
 }
