@@ -1,0 +1,449 @@
+-- Phase 3: Client Data Migration Script
+-- Migrates client data with proper institution mapping based on mock data structure
+
+-- Create clients for each institution based on mock data
+DO $$
+DECLARE
+    nairobi_sacco_id UUID;
+    quick_cash_id UUID;
+    opportunity_mfi_id UUID;
+BEGIN
+    -- Get institution IDs
+    SELECT id INTO nairobi_sacco_id FROM senteloans_institutions WHERE name = 'Nairobi Central SACCO';
+    SELECT id INTO quick_cash_id FROM senteloans_institutions WHERE name = 'Quick Cash Kenya';
+    SELECT id INTO opportunity_mfi_id FROM senteloans_institutions WHERE name = 'Opportunity Microfinance Kenya';
+
+    -- Insert clients for Nairobi Central SACCO
+    INSERT INTO senteloans_clients (
+        id,
+        institution_id,
+        client_number,
+        full_name,
+        date_of_birth,
+        gender,
+        marital_status,
+        client_type,
+        phone_number,
+        email,
+        national_id,
+        district,
+        village,
+        occupation,
+        monthly_income,
+        loan_officer,
+        next_of_kin_name,
+        next_of_kin_relationship,
+        next_of_kin_phone,
+        passport_photo,
+        national_id_front,
+        national_id_back,
+        kyc_status,
+        status,
+        join_date
+    ) VALUES 
+    -- Sarah Nakamya
+    (
+        uuid_generate_v4(),
+        nairobi_sacco_id,
+        'SL001',
+        'Sarah Nakamya',
+        '1985-03-15',
+        'Female',
+        'Married',
+        'Individual',
+        '+254701234567',
+        'sarah.nakamya@email.com',
+        '12345678',
+        'Nairobi',
+        'Ntinda',
+        'Teacher',
+        800000,
+        'Annet Mukasa',
+        'John Nakamya',
+        'Spouse',
+        '+254701234568',
+        '/passport-photo-of-sarah-nakamya.png',
+        NULL,
+        NULL,
+        'Verified',
+        'Active',
+        '2023-01-15'
+    ),
+    -- David Ssemakula
+    (
+        uuid_generate_v4(),
+        nairobi_sacco_id,
+        'SL002',
+        'David Ssemakula',
+        '1978-11-22',
+        'Male',
+        'Single',
+        'Individual',
+        '+254702345678',
+        NULL,
+        '23456789',
+        'Wakiso',
+        'Kira',
+        'Farmer',
+        500000,
+        'Annet Mukasa',
+        'Mary Ssemakula',
+        'Mother',
+        '+254702345679',
+        '/passport-photo-of-james-mukasa.png',
+        NULL,
+        NULL,
+        'Verified',
+        'Active',
+        '2023-02-20'
+    ),
+    -- Grace Namugga
+    (
+        uuid_generate_v4(),
+        nairobi_sacco_id,
+        'SL003',
+        'Grace Namugga',
+        '1990-07-08',
+        'Female',
+        'Divorced',
+        'Individual',
+        '+254703456789',
+        'grace.namugga@email.com',
+        '34567890',
+        'Mukono',
+        'Seeta',
+        'Small Business Owner',
+        1200000,
+        'Samuel Kato',
+        'Peter Namugga',
+        'Brother',
+        '+254703456790',
+        '/passport-photo-of-grace-namugga.png',
+        NULL,
+        NULL,
+        'Pending',
+        'Active',
+        '2023-03-10'
+    ),
+    -- Robert Kiwanuka
+    (
+        uuid_generate_v4(),
+        nairobi_sacco_id,
+        'SL004',
+        'Robert Kiwanuka',
+        '1965-12-03',
+        'Male',
+        'Widowed',
+        'Individual',
+        '+254704567890',
+        NULL,
+        '45678901',
+        'Nairobi',
+        'Bugolobi',
+        'Civil Servant',
+        1500000,
+        'Samuel Kato',
+        'Alice Kiwanuka',
+        'Daughter',
+        '+254704567891',
+        '/passport-photo-of-robert-kiwanuka.png',
+        NULL,
+        NULL,
+        'Verified',
+        'Active',
+        '2023-04-12'
+    );
+
+    -- Insert clients for Quick Cash Kenya (Money Lender)
+    INSERT INTO senteloans_clients (
+        id,
+        institution_id,
+        client_number,
+        full_name,
+        date_of_birth,
+        gender,
+        marital_status,
+        client_type,
+        phone_number,
+        email,
+        national_id,
+        district,
+        village,
+        occupation,
+        monthly_income,
+        loan_officer,
+        next_of_kin_name,
+        next_of_kin_relationship,
+        next_of_kin_phone,
+        passport_photo,
+        national_id_front,
+        national_id_back,
+        kyc_status,
+        status,
+        join_date
+    ) VALUES 
+    -- Moses Kiprotich
+    (
+        uuid_generate_v4(),
+        quick_cash_id,
+        'QC001',
+        'Moses Kiprotich',
+        '1988-05-12',
+        'Male',
+        'Married',
+        'Individual',
+        '+254707890123',
+        'moses.kiprotich@email.com',
+        '78901234',
+        'Nairobi',
+        'Bwaise',
+        'Boda Boda Rider',
+        400000,
+        'Peter Ssali',
+        'Jane Kiprotich',
+        'Spouse',
+        '+254707890124',
+        '/passport-photo-of-moses-kiprotich.png',
+        NULL,
+        NULL,
+        'Verified',
+        'Active',
+        '2023-08-15'
+    ),
+    -- Betty Nakato
+    (
+        uuid_generate_v4(),
+        quick_cash_id,
+        'QC002',
+        'Betty Nakato',
+        '1995-02-28',
+        'Female',
+        'Single',
+        'Individual',
+        '+254708901234',
+        'betty.nakato@email.com',
+        '89012345',
+        'Wakiso',
+        'Nansana',
+        'Hair Salon Owner',
+        600000,
+        'Peter Ssali',
+        'Susan Nakato',
+        'Sister',
+        '+254708901235',
+        '/passport-photo-of-betty-nakato.png',
+        NULL,
+        NULL,
+        'Verified',
+        'Active',
+        '2023-09-20'
+    ),
+    -- James Okello
+    (
+        uuid_generate_v4(),
+        quick_cash_id,
+        'QC003',
+        'James Okello',
+        '1982-11-15',
+        'Male',
+        'Divorced',
+        'Individual',
+        '+254709012345',
+        NULL,
+        '90123456',
+        'Nairobi',
+        'Katwe',
+        'Mechanic',
+        800000,
+        'Peter Ssali',
+        'Mary Okello',
+        'Mother',
+        '+254709012346',
+        '/passport-photo-of-james-okello.png',
+        NULL,
+        NULL,
+        'Verified',
+        'Active',
+        '2023-10-05'
+    );
+
+    -- Insert clients for Opportunity Microfinance Kenya (MFI)
+    INSERT INTO senteloans_clients (
+        id,
+        institution_id,
+        client_number,
+        full_name,
+        date_of_birth,
+        gender,
+        marital_status,
+        client_type,
+        phone_number,
+        email,
+        national_id,
+        district,
+        village,
+        occupation,
+        monthly_income,
+        loan_officer,
+        next_of_kin_name,
+        next_of_kin_relationship,
+        next_of_kin_phone,
+        passport_photo,
+        national_id_front,
+        national_id_back,
+        kyc_status,
+        status,
+        join_date
+    ) VALUES 
+    -- Agnes Namutebi
+    (
+        uuid_generate_v4(),
+        opportunity_mfi_id,
+        'OM001',
+        'Agnes Namutebi',
+        '1987-04-18',
+        'Female',
+        'Married',
+        'Individual',
+        '+254710123456',
+        'agnes.namutebi@email.com',
+        '01234567',
+        'Mukono',
+        'Lugazi',
+        'Market Vendor',
+        350000,
+        'Grace Nakato',
+        'Paul Namutebi',
+        'Spouse',
+        '+254710123457',
+        '/passport-photo-of-agnes-namutebi.png',
+        NULL,
+        NULL,
+        'Verified',
+        'Active',
+        '2023-07-10'
+    ),
+    -- Nairobi Women's Group
+    (
+        uuid_generate_v4(),
+        opportunity_mfi_id,
+        'OM002',
+        'Nairobi Women''s Group',
+        '2020-01-01',
+        'Other',
+        'Single',
+        'Group',
+        '+254705678901',
+        'info@nairobiwomensgroup.org',
+        'GR56789012345678',
+        'Nairobi',
+        'Wandegeya',
+        'Group Business',
+        2500000,
+        'Grace Nakato',
+        'Margaret Namusoke',
+        'Group Leader',
+        '+254705678902',
+        '/passport-photo-of-nairobi-womens-group.png',
+        NULL,
+        NULL,
+        'Verified',
+        'Active',
+        '2023-05-20'
+    ),
+    -- Patricia Nabirye
+    (
+        uuid_generate_v4(),
+        opportunity_mfi_id,
+        'OM003',
+        'Patricia Nabirye',
+        '1992-09-14',
+        'Female',
+        'Single',
+        'Individual',
+        '+254706789012',
+        'patricia.nabirye@email.com',
+        '67890123',
+        'Kisumu',
+        'Bugembe',
+        'Healthcare Worker',
+        900000,
+        'Grace Nakato',
+        'Joseph Nabirye',
+        'Father',
+        '+254706789013',
+        '/passport-photo-of-patricia-nabirye.png',
+        NULL,
+        NULL,
+        'Verified',
+        'Inactive', -- Changed from 'Dormant' to 'Inactive' to match schema ENUM
+        '2023-06-08'
+    );
+
+END $$;
+
+-- Create client shares for SACCO clients (only Nairobi Central SACCO has shares)
+DO $$
+DECLARE
+    client_rec RECORD;
+BEGIN
+    -- Insert shares for Nairobi Central SACCO clients
+    FOR client_rec IN 
+        SELECT c.id as client_id, c.client_number, c.full_name
+        FROM senteloans_clients c
+        JOIN senteloans_institutions i ON c.institution_id = i.id
+        WHERE i.name = 'Nairobi Central SACCO'
+    LOOP
+        INSERT INTO senteloans_client_shares (
+            id,
+            client_id,
+            number_of_shares,
+            share_value,
+            purchase_date
+        ) VALUES (
+            uuid_generate_v4(),
+            client_rec.client_id,
+            CASE 
+                WHEN client_rec.client_number = 'SL001' THEN 15  -- Sarah Nakamya
+                WHEN client_rec.client_number = 'SL002' THEN 10  -- David Ssemakula
+                WHEN client_rec.client_number = 'SL003' THEN 20  -- Grace Namugga
+                WHEN client_rec.client_number = 'SL004' THEN 25  -- Robert Kiwanuka
+                ELSE 5
+            END,
+            50000, -- Share value from institution settings
+            CASE 
+                WHEN client_rec.client_number = 'SL001' THEN '2023-01-15'
+                WHEN client_rec.client_number = 'SL002' THEN '2023-02-20'
+                WHEN client_rec.client_number = 'SL003' THEN '2023-03-10'
+                WHEN client_rec.client_number = 'SL004' THEN '2023-04-12'
+                ELSE '2023-01-01'
+            END::date
+        );
+    END LOOP;
+END $$;
+
+-- Display results for verification
+SELECT 
+    'Client Migration Completed Successfully' as status,
+    COUNT(*) as total_clients_created
+FROM senteloans_clients;
+
+-- Show clients by institution
+SELECT 
+    i.name as institution_name,
+    i.type as institution_type,
+    COUNT(c.id) as client_count,
+    COUNT(CASE WHEN c.status = 'Active' THEN 1 END) as active_clients,
+    COUNT(CASE WHEN c.kyc_status = 'Verified' THEN 1 END) as verified_clients
+FROM senteloans_institutions i
+LEFT JOIN senteloans_clients c ON i.id = c.institution_id
+GROUP BY i.id, i.name, i.type
+ORDER BY i.name;
+
+-- Show client shares summary
+SELECT 
+    'Client Shares Created' as status,
+    COUNT(*) as total_share_records,
+    SUM(number_of_shares) as total_shares,
+    SUM(total_value) as total_share_value
+FROM senteloans_client_shares;

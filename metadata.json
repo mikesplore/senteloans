@@ -1,0 +1,6 @@
+{
+  "name": "Star Value",
+  "description": "Mobile-first Kenyan lending platform for admins, loan managers, and borrowers with M-Pesa Daraja repayments and live performance rankings.",
+  "permissions": [],
+  "capabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
