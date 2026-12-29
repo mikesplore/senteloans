@@ -12,7 +12,7 @@ import {
 import { NotificationPanel } from "@/components/notification-panel"
 
 interface NotificationBellProps {
-  apiEndpoint: string // '/api/client/notifications' or '/api/institution/notifications'
+  apiEndpoint: string
 }
 
 export function NotificationBell({ apiEndpoint }: NotificationBellProps) {

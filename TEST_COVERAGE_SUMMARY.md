@@ -1,9 +1,9 @@
 # SenteLoans API Test Coverage Summary
 
 **Last Updated:** 2025-01-27  
-**Total Test Suites:** 22 passed  
-**Total Tests:** 271 passed, 8 skipped  
-**Test Execution Time:** ~2.8s
+The previous full run reported 271 passing tests and 8 skipped across 22 suites.
+Removing the client portal also removed five portal-only suites (64 tests).
+The remaining suite has not been rerun after this removal.
 
 ---
 
@@ -131,54 +131,6 @@
 
 ---
 
-### Client Portal APIs (5 test suites, 64 tests)
-
-#### Profile & Security
-- ✅ `GET /api/client/me/route.ts` - 9 tests
-  - Fetch client profile
-  - Update profile details
-  - Change password with validation
-  - Audit logging
-
-- ✅ `POST /api/client/security/change-password/route.ts` - 18 tests
-  - Password change with current password verification
-  - Password strength validation (min 8 characters)
-  - Audit logging
-
-#### KYC Documents
-- ✅ `GET /api/client/kyc-docs/route.ts` - 13 tests
-  - Fetch KYC document status
-  - Upload new documents
-  - Replace verified documents
-  - Cancel pending submissions
-  - Send notifications to admins
-  - Audit logging
-
-#### Savings & Shares
-- ✅ `GET /api/client/savings/route.ts` - 13 tests
-  - List savings accounts
-  - Fetch single account with transactions
-  - Fetch shares summary
-  - RLS enforcement
-
-#### Loans
-- ✅ `GET /api/client/loans/route.ts` - 13 tests
-  - List available loan products
-  - List client loans
-  - Create loan applications
-  - Validation (KYC, active status, amounts)
-  - Search guarantors
-  - Send notifications to admins
-
-#### Transactions & Notifications
-- ✅ `GET /api/client/transactions/route.ts` - 11 tests
-  - List transactions with aggregates
-  - Fetch notifications with pagination
-  - Mark notifications as read
-  - RLS enforcement
-
----
-
 ### Shared Utilities (1 test suite, 8 tests)
 
 - ✅ `POST /api/logout/route.ts` - 8 tests
@@ -300,7 +252,7 @@ The following tests are skipped due to mock complexity or features not yet imple
 - ✅ Notification triggers
 
 ### Test Characteristics
-- ✅ Fast execution (~2.8s for 271 tests)
+- ✅ Deterministic (previous full run)
 - ✅ Deterministic (no flaky tests)
 - ✅ Isolated (each test resets mocks)
 - ✅ Comprehensive mocking
@@ -313,7 +265,6 @@ The following tests are skipped due to mock complexity or features not yet imple
 
 ### Remaining API Tests
 - [ ] POST /api/institution/loan-products (endpoint not implemented)
-- [ ] POST /api/client-login (endpoint not implemented)
 - [ ] Additional edge cases for complex workflows
 
 ### Test Infrastructure Improvements
@@ -343,7 +294,7 @@ The following tests are skipped due to mock complexity or features not yet imple
 pnpm test
 
 # Run specific test suite
-pnpm test __tests__/api/client-profile.test.ts
+pnpm test __tests__/api/auth-login.test.ts
 
 # Run tests in watch mode
 pnpm test --watch
@@ -356,7 +307,7 @@ pnpm test --coverage
 
 ## 🏆 Summary
 
-The SenteLoans backend API has **comprehensive test coverage** with **271 passing tests** across **22 test suites**, covering:
+The previous full run covered **271 passing tests** across **22 test suites**. Five portal-only suites were removed with the client portal; the remaining suite has not been rerun.
 
 - ✅ All major API endpoints
 - ✅ Authentication and authorization

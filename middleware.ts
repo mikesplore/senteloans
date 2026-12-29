@@ -16,17 +16,6 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (pathname === "/client-portal" || pathname.startsWith("/client-portal/")) {
-    const url = req.nextUrl.clone()
-    url.pathname = payload
-      ? payload.role === "borrower"
-        ? "/borrower"
-        : getRoleHomePath(payload.role)
-      : "/"
-    url.search = ""
-    return NextResponse.redirect(url)
-  }
-
   // Require session on role portals
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/")
   const isManager = pathname === "/manager" || pathname.startsWith("/manager/")
@@ -71,10 +60,8 @@ export const config = {
   matcher: [
     "/",
     "/login",
-    "/client-login",
     "/admin-login",
     "/dashboard/:path*",
-    "/client-portal/:path*",
     "/admin/:path*",
     "/manager/:path*",
     "/borrower/:path*",

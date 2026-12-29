@@ -84,13 +84,13 @@ export const NotificationTemplates = {
   loanApplicationSubmitted: (loanId: string, amount: number) => ({
     title: 'Loan Application Submitted',
     message: `Your loan application for ${formatCurrency(amount)} has been submitted successfully.`,
-    actionUrl: `/client-portal/loan-details/${loanId}`,
+    actionUrl: `/borrower/loans?loanId=${encodeURIComponent(loanId)}`,
   }),
 
   loanApproved: (loanId: string, amount: number) => ({
     title: 'Loan Application Approved',
     message: `Great news! Your loan application for ${formatCurrency(amount)} has been approved.`,
-    actionUrl: `/client-portal/loan-details/${loanId}`,
+    actionUrl: `/borrower/loans?loanId=${encodeURIComponent(loanId)}`,
   }),
 
   loanRejected: (loanId: string, amount: number, reason?: string) => ({
@@ -98,63 +98,63 @@ export const NotificationTemplates = {
     message: reason
       ? `Your loan application for ${formatCurrency(amount)} was not approved. Reason: ${reason}`
       : `Your loan application for ${formatCurrency(amount)} was not approved.`,
-    actionUrl: `/client-portal/loan-details/${loanId}`,
+    actionUrl: `/borrower/loans?loanId=${encodeURIComponent(loanId)}`,
   }),
 
   loanDisbursed: (loanId: string, amount: number) => ({
     title: 'Loan Disbursed',
     message: `Your loan of ${formatCurrency(amount)} has been disbursed to your account.`,
-    actionUrl: `/client-portal/loan-details/${loanId}`,
+    actionUrl: `/borrower/loans?loanId=${encodeURIComponent(loanId)}`,
   }),
 
   paymentDue: (loanId: string, amount: number, dueDate: string) => ({
     title: 'Payment Reminder',
     message: `Your loan payment of ${formatCurrency(amount)} is due on ${new Date(dueDate).toLocaleDateString()}.`,
-    actionUrl: `/client-portal/loan-details/${loanId}`,
+    actionUrl: `/borrower/loans?loanId=${encodeURIComponent(loanId)}`,
   }),
 
   paymentReceived: (loanId: string, amount: number) => ({
     title: 'Payment Received',
     message: `Thank you! We've received your payment of ${formatCurrency(amount)}.`,
-    actionUrl: `/client-portal/loan-details/${loanId}`,
+    actionUrl: `/borrower/loans?loanId=${encodeURIComponent(loanId)}`,
   }),
 
   paymentOverdue: (loanId: string, amount: number, days: number) => ({
     title: 'Payment Overdue',
     message: `Your loan payment of ${formatCurrency(amount)} is ${days} day(s) overdue. Please make a payment as soon as possible.`,
-    actionUrl: `/client-portal/loan-details/${loanId}`,
+    actionUrl: `/borrower/loans?loanId=${encodeURIComponent(loanId)}`,
   }),
 
   // KYC templates
   kycSubmitted: (docType: string) => ({
     title: 'KYC Document Submitted',
     message: `Your ${formatDocType(docType)} has been submitted for review.`,
-    actionUrl: '/client-portal/profile?tab=kyc',
+    actionUrl: '/borrower/profile',
   }),
 
   kycApproved: (docType: string) => ({
     title: 'KYC Document Approved',
     message: `Your ${formatDocType(docType)} has been verified successfully.`,
-    actionUrl: '/client-portal/profile?tab=kyc',
+    actionUrl: '/borrower/profile',
   }),
 
   kycRejected: (docType: string, reason: string) => ({
     title: 'KYC Document Rejected',
     message: `Your ${formatDocType(docType)} was rejected. Reason: ${reason}. Please resubmit with corrections.`,
-    actionUrl: '/client-portal/profile?tab=kyc',
+    actionUrl: '/borrower/profile',
   }),
 
   // Account templates
   depositReceived: (amount: number, accountId: string) => ({
     title: 'Deposit Received',
     message: `Your deposit of ${formatCurrency(amount)} has been processed successfully.`,
-    actionUrl: `/client-portal/savings/${accountId}`,
+    actionUrl: `/borrower?accountId=${encodeURIComponent(accountId)}`,
   }),
 
   withdrawalProcessed: (amount: number, accountId: string) => ({
     title: 'Withdrawal Processed',
     message: `Your withdrawal of ${formatCurrency(amount)} has been processed.`,
-    actionUrl: `/client-portal/savings/${accountId}`,
+    actionUrl: `/borrower?accountId=${encodeURIComponent(accountId)}`,
   }),
 
   // Admin templates

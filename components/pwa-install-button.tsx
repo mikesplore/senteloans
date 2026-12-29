@@ -38,7 +38,7 @@ export function PWAInstallButton({
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-lg bg-[#0B1F3A] flex items-center justify-center shrink-0">
               <img
-                src="/pwa-192x192.png"
+                src="/icon.svg"
                 alt="Star Value"
                 className="w-6 h-6 rounded"
                 referrerPolicy="no-referrer"

@@ -149,10 +149,8 @@ The application will start on [http://localhost:3000](http://localhost:3000)
 
 **Landing Page**: [http://localhost:3000](http://localhost:3000)
 
-**Admin Login**: [http://localhost:3000/admin-login](http://localhost:3000/admin-login)
-- Create an admin account through Supabase Auth or using the signup flow
-
-**Client Portal**: [http://localhost:3000/client-login](http://localhost:3000/client-login)
+**Sign in**: [http://localhost:3000](http://localhost:3000)
+- Create an account through Supabase Auth or use an existing account
 
 ### 9. Create Your First Admin User
 

@@ -1,8 +1,5 @@
 const CACHE_NAME = "star-value-v1"
 const STATIC_ASSETS = [
-  "/pwa-192x192.png",
-  "/pwa-512x512.png",
-  "/apple-touch-icon.png",
   "/icon.svg",
 ]
 

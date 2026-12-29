@@ -135,7 +135,7 @@ export const testFactories = {
     type: 'loan_approved',
     title: 'Loan Approved',
     message: 'Your loan application has been approved.',
-    action_url: '/client-portal/loans/test-loan-id',
+    action_url: '/borrower/loans?loanId=test-loan-id',
     read: false,
     created_at: new Date().toISOString(),
     ...overrides,
