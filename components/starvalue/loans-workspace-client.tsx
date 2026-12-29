@@ -142,7 +142,7 @@ export function LoansWorkspaceClient({
               placeholder="Search borrower, loan code, branch, or product..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full h-11 rounded-xl border border-border bg-card pl-10 pr-9 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#0E4D45]/20 focus:border-[#0E4D45]"
+              className="w-full h-11 rounded-xl border border-border bg-card pl-10 pr-9 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand/25 focus:border-brand"
             />
             {query && (
               <button
@@ -163,7 +163,7 @@ export function LoansWorkspaceClient({
                 onClick={() => setStatusFilter(s.id)}
                 className={`h-10 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 border tabular-nums ${
                   statusFilter === s.id
-                    ? "bg-[#0E4D45] text-white border-[#0E4D45]"
+                    ? "bg-brand text-white border-brand"
                     : "bg-card text-muted-foreground border-border hover:text-foreground"
                 }`}
               >

@@ -8,6 +8,7 @@ import { formatDateTime, formatKES, formatPhoneDisplay } from "@/lib/starvalue/f
 import { AppShell } from "./app-shell"
 import { StatusText } from "./status-text"
 import { MpesaStkModal } from "./mpesa-stk-modal"
+import { SegmentedControl } from "./segmented-control"
 
 interface CollectibleLoan extends Loan {
   borrowerName: string
@@ -130,7 +131,7 @@ export function ManagerCollectionsClient({
                   {loans.map((loan) => (
                     <div
                       key={loan.id}
-                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F6F7F5]/70 transition-colors"
+                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/40 transition-colors"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -156,7 +157,7 @@ export function ManagerCollectionsClient({
                       <button
                         type="button"
                         onClick={() => setPayLoan(loan)}
-                        className="h-10 px-4 rounded-xl bg-[#0E4D45] hover:bg-[#0B3D37] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                        className="h-10 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                       >
                         <Smartphone className="w-4 h-4" />
                         <span>Collect M-Pesa</span>
@@ -177,36 +178,25 @@ export function ManagerCollectionsClient({
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 px-4 border-b border-border overflow-x-auto">
-                {[
-                  { id: "all" as const, label: `All (${txs.length})` },
-                  { id: "received" as const, label: `Received (${summary.receivedTxs.length})` },
-                  {
-                    id: "outflows" as const,
-                    label: `Disbursed / Reversals (${summary.outflowTxs.length})`,
-                  },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setReceiptTab(tab.id)}
-                    className={`py-2.5 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                      receiptTab === tab.id
-                        ? "border-[#0E4D45] text-[#0E4D45]"
-                        : "border-transparent text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+              <div className="px-4 pb-3">
+                <SegmentedControl
+                  label="Receipt direction filter"
+                  value={receiptTab}
+                  onChange={setReceiptTab}
+                  options={[
+                    { id: "all", label: `All (${txs.length})` },
+                    { id: "received", label: `Received (${summary.receivedTxs.length})` },
+                    { id: "outflows", label: `Disbursed / Reversals (${summary.outflowTxs.length})` },
+                  ]}
+                />
               </div>
 
-              <div className="px-4 py-2 bg-[#F6F7F5] border-b border-border flex items-center justify-between gap-2 text-[11px] tabular-nums">
+              <div className="px-4 py-2 bg-muted/40 border-y border-border flex items-center justify-between gap-2 text-[11px] tabular-nums">
                 <span className="text-emerald-800 font-semibold">
-                  Inflows: +{formatKES(summary.receivedKES)}
+                  Received: {formatKES(summary.receivedKES)}
                 </span>
                 <span className="text-slate-700 font-semibold">
-                  Outflows / Reversals: -{formatKES(summary.outflowKES)}
+                  Disbursed and reversed: {formatKES(summary.outflowKES)}
                 </span>
               </div>
 

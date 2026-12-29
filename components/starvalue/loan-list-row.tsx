@@ -46,7 +46,7 @@ export function LoanListRow({
     loan.status === "active" || loan.status === "overdue" || loan.status === "repaid"
 
   return (
-    <div className="px-4 py-3.5 sm:px-5 grid grid-cols-1 md:grid-cols-12 md:items-center gap-3 hover:bg-[#F6F7F5]/70 transition-colors">
+    <div className="px-4 py-3.5 sm:px-5 grid grid-cols-1 md:grid-cols-12 md:items-center gap-3 hover:bg-muted/40 transition-colors">
       <button
         type="button"
         onClick={() => onSelect(loan)}
@@ -70,7 +70,7 @@ export function LoanListRow({
             <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
               <div
                 className={`h-full rounded-full ${
-                  loan.status === "overdue" ? "bg-rose-500" : "bg-[#0E4D45]"
+                  loan.status === "overdue" ? "bg-rose-500" : "bg-brand"
                 }`}
                 style={{ width: `${repaidPct}%` }}
               />
@@ -109,7 +109,7 @@ export function LoanListRow({
               type="button"
               disabled={acting}
               onClick={() => onAction(loan, "approve")}
-              className="h-9 px-3 rounded-xl bg-[#0E4D45] hover:bg-[#0B3D37] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="h-9 px-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Approve</span>
@@ -130,7 +130,7 @@ export function LoanListRow({
             type="button"
             disabled={acting}
             onClick={() => onAction(loan, "disburse")}
-            className="h-9 px-3 rounded-xl bg-[#0E4D45] hover:bg-[#0B3D37] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="h-9 px-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Disburse B2C</span>
@@ -140,7 +140,7 @@ export function LoanListRow({
           <button
             type="button"
             onClick={() => onCollect(loan)}
-            className="h-9 px-3 rounded-xl bg-[#0E4D45] hover:bg-[#0B3D37] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="h-9 px-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Smartphone className="w-3.5 h-3.5" />
             <span>Collect</span>

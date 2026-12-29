@@ -66,7 +66,7 @@ export function BorrowerSearchClient({
       action={
         <Link
           href="/manager/borrowers/new"
-          className="h-10 px-4 rounded-xl bg-[#0E4D45] hover:bg-[#0B3D37] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
+          className="h-10 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors"
         >
           <UserPlus className="w-4 h-4" />
           <span>Add borrower</span>
@@ -81,8 +81,8 @@ export function BorrowerSearchClient({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, phone number, National ID, or client code"
-            className="w-full h-11 rounded-xl bg-card border border-border pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#0E4D45]/25"
+            placeholder="Search by name, phone, or National ID"
+            className="w-full h-11 rounded-xl bg-card border border-border pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand/25"
           />
           {query && (
             <button
@@ -110,7 +110,7 @@ export function BorrowerSearchClient({
             </p>
             <Link
               href="/manager/borrowers/new"
-              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#0E4D45] hover:bg-[#0B3D37] text-white text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold"
             >
               <UserPlus className="w-4 h-4" />
               <span>Add borrower</span>
@@ -125,7 +125,7 @@ export function BorrowerSearchClient({
                 className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-[#EEF3F1] text-[#0E4D45] border border-[#0E4D45]/10 flex items-center justify-center text-xs font-bold shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-brand-soft text-brand border border-brand-border flex items-center justify-center text-xs font-bold shrink-0">
                     {getInitials(client.name)}
                   </div>
                   <div className="min-w-0">
