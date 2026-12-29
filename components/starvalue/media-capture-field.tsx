@@ -52,7 +52,7 @@ export function MediaCaptureField({
               onChange("")
               setFileName("")
             }}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 cursor-pointer"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 cursor-pointer"
           >
             <X className="w-3 h-3" />
             <span>Remove</span>
@@ -77,7 +77,7 @@ export function MediaCaptureField({
             <p className="text-xs font-semibold text-foreground truncate">
               {fileName || "Attached file"}
             </p>
-            <p className="text-[11px] text-emerald-700 dark:text-emerald-400">Ready to save</p>
+            <p className="text-[11px] text-emerald-700">Ready to save</p>
           </div>
         </div>
       )}
@@ -88,7 +88,7 @@ export function MediaCaptureField({
           onClick={() => cameraRef.current?.click()}
           className="h-11 px-3 rounded-xl border border-border bg-card hover:bg-muted/60 text-xs font-semibold text-foreground flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          <Camera className="w-4 h-4 text-[#0E4D45] dark:text-emerald-400 shrink-0" />
+          <Camera className="w-4 h-4 text-[#0E4D45] shrink-0" />
           <span>Take photo</span>
         </button>
         <button
@@ -96,7 +96,7 @@ export function MediaCaptureField({
           onClick={() => galleryRef.current?.click()}
           className="h-11 px-3 rounded-xl border border-border bg-card hover:bg-muted/60 text-xs font-semibold text-foreground flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          <ImageIcon className="w-4 h-4 text-[#0E4D45] dark:text-emerald-400 shrink-0" />
+          <ImageIcon className="w-4 h-4 text-[#0E4D45] shrink-0" />
           <span>Gallery</span>
         </button>
       </div>

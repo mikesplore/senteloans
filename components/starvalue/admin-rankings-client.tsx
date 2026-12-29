@@ -182,7 +182,7 @@ export function AdminRankingsClient({
                   onClick={() => setTab(t.id)}
                   className={`inline-flex items-center gap-2 px-4 h-11 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     active
-                      ? "border-[#0B1F3A] dark:border-emerald-400 text-foreground"
+                      ? "border-brand text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -246,7 +246,7 @@ export function AdminRankingsClient({
                               m.rank === 1
                                 ? "#059669"
                                 : m.rank === 2
-                                  ? "#0B1F3A"
+                                  ? "#0E4D45"
                                   : m.rank === 3
                                     ? "#D97706"
                                     : "#64748B"
@@ -335,15 +335,15 @@ export function AdminRankingsClient({
                         <div className="col-span-2 text-right text-sm font-semibold text-foreground tabular-nums">
                           {formatKESCompact(m.collectedKES)}
                         </div>
-                        <div className="col-span-1 text-right text-sm font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
+                        <div className="col-span-1 text-right text-sm font-medium text-emerald-700 tabular-nums">
                           {m.collectionRatePct}%
                         </div>
                         <div
                           className={`col-span-1 text-right text-sm font-medium tabular-nums ${
                             m.par30Pct > 20
-                              ? "text-rose-600 dark:text-rose-400"
+                              ? "text-rose-600"
                               : m.par30Pct > 5
-                                ? "text-amber-600 dark:text-amber-400"
+                                ? "text-amber-600"
                                 : "text-foreground"
                           }`}
                         >
@@ -362,8 +362,8 @@ export function AdminRankingsClient({
                           <span
                             className={`ml-2 inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums ${
                               m.trendDelta >= 0
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-rose-600 dark:text-rose-400"
+                                ? "text-emerald-600"
+                                : "text-rose-600"
                             }`}
                           >
                             {m.trendDelta >= 0 ? (
@@ -404,10 +404,10 @@ export function AdminRankingsClient({
                           <span
                             className={`text-[11px] font-semibold ${
                               b.tier === "Prime"
-                                ? "text-emerald-700 dark:text-emerald-400"
+                                ? "text-emerald-700"
                                 : b.tier === "Strong"
-                                  ? "text-sky-700 dark:text-sky-400"
-                                  : "text-rose-600 dark:text-rose-400"
+                                  ? "text-sky-700"
+                                  : "text-rose-600"
                             }`}
                           >
                             {b.tier}
@@ -457,7 +457,7 @@ export function AdminRankingsClient({
                         </p>
                       </div>
                     </div>
-                    <span className="font-display text-lg font-bold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
+                    <span className="font-display text-lg font-bold text-emerald-700 tabular-nums shrink-0">
                       {br.collectionRatePct}%
                     </span>
                   </div>
@@ -488,7 +488,7 @@ export function AdminRankingsClient({
                       <p className="text-muted-foreground">PAR30</p>
                       <p
                         className={`font-semibold mt-0.5 ${
-                          br.par30Pct > 20 ? "text-rose-600 dark:text-rose-400" : "text-foreground"
+                          br.par30Pct > 20 ? "text-rose-600" : "text-foreground"
                         }`}
                       >
                         {br.par30Pct}%
@@ -547,7 +547,7 @@ export function AdminRankingsClient({
               </div>
               <div className="rounded-xl bg-muted/60 p-3.5">
                 <p className="text-xs text-muted-foreground">Collection Rate</p>
-                <p className="font-display text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+                <p className="font-display text-2xl font-bold text-emerald-600 mt-1">
                   {selectedManager.collectionRatePct}%
                 </p>
               </div>
@@ -622,7 +622,7 @@ export function AdminRankingsClient({
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Target Attainment</span>
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                <span className="font-semibold text-emerald-700">
                   {selectedManager.targetAttainmentPct}% of {formatKESCompact(selectedManager.monthlyTargetKES)}
                 </span>
               </div>

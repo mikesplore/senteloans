@@ -53,7 +53,7 @@ export function BorrowerLoansClient({
       action={
         <Link
           href="/borrower/apply"
-          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#0B1F3A] dark:bg-emerald-600 text-white text-sm font-semibold whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-brand text-white text-sm font-semibold whitespace-nowrap"
         >
           <FilePlus2 className="w-4 h-4" />
           <span>New Loan</span>

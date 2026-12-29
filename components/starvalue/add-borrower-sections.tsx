@@ -70,7 +70,7 @@ export function AddBorrowerSections({
       />
 
       <section className="rounded-2xl bg-card border border-border p-4 sm:p-5 space-y-4">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           3. Business and employment
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -139,7 +139,7 @@ export function AddBorrowerSections({
       </section>
 
       <section className="rounded-2xl bg-card border border-border p-4 sm:p-5 space-y-4">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           4. Verification and next of kin
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

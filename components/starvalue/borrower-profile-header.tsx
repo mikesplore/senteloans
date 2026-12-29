@@ -113,7 +113,7 @@ export function BorrowerProfileHeader({
 
       <section className="rounded-2xl bg-card border border-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#E4F2EF] dark:bg-emerald-950/60 text-[#0E4D45] dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#E4F2EF] text-[#0E4D45] flex items-center justify-center shrink-0">
             <MapPin className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -165,7 +165,7 @@ export function BorrowerProfileHeader({
             href={`tel:${borrower.phone}`}
             className="h-11 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground flex items-center justify-center gap-1.5"
           >
-            <Phone className="w-4 h-4 text-[#0E4D45] dark:text-emerald-400" />
+            <Phone className="w-4 h-4 text-[#0E4D45]" />
             <span>Call</span>
           </a>
           <a
@@ -185,7 +185,7 @@ export function BorrowerProfileHeader({
             onClick={onShare}
             className="h-11 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Share2 className="w-4 h-4 text-[#0E4D45] dark:text-emerald-400" />
+            <Share2 className="w-4 h-4 text-[#0E4D45]" />
             <span>Share</span>
           </button>
         </div>

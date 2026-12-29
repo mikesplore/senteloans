@@ -102,7 +102,7 @@ export function BorrowerHomeClient({
       ) : (
         <div className="space-y-5">
           {/* Primary Hero Balance Card */}
-          <section className="rounded-3xl bg-[#0B1F3A] text-white p-5 sm:p-7 shadow-lg">
+          <section className="rounded-3xl bg-brand text-white p-5 sm:p-7 shadow-lg">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-slate-300">
@@ -181,7 +181,7 @@ export function BorrowerHomeClient({
               href="/borrower/apply"
               className="rounded-2xl bg-card border border-border p-3.5 flex flex-col items-center justify-center gap-2 hover:bg-muted/60 transition-colors min-h-[82px]"
             >
-              <span className="w-9 h-9 rounded-xl bg-[#0B1F3A]/10 dark:bg-emerald-500/15 text-[#0B1F3A] dark:text-emerald-400 flex items-center justify-center">
+              <span className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center">
                 <FilePlus2 className="w-4 h-4" />
               </span>
               <span className="text-[11px] font-semibold text-foreground whitespace-nowrap">Apply</span>
@@ -191,7 +191,7 @@ export function BorrowerHomeClient({
               onClick={() => (loan ? setPayOpen(true) : toast.info("No active loan balance to repay."))}
               className="rounded-2xl bg-card border border-border p-3.5 flex flex-col items-center justify-center gap-2 hover:bg-muted/60 transition-colors min-h-[82px] cursor-pointer"
             >
-              <span className="w-9 h-9 rounded-xl bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+              <span className="w-9 h-9 rounded-xl bg-emerald-600/10 text-emerald-700 flex items-center justify-center">
                 <Smartphone className="w-4 h-4" />
               </span>
               <span className="text-[11px] font-semibold text-foreground whitespace-nowrap">Repay</span>
@@ -201,7 +201,7 @@ export function BorrowerHomeClient({
               onClick={() => setSavingsOpen(true)}
               className="rounded-2xl bg-card border border-border p-3.5 flex flex-col items-center justify-center gap-2 hover:bg-muted/60 transition-colors min-h-[82px] cursor-pointer"
             >
-              <span className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center">
+              <span className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center">
                 <PiggyBank className="w-4 h-4" />
               </span>
               <span className="text-[11px] font-semibold text-foreground whitespace-nowrap">Save</span>
@@ -210,7 +210,7 @@ export function BorrowerHomeClient({
               href="/borrower/transactions"
               className="rounded-2xl bg-card border border-border p-3.5 flex flex-col items-center justify-center gap-2 hover:bg-muted/60 transition-colors min-h-[82px]"
             >
-              <span className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-400 flex items-center justify-center">
+              <span className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-700 flex items-center justify-center">
                 <ReceiptText className="w-4 h-4" />
               </span>
               <span className="text-[11px] font-semibold text-foreground whitespace-nowrap">Receipts</span>
@@ -230,7 +230,7 @@ export function BorrowerHomeClient({
               <button
                 type="button"
                 onClick={() => setSavingsOpen(true)}
-                className="mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                className="mt-2 text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-0.5 cursor-pointer"
               >
                 <span>Top up via M-Pesa</span>
                 <ArrowUpRight className="w-3 h-3" />
@@ -259,7 +259,7 @@ export function BorrowerHomeClient({
                 </h2>
                 <Link
                   href="/borrower/transactions"
-                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                  className="text-xs font-semibold text-emerald-700 hover:underline"
                 >
                   View all
                 </Link>
@@ -286,7 +286,7 @@ export function BorrowerHomeClient({
                           className={`font-display font-bold ${
                             tx.type === "loan_disbursement"
                               ? "text-foreground"
-                              : "text-emerald-700 dark:text-emerald-400"
+                              : "text-emerald-700"
                           }`}
                         >
                           {tx.type === "loan_disbursement" ? "+" : ""}

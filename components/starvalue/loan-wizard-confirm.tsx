@@ -28,7 +28,7 @@ export function LoanWizardStep4({
   return (
     <div className="space-y-4">
       <section className="rounded-2xl bg-card border border-border p-4">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300 mb-2">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45] mb-2">
           Applicant summary
         </h2>
         <ReviewRow label="Name" value={`${draft.firstName} ${draft.surname}`.trim() || "Not set"} />
@@ -50,7 +50,7 @@ export function LoanWizardStep4({
       </section>
 
       <section className="rounded-2xl bg-card border border-border p-4">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300 mb-2">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45] mb-2">
           Loan terms
         </h2>
         <ReviewRow label="Product" value={product?.name || "Not selected"} />
@@ -62,7 +62,7 @@ export function LoanWizardStep4({
       </section>
 
       <section className="rounded-2xl bg-card border border-border p-4">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300 mb-2">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45] mb-2">
           Security and guarantor
         </h2>
         <ReviewRow label="Collateral type" value={draft.collateralType} />

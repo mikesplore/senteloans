@@ -132,7 +132,7 @@ export function BorrowerProfileClient({
           <button
             type="submit"
             disabled={saving}
-            className="w-full h-11 rounded-xl bg-[#0B1F3A] dark:bg-emerald-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="w-full h-11 rounded-xl bg-brand text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{saving ? "Saving…" : "Save Changes"}</span>

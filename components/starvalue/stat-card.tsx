@@ -6,7 +6,7 @@ interface StatCardProps {
   hint?: string
   icon?: React.ReactNode
   progressPct?: number
-  accent?: "navy" | "emerald" | "amber" | "rose"
+  accent?: "brand" | "emerald" | "amber" | "rose"
   className?: string
 }
 
@@ -16,7 +16,7 @@ export function StatCard({
   hint,
   icon,
   progressPct,
-  accent = "navy",
+  accent = "brand",
   className = "",
 }: StatCardProps) {
   const strokeColor =
@@ -26,7 +26,7 @@ export function StatCard({
         ? "#D97706"
         : accent === "rose"
           ? "#DC2626"
-          : "#0B1F3A"
+          : "#0E4D45"
   const clamped = progressPct !== undefined ? Math.max(0, Math.min(100, progressPct)) : undefined
   const radius = 16
   const circ = 2 * Math.PI * radius

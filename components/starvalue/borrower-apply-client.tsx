@@ -95,7 +95,7 @@ export function BorrowerApplyClient({
     >
       {submittedCode ? (
         <div className="max-w-lg mx-auto rounded-3xl bg-card border border-border p-8 text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <h2 className="font-display text-2xl font-bold text-foreground">Application Submitted</h2>
@@ -106,7 +106,7 @@ export function BorrowerApplyClient({
             <button
               type="button"
               onClick={() => router.push("/borrower/loans")}
-              className="flex-1 h-11 rounded-xl bg-[#0B1F3A] dark:bg-emerald-600 text-white text-sm font-semibold cursor-pointer"
+              className="flex-1 h-11 rounded-xl bg-brand text-white text-sm font-semibold cursor-pointer"
             >
               Track My Loans
             </button>
@@ -152,13 +152,13 @@ export function BorrowerApplyClient({
                       onClick={() => selectProduct(p)}
                       className={`text-left rounded-2xl border p-4 transition-colors cursor-pointer ${
                         selected
-                          ? "border-[#0B1F3A] dark:border-emerald-500 bg-card ring-1 ring-[#0B1F3A] dark:ring-emerald-500"
+                          ? "border-brand bg-card ring-1 ring-brand"
                           : "border-border bg-card hover:bg-muted/40"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-display text-sm font-bold text-foreground">{p.name}</p>
-                        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
+                        <span className="text-xs font-semibold text-emerald-700 tabular-nums shrink-0">
                           {p.interestRateAnnual}% p.a.
                         </span>
                       </div>
@@ -243,7 +243,7 @@ export function BorrowerApplyClient({
           </div>
 
           {/* Live Summary Card */}
-          <aside className="lg:col-span-5 h-fit rounded-2xl bg-[#0B1F3A] text-white p-6 space-y-5 lg:sticky lg:top-8">
+          <aside className="lg:col-span-5 h-fit rounded-2xl bg-brand text-white p-6 space-y-5 lg:sticky lg:top-8">
             <div>
               <p className="text-xs font-medium text-slate-300">Estimated Monthly Installment</p>
               <p className="font-display text-3xl font-bold tracking-tight mt-1 tabular-nums">

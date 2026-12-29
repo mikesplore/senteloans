@@ -155,7 +155,7 @@ export function AdminUsersClient({
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#0B1F3A] dark:bg-emerald-600 text-white text-sm font-semibold hover:opacity-90 cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:opacity-90 cursor-pointer whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>{mode === "admin" ? "Add User" : "Add Borrower"}</span>
@@ -177,7 +177,7 @@ export function AdminUsersClient({
                 onClick={() => setRoleFilter(f.id)}
                 className={`h-9 px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   roleFilter === f.id
-                    ? "bg-[#0B1F3A] text-white border-[#0B1F3A] dark:bg-emerald-600 dark:border-emerald-600"
+                    ? "bg-brand text-white border-brand"
                     : "bg-card text-muted-foreground border-border hover:text-foreground"
                 }`}
               >

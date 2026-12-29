@@ -223,7 +223,7 @@ export function MpesaStkModal({
                       onClick={() => setAmount(String(val))}
                       className={`h-8 px-3 rounded-lg text-xs font-semibold tabular-nums border transition-colors cursor-pointer ${
                         Number(amount) === val
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                          ? "border-emerald-600 bg-emerald-50 text-emerald-700"
                           : "border-border bg-muted/50 text-foreground hover:bg-muted"
                       }`}
                     >
@@ -252,7 +252,7 @@ export function MpesaStkModal({
               )}
 
               {error && (
-                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>
+                <p className="text-xs font-medium text-rose-600">{error}</p>
               )}
 
               <button
@@ -277,7 +277,7 @@ export function MpesaStkModal({
 
           {step === "prompting" && (
             <div className="py-8 text-center space-y-4">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <Loader2 className="w-7 h-7 animate-spin" />
               </div>
               <div>
@@ -297,7 +297,7 @@ export function MpesaStkModal({
 
           {step === "confirmed" && (
             <div className="py-6 text-center space-y-4">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <div>
@@ -316,7 +316,7 @@ export function MpesaStkModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full h-11 rounded-xl bg-[#0B1F3A] dark:bg-emerald-600 text-white text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                className="w-full h-11 rounded-xl bg-brand text-white text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
               >
                 Done
               </button>

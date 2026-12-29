@@ -81,7 +81,7 @@ export function BorrowerTransactionsClient({
                   className={`font-display font-bold ${
                     tx.type === "loan_disbursement"
                       ? "text-foreground"
-                      : "text-emerald-700 dark:text-emerald-400"
+                      : "text-emerald-700"
                   }`}
                 >
                   {formatKES(tx.amountKES)}

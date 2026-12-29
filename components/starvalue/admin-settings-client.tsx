@@ -130,7 +130,7 @@ export function AdminSettingsClient({
                     onClick={() => toggleProduct(p)}
                     className={`h-9 px-3.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                       p.active
-                        ? "border-emerald-600/40 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        ? "border-emerald-600/40 bg-emerald-50 text-emerald-700"
                         : "border-border bg-muted text-muted-foreground"
                     }`}
                   >

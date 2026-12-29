@@ -26,7 +26,7 @@ export function AddBorrowerPersonalSections({
   return (
     <>
       <section className="rounded-2xl bg-card border border-border p-4 sm:p-5 space-y-4">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           1. Personal and location
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -153,7 +153,7 @@ export function AddBorrowerPersonalSections({
       </section>
 
       <section className="rounded-2xl bg-card border border-border p-4 sm:p-5 space-y-4">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           2. Assignment and fee
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">

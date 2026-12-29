@@ -62,7 +62,7 @@ export function LoanWizardStep1({
       {/* Existing Borrower Search */}
       <section className="rounded-2xl bg-card border border-border p-4 space-y-3">
         <div>
-          <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+          <h2 className="font-display text-sm font-bold text-[#0E4D45]">
             Select existing borrower
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -97,11 +97,11 @@ export function LoanWizardStep1({
                   onClick={() => onSelectBorrower(b)}
                   className={`w-full text-left rounded-xl border p-3 flex items-center gap-3 cursor-pointer transition-colors ${
                     selected
-                      ? "border-[#0E4D45] bg-[#E4F2EF]/60 dark:bg-emerald-950/40"
+                      ? "border-[#0E4D45] bg-[#E4F2EF]/60"
                       : "border-border bg-background hover:border-[#0E4D45]/40"
                   }`}
                 >
-                  <div className="w-9 h-9 rounded-xl bg-[#0E4D45]/10 text-[#0E4D45] dark:text-emerald-300 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#0E4D45]/10 text-[#0E4D45] flex items-center justify-center shrink-0">
                     {selected ? <Check className="w-4 h-4" /> : <User className="w-4 h-4" />}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -122,7 +122,7 @@ export function LoanWizardStep1({
 
       {/* Review Particulars */}
       <section className="rounded-2xl bg-card border border-border p-4 space-y-3">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           Applicant particulars
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -172,7 +172,7 @@ export function LoanWizardStep1({
 
       {/* Business Photo + GPS */}
       <section className="rounded-2xl bg-card border border-border p-4 space-y-4">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           Business verification
         </h2>
         <MediaCaptureField
@@ -193,7 +193,7 @@ export function LoanWizardStep1({
 
       {/* Loan Product Selector */}
       <section className="rounded-2xl bg-card border border-border p-4 space-y-3">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           Loan product
         </h2>
         <div>
@@ -222,7 +222,7 @@ export function LoanWizardStep1({
         </div>
 
         {selectedProduct && (
-          <div className="rounded-xl bg-[#F2F7F5] dark:bg-emerald-950/30 border border-[#0E4D45]/20 p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
+          <div className="rounded-xl bg-[#F2F7F5] border border-[#0E4D45]/20 p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums">
             <div>
               <p className="text-muted-foreground">Rate</p>
               <p className="font-bold text-foreground mt-0.5">

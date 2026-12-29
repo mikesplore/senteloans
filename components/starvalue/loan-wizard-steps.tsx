@@ -31,7 +31,7 @@ export function LoanWizardStep2({
   return (
     <div className="space-y-4">
       <section className="rounded-2xl bg-card border border-border p-4 space-y-4">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           Loan amount and schedule
         </h2>
 
@@ -131,7 +131,7 @@ export function LoanWizardStep3({
   return (
     <div className="space-y-4">
       <section className="rounded-2xl bg-card border border-border p-4 space-y-3.5">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           Collateral / Security
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -179,7 +179,7 @@ export function LoanWizardStep3({
       </section>
 
       <section className="rounded-2xl bg-card border border-border p-4 space-y-3.5">
-        <h2 className="font-display text-sm font-bold text-[#0E4D45] dark:text-emerald-300">
+        <h2 className="font-display text-sm font-bold text-[#0E4D45]">
           Guarantor details
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

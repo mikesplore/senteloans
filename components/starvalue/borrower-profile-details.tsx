@@ -45,7 +45,7 @@ function Thumb({ label, url }: { label: string; url?: string }) {
       )}
       <div className="min-w-0">
         <p className="text-xs font-semibold text-foreground truncate">{label}</p>
-        <p className="text-[11px] text-emerald-700 dark:text-emerald-400">Attached</p>
+        <p className="text-[11px] text-emerald-700">Attached</p>
       </div>
     </div>
   )
@@ -124,7 +124,7 @@ export function BorrowerProfileDetails({
                     </div>
                     <div>
                       <p className="text-[10px] text-muted-foreground">Repaid</p>
-                      <p className="font-bold text-emerald-700 dark:text-emerald-400">
+                      <p className="font-bold text-emerald-700">
                         {formatKES(loan.amountRepaidKES)}
                       </p>
                     </div>

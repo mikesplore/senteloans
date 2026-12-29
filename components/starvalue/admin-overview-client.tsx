@@ -135,9 +135,9 @@ export function AdminOverviewClient({
       action={
         <Link
           href="/admin/rankings"
-          className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#0B1F3A] dark:bg-emerald-600 text-white text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+          className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-brand text-white text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
         >
-          <Trophy className="w-4 h-4 text-amber-300 dark:text-white" />
+          <Trophy className="w-4 h-4 text-amber-300" />
           <span>Full Rankings</span>
         </Link>
       }
@@ -193,7 +193,7 @@ export function AdminOverviewClient({
                 </div>
                 <div className="hidden sm:flex items-center gap-4 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#0B1F3A] dark:bg-sky-400" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-brand" />
                     Disbursed
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -212,8 +212,8 @@ export function AdminOverviewClient({
                         <stop offset="95%" stopColor="#059669" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="svDisGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#0B1F3A" stopOpacity={0.18} />
-                        <stop offset="95%" stopColor="#0B1F3A" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#0E4D45" stopOpacity={0.18} />
+                        <stop offset="95%" stopColor="#0E4D45" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -242,7 +242,7 @@ export function AdminOverviewClient({
                       type="monotone"
                       dataKey="disbursed"
                       name="Disbursed"
-                      stroke="#0B1F3A"
+                      stroke="#0E4D45"
                       strokeWidth={2}
                       fill="url(#svDisGrad)"
                     />
@@ -272,7 +272,7 @@ export function AdminOverviewClient({
                 </div>
                 <Link
                   href="/admin/rankings"
-                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
+                  className="text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
                 >
                   <span>See all</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -315,8 +315,8 @@ export function AdminOverviewClient({
                       <p
                         className={`text-[11px] font-semibold tabular-nums flex items-center justify-end gap-0.5 ${
                           m.trendDelta >= 0
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-rose-600 dark:text-rose-400"
+                            ? "text-emerald-600"
+                            : "text-rose-600"
                         }`}
                       >
                         <TrendingUp className="w-3 h-3" />
@@ -346,7 +346,7 @@ export function AdminOverviewClient({
                 </div>
                 <Link
                   href="/admin/loans"
-                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
+                  className="text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
                 >
                   <span>All loans</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -391,7 +391,7 @@ export function AdminOverviewClient({
                               type="button"
                               disabled={actingId === loan.id}
                               onClick={() => decideLoan(loan.id, "reject")}
-                              className="h-9 px-3 rounded-lg border border-border hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                              className="h-9 px-3 rounded-lg border border-border hover:bg-rose-50 text-rose-600 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                             >
                               <X className="w-3.5 h-3.5" />
                               <span>Decline</span>
@@ -402,7 +402,7 @@ export function AdminOverviewClient({
                             type="button"
                             disabled={actingId === loan.id}
                             onClick={() => decideLoan(loan.id, "disburse")}
-                            className="h-9 px-3 rounded-lg bg-[#0B1F3A] dark:bg-emerald-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                            className="h-9 px-3 rounded-lg bg-brand text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
                           >
                             Disburse M-Pesa
                           </button>

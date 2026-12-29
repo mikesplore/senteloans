@@ -93,14 +93,8 @@ export function LoginScreen({ initialMode = "login" }: { initialMode?: "login" |
   return (
     <div className="min-h-screen bg-background flex flex-col lg:flex-row">
       {/* Desktop Editorial Visual Panel */}
-      <div className="hidden lg:flex lg:w-[46%] xl:w-[50%] relative bg-[#0B1F3A] text-white overflow-hidden flex-col justify-between p-10 xl:p-14">
-        <img
-          src="/images/nairobi-hero.jpg"
-          alt="Nairobi financial district at twilight"
-          className="absolute inset-0 w-full h-full object-cover opacity-55"
-          referrerPolicy="no-referrer"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#081528] via-[#0B1F3A]/75 to-[#0B1F3A]/50" />
+      <div className="hidden lg:flex lg:w-[46%] xl:w-[50%] relative bg-brand text-white overflow-hidden flex-col justify-between p-10 xl:p-14">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B3D37] via-brand/75 to-brand/50" />
 
         <div className="relative z-10">
           <BrandMark inverted />
@@ -218,7 +212,7 @@ export function LoginScreen({ initialMode = "login" }: { initialMode?: "login" |
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full h-12 rounded-xl border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/25 dark:focus:ring-emerald-500/35"
+                  className="w-full h-12 rounded-xl border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-brand/25"
                 />
               </div>
 
@@ -235,7 +229,7 @@ export function LoginScreen({ initialMode = "login" }: { initialMode?: "login" |
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full h-12 rounded-xl border border-border bg-card pl-4 pr-11 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/25 dark:focus:ring-emerald-500/35"
+                    className="w-full h-12 rounded-xl border border-border bg-card pl-4 pr-11 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-brand/25"
                   />
                   <button
                     type="button"
@@ -249,13 +243,13 @@ export function LoginScreen({ initialMode = "login" }: { initialMode?: "login" |
               </div>
 
               {error && (
-                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>
+                <p className="text-xs font-medium text-rose-600">{error}</p>
               )}
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-12 rounded-xl bg-[#0B1F3A] hover:bg-[#132f55] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+                className="w-full h-12 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>
@@ -283,7 +277,7 @@ export function LoginScreen({ initialMode = "login" }: { initialMode?: "login" |
                       onClick={() => fillDemo(acc.email)}
                       className={`h-11 px-2 rounded-xl border text-center transition-colors cursor-pointer ${
                         email === acc.email
-                          ? "border-[#0B1F3A] dark:border-emerald-500 bg-muted text-foreground"
+                          ? "border-brand bg-muted text-foreground"
                           : "border-border bg-card hover:bg-muted/60 text-foreground"
                       }`}
                     >
@@ -396,7 +390,7 @@ export function LoginScreen({ initialMode = "login" }: { initialMode?: "login" |
               </div>
 
               {error && (
-                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>
+                <p className="text-xs font-medium text-rose-600">{error}</p>
               )}
 
               <button

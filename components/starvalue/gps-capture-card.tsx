@@ -116,7 +116,7 @@ export function GpsCaptureCard({
             Coordinates
           </p>
           {value ? (
-            <p className="font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
+            <p className="font-semibold text-emerald-700 mt-0.5">
               {value.lat.toFixed(6)}, {value.lng.toFixed(6)}{" "}
               {value.accuracyMeters ? `(accuracy ${value.accuracyMeters}m)` : ""}
             </p>
