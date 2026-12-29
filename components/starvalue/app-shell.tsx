@@ -121,7 +121,7 @@ export function AppShell({
                 href={item.href}
                 className={`flex items-center gap-3 h-10 px-3.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? "bg-[#0E4D45] text-white"
+                    ? "bg-brand text-white"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >
@@ -136,7 +136,7 @@ export function AppShell({
               href="/manager"
               className={`flex items-center gap-3 h-10 px-3.5 mt-4 rounded-xl text-xs font-medium transition-colors whitespace-nowrap ${
                 pathname.startsWith("/manager")
-                  ? "bg-[#EEF3F1] text-[#0E4D45] font-semibold"
+                  ? "bg-brand-soft text-brand font-semibold"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted"
               }`}
             >
@@ -147,11 +147,11 @@ export function AppShell({
         </nav>
 
         {/* Sidebar Footer with explicit spacing and zero overlap */}
-        <div className="shrink-0 px-3 py-3 border-t border-sidebar-border flex flex-col gap-2.5 bg-sidebar">
+        <div className="shrink-0 px-3 py-4 border-t border-sidebar-border flex flex-col gap-3 bg-sidebar">
           <PWAInstallButton variant="menu" />
 
-          <div className="pt-2.5 border-t border-sidebar-border flex items-center gap-3 px-1.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-[#EEF3F1] text-[#0E4D45] border border-[#0E4D45]/15 flex items-center justify-center text-xs font-bold shrink-0">
+          <div className="pt-3 border-t border-sidebar-border flex items-center gap-3 px-1.5 min-w-0">
+            <div className="w-9 h-9 rounded-full bg-brand-soft text-brand border border-brand-border flex items-center justify-center text-xs font-bold shrink-0">
               {getInitials(user.name)}
             </div>
             <div className="min-w-0 flex-1">
@@ -169,7 +169,7 @@ export function AppShell({
             type="button"
             onClick={handleLogout}
             disabled={signingOut}
-            className="w-full h-9 flex items-center justify-center gap-2 px-3 rounded-xl border border-border bg-background text-xs font-semibold text-foreground hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+            className="w-full h-10 flex items-center justify-center gap-2 px-3 rounded-xl border border-border bg-card text-xs font-semibold text-foreground hover:text-rose-700 hover:border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
@@ -246,7 +246,7 @@ export function AppShell({
                 href={item.href}
                 className={`flex flex-col items-center justify-center gap-1 min-h-[44px] text-[11px] font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? "text-[#0E4D45] font-semibold"
+                    ? "text-brand font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >

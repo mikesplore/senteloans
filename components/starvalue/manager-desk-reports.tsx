@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { formatKES, formatKESCompact } from "@/lib/starvalue/format"
 import { RingMeter } from "./ring-meter"
+import { SegmentedControl } from "./segmented-control"
 
 export interface DeskOverviewReportsProps {
   data: {
@@ -94,30 +95,16 @@ export function ManagerDeskReports({ data }: DeskOverviewReportsProps) {
 
       {expanded && (
         <div className="border-t border-border px-4 sm:px-5 pb-5 space-y-4">
-          {/* Underline Segmented Control */}
-          <div className="flex items-center gap-6 border-b border-border overflow-x-auto">
-            {[
+          <SegmentedControl
+            label="Desk report view"
+            value={tab}
+            onChange={setTab}
+            options={[
               { id: "performance", label: "Snapshot" },
               { id: "pipeline", label: "Pipeline" },
               { id: "reports", label: "Quick Access" },
-            ].map((item) => {
-              const active = tab === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id as typeof tab)}
-                  className={`py-3 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    active
-                      ? "border-[#0E4D45] text-[#0E4D45]"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              )
-            })}
-          </div>
+            ]}
+          />
 
           {tab === "performance" && (
             <div className="space-y-4">

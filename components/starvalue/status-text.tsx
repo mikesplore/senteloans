@@ -13,6 +13,8 @@ const STATUS_STYLES: Record<string, string> = {
   overdue: "bg-rose-50 text-rose-800 border-rose-200",
   rejected: "bg-rose-50 text-rose-800 border-rose-200",
   failed: "bg-rose-50 text-rose-800 border-rose-200",
+  reversed: "bg-rose-50 text-rose-800 border-rose-200",
+  reversal: "bg-rose-50 text-rose-800 border-rose-200",
   suspended: "bg-rose-50 text-rose-800 border-rose-200",
   unverified: "bg-slate-100 text-slate-600 border-slate-200",
   upcoming: "bg-slate-100 text-slate-600 border-slate-200",

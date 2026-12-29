@@ -58,37 +58,37 @@ export function ManagerDeskMetricStrip({
 
       <Link
         href="/manager/loans"
-        className="rounded-2xl bg-card border border-border p-4 sm:p-5 hover:border-[#0E4D45]/40 transition-colors"
+        className="rounded-2xl bg-card border border-border p-4 sm:p-5 hover:border-brand-border transition-colors"
       >
-        <p className="text-xs font-medium text-muted-foreground">Active Loans</p>
+        <p className="text-xs font-medium text-muted-foreground">Open Loans</p>
         <p className="font-display text-xl sm:text-2xl font-bold text-foreground mt-1.5 tabular-nums">
           {openLoansCount}
         </p>
         <p className="text-[11px] text-muted-foreground mt-1 tabular-nums">
-          {activeOnlyLoansCount} active · {overdueCount} overdue
+          {activeOnlyLoansCount} active, {overdueCount} overdue
         </p>
       </Link>
 
       <Link
         href="/manager/borrowers"
-        className="rounded-2xl bg-card border border-border p-4 sm:p-5 hover:border-[#0E4D45]/40 transition-colors"
+        className="rounded-2xl bg-card border border-border p-4 sm:p-5 hover:border-brand-border transition-colors"
       >
         <p className="text-xs font-medium text-muted-foreground">Borrowers</p>
         <p className="font-display text-xl sm:text-2xl font-bold text-foreground mt-1.5 tabular-nums">
           {assignedBorrowers}
         </p>
         <p className="text-[11px] text-muted-foreground mt-1 tabular-nums">
-          {activeBorrowers} active · {inactiveBorrowers} inactive
+          {activeBorrowers} active, {inactiveBorrowers} inactive
         </p>
       </Link>
 
       <Link
         href="/manager/collections"
-        className="rounded-2xl bg-card border border-border p-4 sm:p-5 hover:border-[#0E4D45]/40 transition-colors"
+        className="rounded-2xl bg-card border border-border p-4 sm:p-5 hover:border-brand-border transition-colors"
       >
-        <p className="text-xs font-medium text-muted-foreground">Collections / PAR 30</p>
+        <p className="text-xs font-medium text-muted-foreground">Collections Rate / PAR 30</p>
         <div className="flex items-baseline gap-2 mt-1.5 tabular-nums">
-          <span className="font-display text-xl sm:text-2xl font-bold text-[#0E4D45]">
+          <span className="font-display text-xl sm:text-2xl font-bold text-brand">
             {Math.round(collectionRatePct)}%
           </span>
           <span className="text-xs font-semibold text-rose-700">
@@ -96,7 +96,7 @@ export function ManagerDeskMetricStrip({
           </span>
         </div>
         <p className="text-[11px] text-muted-foreground mt-1 tabular-nums">
-          Due today {formatKES(dueTodayKES)} · {arrearsLoansCount} in arrears
+          Due today {formatKES(dueTodayKES)}, {arrearsLoansCount} in arrears
         </p>
       </Link>
     </div>
@@ -126,7 +126,7 @@ export function ManagerPendingQueue({
         </div>
         <Link
           href="/manager/loans"
-          className="text-xs font-semibold text-[#0E4D45] hover:underline whitespace-nowrap shrink-0"
+          className="text-xs font-semibold text-brand hover:underline whitespace-nowrap shrink-0"
         >
           Open Loan Book
         </Link>
@@ -160,7 +160,7 @@ export function ManagerPendingQueue({
                       type="button"
                       disabled={actingId === loan.id}
                       onClick={() => onRequestAction(loan, "approve")}
-                      className="h-9 px-3.5 rounded-xl bg-[#0E4D45] hover:bg-[#0B3D37] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                      className="h-9 px-3.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>Approve</span>
@@ -180,7 +180,7 @@ export function ManagerPendingQueue({
                     type="button"
                     disabled={actingId === loan.id}
                     onClick={() => onRequestAction(loan, "disburse")}
-                    className="h-9 px-3.5 rounded-xl bg-[#0E4D45] hover:bg-[#0B3D37] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                    className="h-9 px-3.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Disburse B2C</span>

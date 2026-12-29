@@ -50,6 +50,20 @@
   --sidebar-accent-foreground: #0E4D45;
   --sidebar-border: #E3E7E5;
   --sidebar-ring: rgba(14, 77, 69, 0.25);
+
+  /* Brand accent: the single forest-green used for primary actions and active states */
+  --brand: #0E4D45;
+  --brand-hover: #0B3D37;
+  --brand-soft: #EEF3F1;
+  --brand-border: rgba(14, 77, 69, 0.18);
+
+  /* Semantic status tones (restrained: tinted surface, dark text) */
+  --status-pending: #B45309;
+  --status-pending-soft: #FFFBEB;
+  --status-danger: #BE123C;
+  --status-danger-soft: #FFF1F2;
+  --status-repaid: #475569;
+  --status-repaid-soft: #F1F5F9;
 }
 
 @theme inline {
@@ -93,6 +107,13 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+  --color-status-pending: var(--status-pending);
+  --color-status-danger: var(--status-danger);
+  --color-status-repaid: var(--status-repaid);
 }
 
 @layer base {

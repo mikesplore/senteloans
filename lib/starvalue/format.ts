@@ -229,6 +229,8 @@ export function getStatusLabel(status: string): string {
     rejected: "Declined",
     completed: "Completed",
     failed: "Failed",
+    reversed: "Reversed",
+    reversal: "Reversal",
     verified: "Verified",
     unverified: "Action Needed",
   }

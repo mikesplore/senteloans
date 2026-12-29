@@ -134,7 +134,7 @@ export function ManagerDeskClient({
       {loading || !data ? (
         <div className="py-20 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Loading Loan Officer Desk...</span>
+          <span>Loading your desk...</span>
         </div>
       ) : (
         <div className="space-y-5">
@@ -145,7 +145,7 @@ export function ManagerDeskClient({
                 <h1 className="font-display text-xl sm:text-2xl font-bold text-foreground tracking-tight">
                   {getTimeGreeting()}, {user.name.split(" ")[0]}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-md bg-[#EEF3F1] text-[#0E4D45] text-xs font-semibold whitespace-nowrap">
+                <span className="px-2.5 py-0.5 rounded-md bg-brand-soft text-brand text-xs font-semibold whitespace-nowrap">
                   {branchName || "Unassigned Branch"}
                 </span>
               </div>
@@ -160,19 +160,19 @@ export function ManagerDeskClient({
                 href="/manager/borrowers"
                 className="h-10 px-3.5 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
-                <Search className="w-3.5 h-3.5 text-[#0E4D45]" />
+                <Search className="w-3.5 h-3.5 text-brand" />
                 <span>Search borrowers</span>
               </Link>
               <Link
                 href="/manager/borrowers/new"
                 className="h-10 px-3.5 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
-                <UserPlus className="w-3.5 h-3.5 text-[#0E4D45]" />
+                <UserPlus className="w-3.5 h-3.5 text-brand" />
                 <span>Add borrower</span>
               </Link>
               <Link
                 href="/manager/apply"
-                className="h-10 px-4 rounded-xl bg-[#0E4D45] hover:bg-[#0B3D37] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="h-10 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
                 <FilePlus2 className="w-3.5 h-3.5" />
                 <span>New application</span>
